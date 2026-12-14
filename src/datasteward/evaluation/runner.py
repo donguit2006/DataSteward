@@ -1,0 +1,169 @@
+"""Chạy một phương pháp trên danh sách kịch bản và lưu kết quả vào schema `eval`."""
+
+import tempfile
+import time
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any, Literal
+
+from psycopg.types.json import Jsonb
+
+from datasteward.agent.llm import LLMClient, LLMError
+from datasteward.agent.loop import (
+    PROMPT_VERSION,
+    describe_incident,
+    failed_checks,
+    run_investigation,
+    start_investigation,
+)
+from datasteward.db import DictConnection
+from datasteward.evaluation.baselines import (
+    SINGLE_PROMPT_VERSION,
+    Prediction,
+    diagnose_with_rules,
+    diagnose_with_single_call,
+)
+from datasteward.faults.inject import prepare_scenario
+from datasteward.faults.scenarios import Scenario
+from datasteward.generator.sales import TABLES
+
+Method = Literal["agent", "rules", "llm_single"]
+
+
+@dataclass
+class ScenarioResult:
+    scenario_id: str
+    prediction: Prediction
+    type_correct: bool
+    table_correct: bool
+    steps: int
+    duration_ms: int
+    trace: dict[str, Any]
+
+
+def create_run(conn: DictConnection, method: Method, llm: LLMClient | None) -> int:
+    prompt_version = {"agent": PROMPT_VERSION, "llm_single": SINGLE_PROMPT_VERSION}.get(method)
+    run_id = conn.execute(
+        "INSERT INTO eval.run (method, model, prompt_version) VALUES (%s, %s, %s) RETURNING run_id",
+        (method, llm.model if llm else None, prompt_version),
+    ).fetchone()["run_id"]
+    conn.commit()
+    return run_id
+
+
+def run_evaluation(
+    conn: DictConnection,
+    run_id: int,
+    scenarios: list[Scenario],
+    llm: LLMClient | None,
+    on_result: Callable[[ScenarioResult], None] = lambda result: None,
+) -> None:
+    """Chạy các kịch bản chưa có kết quả trong `run_id`, nên gọi lại sau khi bị ngắt được.
+
+    Lỗi API LLM làm dừng cả lượt chạy thay vì bị chấm là "đoán sai".
+    """
+    method = conn.execute("SELECT method FROM eval.run WHERE run_id = %s", (run_id,)).fetchone()[
+        "method"
+    ]
+    rows = conn.execute("SELECT scenario_id FROM eval.result WHERE run_id = %s", (run_id,))
+    done = {row["scenario_id"] for row in rows}
+    with tempfile.TemporaryDirectory() as folder:
+        for scenario in scenarios:
+            if scenario.scenario_id in done:
+                continue
+            result = _run_scenario(conn, method, scenario, llm, Path(folder))
+            _save_result(conn, run_id, result)
+            on_result(result)
+
+
+def _run_scenario(
+    conn: DictConnection, method: Method, scenario: Scenario, llm: LLMClient | None, folder: Path
+) -> ScenarioResult:
+    incident_id = prepare_scenario(conn, scenario, folder / scenario.scenario_id)
+    if incident_id is None:
+        raise RuntimeError(f"Kịch bản {scenario.scenario_id} không tạo ra sự cố nào")
+    checks = failed_checks(conn, incident_id)
+    trace: dict[str, Any] = {"failed_checks": checks}
+
+    started = time.monotonic()
+    if method == "rules":
+        prediction, steps = diagnose_with_rules(checks), 0
+    elif method == "llm_single":
+        incident = describe_incident(conn, incident_id)
+        prediction, steps = diagnose_with_single_call(llm, incident), 1
+    else:
+        prediction, agent_trace = _investigate(conn, incident_id, llm)
+        steps = len(agent_trace["steps"])
+        trace |= agent_trace
+    duration_ms = round((time.monotonic() - started) * 1000)
+
+    predicted_table = normalize_table(prediction.root_cause_table)
+    trace["prediction"] = asdict(prediction)
+    return ScenarioResult(
+        scenario_id=scenario.scenario_id,
+        prediction=prediction,
+        type_correct=prediction.root_cause_type == scenario.fault_type,
+        table_correct=predicted_table == scenario.root_cause_table,
+        steps=steps,
+        duration_ms=duration_ms,
+        trace=trace,
+    )
+
+
+def _investigate(
+    conn: DictConnection, incident_id: int, llm: LLMClient
+) -> tuple[Prediction, dict[str, Any]]:
+    investigation_id = start_investigation(conn, incident_id, llm.model)
+    conn.commit()
+    conclusion = run_investigation(investigation_id, llm)
+    record = conn.execute(
+        "SELECT input_tokens, output_tokens, error FROM ops.investigation"
+        " WHERE investigation_id = %s",
+        (investigation_id,),
+    ).fetchone()
+    if conclusion is None:
+        raise LLMError(record["error"])
+    # ops bị xóa trước kịch bản tiếp theo, nên chép các bước sang đây.
+    steps = conn.execute(
+        """SELECT step_no, hypothesis, tool_name, tool_args, tool_result, error, duration_ms
+           FROM ops.agent_step WHERE investigation_id = %s ORDER BY step_no""",
+        (investigation_id,),
+    ).fetchall()
+    prediction = Prediction(
+        conclusion.root_cause_type,
+        conclusion.root_cause_table,
+        conclusion.summary,
+        record["input_tokens"] + record["output_tokens"],
+    )
+    return prediction, {"steps": steps, "conclusion": conclusion.model_dump()}
+
+
+def normalize_table(name: str | None) -> str | None:
+    """Chấp nhận "orders" thay cho "raw.orders". Bảng staging vẫn tính là sai."""
+    if name is None:
+        return None
+    name = name.strip().lower()
+    return f"raw.{name}" if name in TABLES else name
+
+
+def _save_result(conn: DictConnection, run_id: int, result: ScenarioResult) -> None:
+    conn.execute(
+        """INSERT INTO eval.result
+               (run_id, scenario_id, predicted_type, predicted_table, type_correct, table_correct,
+                steps, tokens, duration_ms, trace)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (
+            run_id,
+            result.scenario_id,
+            result.prediction.root_cause_type,
+            result.prediction.root_cause_table,
+            result.type_correct,
+            result.table_correct,
+            result.steps,
+            result.prediction.tokens,
+            result.duration_ms,
+            Jsonb(result.trace),
+        ),
+    )
+    conn.commit()

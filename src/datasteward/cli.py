@@ -1,8 +1,9 @@
 """Lệnh `datasteward`: mọi thao tác của pipeline đều chạy được từ đây."""
 
+import json
 import sys
 from datetime import date, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
 import typer
 
@@ -14,12 +15,16 @@ from datasteward.agent.loop import (
     run_investigation,
     start_investigation,
 )
+from datasteward.agent.scripted import SCRIPTED_MODEL
+from datasteward.api.main import app as api
 from datasteward.checks.runner import run_checks
-from datasteward.config import get_settings
-from datasteward.db import connect
+from datasteward.config import PROJECT_ROOT, get_settings
+from datasteward.db import DictConnection, connect
 from datasteward.dbt_runner import build
+from datasteward.evaluation.report import totals_by
+from datasteward.evaluation.runner import Method, ScenarioResult, create_run, run_evaluation
 from datasteward.faults.inject import prepare_scenario
-from datasteward.faults.scenarios import get_scenario
+from datasteward.faults.scenarios import SCENARIOS, get_scenario
 from datasteward.generator.sales import DEFAULT_START, HISTORY_DAYS, generate_days, write_day
 from datasteward.ingestion.loader import load_day
 
@@ -141,6 +146,81 @@ def investigate(
         raise typer.Exit(1)
     typer.echo(f"\nKết luận ({llm.model}): {conclusion.model_dump_json(indent=2)}")
     typer.echo(f"Token: {record['input_tokens']} vào, {record['output_tokens']} ra")
+
+
+@app.command()
+def openapi() -> None:
+    """Ghi mô tả API ra web/openapi.json để sinh type TypeScript."""
+    path = PROJECT_ROOT / "web" / "openapi.json"
+    path.write_text(export_openapi(), encoding="utf-8", newline="\n")
+    typer.echo(f"Đã ghi {path}")
+
+
+def export_openapi() -> str:
+    return json.dumps(api.openapi(), ensure_ascii=False, indent=2) + "\n"
+
+
+eval_app = typer.Typer(no_args_is_help=True, help="Đánh giá ba phương pháp trên bộ kịch bản")
+app.add_typer(eval_app, name="eval")
+
+
+@eval_app.command("run")
+def eval_run(
+    method: Annotated[Method, typer.Option(help="Phương pháp cần chấm")],
+    split: Annotated[
+        Literal["dev", "holdout", "all"],
+        typer.Option(help="dev: dùng khi chỉnh prompt; holdout: chỉ chạy ở lần đánh giá cuối"),
+    ] = "dev",
+    resume: Annotated[int | None, typer.Option(help="Chạy tiếp lượt có mã này")] = None,
+    yes: Annotated[bool, typer.Option("--yes", help="Không hỏi lại trước khi xóa")] = False,
+) -> None:
+    """Chạy bộ kịch bản. Dữ liệu trong raw và ops bị xóa trước mỗi kịch bản."""
+    if not yes:
+        typer.confirm("Lệnh này XÓA toàn bộ dữ liệu trong raw và ops. Tiếp tục?", abort=True)
+    scenarios = [s for s in SCENARIOS if split == "all" or s.is_holdout == (split == "holdout")]
+    try:
+        llm = None if method == "rules" else create_llm_client(get_settings())
+        if llm and llm.model == SCRIPTED_MODEL:
+            raise LLMError("LLM_PROVIDER=scripted không phải LLM, không dùng để đánh giá")
+        with connect() as conn:
+            run_id = resume or create_run(conn, method, llm)
+            run = conn.execute("SELECT * FROM eval.run WHERE run_id = %s", (run_id,)).fetchone()
+            if run is None or (run["method"], run["model"]) != (method, llm and llm.model):
+                raise LLMError(f"Lượt #{run_id} không tồn tại hoặc khác phương pháp, khác model")
+            typer.echo(f"Lượt đánh giá #{run_id}, {method}, {len(scenarios)} kịch bản")
+            run_evaluation(conn, run_id, scenarios, llm, on_result=_print_result)
+            conn.commit()
+            _print_report(conn, run_id)
+    except LLMError as error:
+        typer.echo(f"Lỗi: {error}", err=True)
+        raise typer.Exit(1) from error
+
+
+@eval_app.command("report")
+def eval_report(run_id: int) -> None:
+    """In lại kết quả của một lượt đánh giá."""
+    with connect() as conn:
+        _print_report(conn, run_id)
+
+
+def _print_result(result: ScenarioResult) -> None:
+    mark = "đúng" if result.type_correct and result.table_correct else "SAI"
+    guess = result.prediction
+    typer.echo(
+        f"  {result.scenario_id}: {mark} ({guess.root_cause_type}, {guess.root_cause_table})"
+    )
+
+
+def _print_report(conn: DictConnection, run_id: int) -> None:
+    for column in ("fault_type", "is_holdout"):
+        typer.echo(f"\nTheo {column}:")
+        for row in totals_by(conn, run_id, column):
+            typer.echo(
+                f"  {row[column]!s:<16} đúng loại {row['type_correct']}/{row['scenarios']},"
+                f" đúng bảng {row['table_correct']}/{row['scenarios']},"
+                f" {row['avg_steps']} bước, {row['avg_tokens']} token,"
+                f" {row['avg_duration_ms']} ms"
+            )
 
 
 if __name__ == "__main__":

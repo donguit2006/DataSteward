@@ -49,3 +49,11 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **`LLM_MODEL` để trống** với `anthropic` thì dùng `claude-opus-5-5`.
 - **Sự cố đã `confirmed` không điều tra lại được,** tránh ghi đè kết luận đã duyệt.
 - **Agent không đọc được `information_schema` qua `run_sql`.** Danh sách bảng và cột đã có sẵn trong ngữ cảnh ban đầu.
+
+## Giai đoạn 5
+
+- **Đánh giá chạy trên database chính** và xóa `raw`, `ops` như tài liệu mô tả. CLI hỏi xác nhận trước khi xóa.
+- **Số bước:** `rules` là 0, `llm_single` là 1, `agent` là số dòng `agent_step`. Thời gian chỉ tính phần chẩn đoán, không tính phần chuẩn bị dữ liệu.
+- **Đúng bảng** nghĩa là đúng bảng `raw`. "orders" được hiểu là "raw.orders"; "staging.stg_orders" tính là sai.
+- **`llm_single` trả JSON trong văn bản,** không dùng structured output, để chạy được với mọi nhà cung cấp. Câu trả lời sai định dạng tính là sai.
+- **`eval run` từ chối client `scripted`** để kết quả không bị nhầm là của LLM.

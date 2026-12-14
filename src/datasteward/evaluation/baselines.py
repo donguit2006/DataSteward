@@ -1,0 +1,66 @@
+"""Hai phương pháp đối chứng: luật if/else và một lần gọi LLM không công cụ.
+
+Cả hai chỉ thấy thông tin cảnh báo mà agent nhận ở tin nhắn đầu tiên.
+"""
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, ValidationError
+
+from datasteward.agent.llm import LLMClient, UserMessage
+from datasteward.agent.schemas import RootCauseType
+
+SINGLE_PROMPT_VERSION = "single_v1"
+
+
+@dataclass
+class Prediction:
+    root_cause_type: str | None  # None: câu trả lời không đọc được, tính là sai
+    root_cause_table: str | None
+    reason: str
+    tokens: int = 0
+
+
+def diagnose_with_rules(failed_checks: list[dict[str, Any]]) -> Prediction:
+    """Suy ra nguyên nhân từ tên luật và giá trị đo, theo thứ tự từ đặc trưng nhất."""
+    by_name: dict[str, list[dict[str, Any]]] = {}
+    for check in failed_checks:
+        by_name.setdefault(check["check_name"], []).append(check)
+
+    for check in by_name.get("schema_match", []):
+        if "reason" in check["details"]:  # không có lần nạp thành công nào trong ngày
+            return Prediction("missing_data", check["table_name"], "không có file trong ngày")
+        return Prediction("schema_change", check["table_name"], "cột khác lần nạp trước")
+    for check in by_name.get("row_count_daily", []):
+        if check["observed_value"] > check["details"]["median"]:
+            return Prediction("duplicate_load", check["table_name"], "số dòng tăng vọt")
+        return Prediction("missing_data", check["table_name"], "số dòng giảm mạnh")
+    for check in by_name.get("avg_amount_daily", []):
+        table = check["table_name"].replace("staging.stg_", "raw.")
+        return Prediction("unit_error", table, "số tiền trung bình lệch nhiều lần")
+    if "fk_order_customer" in by_name:
+        return Prediction("orphan_key", "raw.customers", "đơn trỏ tới khách không tồn tại")
+    return Prediction("inconclusive", None, "không khớp luật nào")
+
+
+class SingleAnswer(BaseModel):
+    root_cause_type: RootCauseType
+    root_cause_table: str | None
+    summary: str
+
+
+def diagnose_with_single_call(llm: LLMClient, incident: str) -> Prediction:
+    """Hỏi LLM đúng một lần. Câu trả lời sai định dạng không được hỏi lại."""
+    prompt = Path(__file__).parent / "prompts" / f"{SINGLE_PROMPT_VERSION}.md"
+    response = llm.complete(prompt.read_text(encoding="utf-8"), [UserMessage(incident)], [])
+    tokens = response.input_tokens + response.output_tokens
+    # LLM hay bọc JSON trong ```json ... ``` nên lấy từ ngoặc đầu đến ngoặc cuối.
+    found = re.search(r"\{.*\}", response.text, re.S)
+    try:
+        answer = SingleAnswer.model_validate_json(found.group(0) if found else "")
+    except ValidationError:
+        return Prediction(None, None, f"Không đọc được: {response.text[:500]}", tokens)
+    return Prediction(answer.root_cause_type, answer.root_cause_table, answer.summary, tokens)
