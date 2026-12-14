@@ -29,6 +29,15 @@ export const methodLabels: Record<Method, string> = {
   rules: 'Luật if/else',
 }
 
+/** Nhãn theo loại kịch bản: gồm loại lỗi và các loại riêng của bộ thử thách. */
+export const scenarioLabels: Record<string, string> = {
+  ...causeLabels,
+  compound: 'Hai lỗi cùng lúc',
+  flash_sale: 'Khuyến mãi (cảnh báo giả)',
+  quiet_day: 'Ngày vắng khách (cảnh báo giả)',
+  wholesale: 'Đơn bán buôn (cảnh báo giả)',
+}
+
 export const confidenceLabels: Record<string, string> = {
   low: 'thấp',
   medium: 'trung bình',

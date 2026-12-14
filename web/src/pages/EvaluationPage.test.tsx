@@ -24,6 +24,7 @@ const run: EvalRun = {
   ...totals,
   run_id: 1,
   method: 'agent',
+  suite: 'main',
   model: 'model-x',
   prompt_version: 'investigate_v1',
   created_at: '2026-10-17T01:00:00Z',
@@ -67,6 +68,25 @@ it('so sánh theo loại lỗi, nói rõ phương pháp chưa chạy và cho xem
   expect(screen.getByText('Tưởng là thiếu dữ liệu')).toBeTruthy()
   expect(screen.queryByText(/s01, Agent/)).toBeNull()
 }, 15_000)
+
+it('tách bộ thử thách khỏi kết quả chính', async () => {
+  const challenge = { ...run, run_id: 2, suite: 'challenge' }
+  mockApi({
+    'GET /api/eval/runs': { body: [challenge, run] },
+    'GET /api/eval/runs/1': {
+      body: { ...run, by_fault_type: [{ ...totals, fault_type: 'duplicate_load' }], results: [] },
+    },
+    'GET /api/eval/runs/2': {
+      body: { ...challenge, by_fault_type: [{ ...totals, fault_type: 'flash_sale' }], results: [] },
+    },
+  })
+  renderApp('/evaluation')
+  const row = await screen.findByRole('row', { name: /^Khuyến mãi/ })
+  const [main, challengeTable] = screen.getAllByRole('table')
+  expect(within(main).getByRole('row', { name: /^Nạp trùng/ })).toBeTruthy()
+  expect(main.contains(row)).toBe(false)
+  expect(challengeTable.contains(row)).toBe(true)
+})
 
 it('chọn lượt nhiều kịch bản nhất, rồi mới đến lượt mới nhất', () => {
   const runs = [

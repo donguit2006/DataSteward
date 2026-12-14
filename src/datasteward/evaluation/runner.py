@@ -2,7 +2,7 @@
 
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -24,8 +24,9 @@ from datasteward.evaluation.baselines import (
     diagnose_with_rules,
     diagnose_with_single_call,
 )
+from datasteward.faults.challenge import Challenge
 from datasteward.faults.inject import prepare_scenario
-from datasteward.faults.scenarios import Scenario
+from datasteward.faults.scenarios import Answer, Scenario
 from datasteward.generator.sales import TABLES
 
 Method = Literal["agent", "rules", "llm_single"]
@@ -55,7 +56,7 @@ def create_run(conn: DictConnection, method: Method, llm: LLMClient | None) -> i
 def run_evaluation(
     conn: DictConnection,
     run_id: int,
-    scenarios: list[Scenario],
+    scenarios: Sequence[Scenario | Challenge],
     llm: LLMClient | None,
     on_result: Callable[[ScenarioResult], None] = lambda result: None,
 ) -> None:
@@ -78,7 +79,11 @@ def run_evaluation(
 
 
 def _run_scenario(
-    conn: DictConnection, method: Method, scenario: Scenario, llm: LLMClient | None, folder: Path
+    conn: DictConnection,
+    method: Method,
+    scenario: Scenario | Challenge,
+    llm: LLMClient | None,
+    folder: Path,
 ) -> ScenarioResult:
     incident_id = prepare_scenario(conn, scenario, folder / scenario.scenario_id)
     if incident_id is None:
@@ -98,13 +103,13 @@ def _run_scenario(
         trace |= agent_trace
     duration_ms = round((time.monotonic() - started) * 1000)
 
-    predicted_table = normalize_table(prediction.root_cause_table)
+    type_correct, table_correct = score(prediction, scenario.answers)
     trace["prediction"] = asdict(prediction)
     return ScenarioResult(
         scenario_id=scenario.scenario_id,
         prediction=prediction,
-        type_correct=prediction.root_cause_type == scenario.fault_type,
-        table_correct=predicted_table == scenario.root_cause_table,
+        type_correct=type_correct,
+        table_correct=table_correct,
         steps=steps,
         duration_ms=duration_ms,
         trace=trace,
@@ -137,6 +142,15 @@ def _investigate(
         record["input_tokens"] + record["output_tokens"],
     )
     return prediction, {"steps": steps, "conclusion": conclusion.model_dump()}
+
+
+def score(prediction: Prediction, answers: list[Answer]) -> tuple[bool, bool]:
+    """(đúng loại, đúng bảng) so với đáp án khớp nhất. Loại và bảng phải thuộc cùng một đáp án."""
+    table = normalize_table(prediction.root_cause_table)
+    return max(
+        (prediction.root_cause_type == fault_type, table == root_table)
+        for fault_type, root_table in answers
+    )
 
 
 def normalize_table(name: str | None) -> str | None:

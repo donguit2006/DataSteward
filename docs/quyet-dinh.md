@@ -78,3 +78,10 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **Dữ liệu demo không có khóa mồ côi.** Khách bị thiếu không được gửi lại, nên các ngày sau cũng bị báo và che các sự cố khác.
 - **`/api/health` có thêm `replay_mode`** để web biết mà ẩn nút.
 - **`trace` chỉ trả về cho ca sai,** để trang Đánh giá nhẹ.
+
+## Giai đoạn 9
+
+- **Bộ thử thách gồm 10 ca:** 4 lỗi kép, 6 cảnh báo giả (khuyến mãi, ngày vắng khách, đơn bán buôn). Tài liệu gốc không nêu số lượng.
+- **Chấm lỗi kép:** đúng một trong hai lỗi là đạt, vì `Conclusion` chỉ chứa một loại lỗi. Có nhắc đủ hai lỗi hay không thì chấm tay.
+- **Cảnh báo giả có đáp án `inconclusive`,** theo định nghĩa đã ghi sẵn trong prompt từ giai đoạn 4 và 5. Prompt không được sửa khi thêm bộ này.
+- **Không thêm cột vào bảng `eval`.** Bộ kịch bản được ghi trong `params.suite`.

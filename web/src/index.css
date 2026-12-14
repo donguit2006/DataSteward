@@ -575,6 +575,13 @@ summary {
   margin: 0.25rem 0 0.5rem;
 }
 
+.suite-title {
+  border-top: 1px solid var(--border);
+  margin-top: 3rem;
+  padding-top: 2rem;
+  font-size: 1.35rem;
+}
+
 .small-multiples {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));

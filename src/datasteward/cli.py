@@ -21,8 +21,9 @@ from datasteward.checks.runner import run_checks
 from datasteward.config import PROJECT_ROOT, get_settings
 from datasteward.db import DictConnection, connect
 from datasteward.dbt_runner import build
-from datasteward.evaluation.report import totals_by
+from datasteward.evaluation.report import list_runs, totals_by
 from datasteward.evaluation.runner import Method, ScenarioResult, create_run, run_evaluation
+from datasteward.faults.challenge import CHALLENGES
 from datasteward.faults.demo import prepare_demo
 from datasteward.faults.inject import prepare_scenario
 from datasteward.faults.scenarios import SCENARIOS, get_scenario
@@ -188,8 +189,11 @@ app.add_typer(eval_app, name="eval")
 def eval_run(
     method: Annotated[Method, typer.Option(help="Phương pháp cần chấm")],
     split: Annotated[
-        Literal["dev", "holdout", "all"],
-        typer.Option(help="dev: dùng khi chỉnh prompt; holdout: chỉ chạy ở lần đánh giá cuối"),
+        Literal["dev", "holdout", "all", "challenge"],
+        typer.Option(
+            help="dev: dùng khi chỉnh prompt; holdout: chỉ chạy ở lần đánh giá cuối;"
+            " all: cả hai; challenge: lỗi kép và cảnh báo giả"
+        ),
     ] = "dev",
     resume: Annotated[int | None, typer.Option(help="Chạy tiếp lượt có mã này")] = None,
     yes: Annotated[bool, typer.Option("--yes", help="Không hỏi lại trước khi xóa")] = False,
@@ -197,7 +201,10 @@ def eval_run(
     """Chạy bộ kịch bản. Dữ liệu trong raw và ops bị xóa trước mỗi kịch bản."""
     if not yes:
         typer.confirm("Lệnh này XÓA toàn bộ dữ liệu trong raw và ops. Tiếp tục?", abort=True)
-    scenarios = [s for s in SCENARIOS if split == "all" or s.is_holdout == (split == "holdout")]
+    if split == "challenge":
+        scenarios = CHALLENGES
+    else:
+        scenarios = [s for s in SCENARIOS if split == "all" or s.is_holdout == (split == "holdout")]
     try:
         llm = None if method == "rules" else create_llm_client(get_settings())
         if llm and llm.model == SCRIPTED_MODEL:
@@ -207,6 +214,9 @@ def eval_run(
             run = conn.execute("SELECT * FROM eval.run WHERE run_id = %s", (run_id,)).fetchone()
             if run is None or (run["method"], run["model"]) != (method, llm and llm.model):
                 raise LLMError(f"Lượt #{run_id} không tồn tại hoặc khác phương pháp, khác model")
+            suites = {run["suite"] for run in list_runs(conn) if run["run_id"] == run_id}
+            if suites and suites != {"challenge" if split == "challenge" else "main"}:
+                raise LLMError(f"Lượt #{run_id} thuộc bộ kịch bản khác, không chạy tiếp được")
             typer.echo(f"Lượt đánh giá #{run_id}, {method}, {len(scenarios)} kịch bản")
             run_evaluation(conn, run_id, scenarios, llm, on_result=_print_result)
             conn.commit()

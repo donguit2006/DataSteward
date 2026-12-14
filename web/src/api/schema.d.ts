@@ -303,6 +303,12 @@ export interface components {
              * @enum {string}
              */
             method: "agent" | "rules" | "llm_single";
+            /**
+             * Suite
+             * @description main: 30 kịch bản; challenge: lỗi kép và cảnh báo giả
+             * @enum {string}
+             */
+            suite: "main" | "challenge";
             /** Model */
             model: string | null;
             /** Prompt Version */
@@ -336,6 +342,12 @@ export interface components {
              * @enum {string}
              */
             method: "agent" | "rules" | "llm_single";
+            /**
+             * Suite
+             * @description main: 30 kịch bản; challenge: lỗi kép và cảnh báo giả
+             * @enum {string}
+             */
+            suite: "main" | "challenge";
             /** Model */
             model: string | null;
             /** Prompt Version */

@@ -6,12 +6,18 @@ Không sửa kịch bản để một phương pháp đạt điểm cao hơn.
 
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from psycopg.types.json import Jsonb
 
 from datasteward.db import DictConnection
 from datasteward.generator.sales import DEFAULT_START, HISTORY_DAYS
+
+if TYPE_CHECKING:
+    from datasteward.faults.challenge import Challenge
+
+
+Answer = tuple[str, str | None]  # (loại lỗi, bảng gốc)
 
 
 @dataclass(frozen=True)
@@ -32,6 +38,19 @@ class Scenario:
     @property
     def root_cause_table(self) -> str:
         return f"raw.{self.table}"
+
+    # Ba thuộc tính dưới đây để dùng chung code với bộ thử thách (challenge.py).
+    @property
+    def faults(self) -> list["Scenario"]:
+        return [self]
+
+    @property
+    def event(self) -> None:
+        return None
+
+    @property
+    def answers(self) -> list[Answer]:
+        return [(self.fault_type, self.root_cause_table)]
 
 
 RENAME_TOTAL = {"column": "total_amount", "rename_to": "amount"}
@@ -113,7 +132,7 @@ def get_scenario(scenario_id: str) -> Scenario:
     raise KeyError(f"Không có kịch bản {scenario_id}")
 
 
-def save_scenario(conn: DictConnection, scenario: Scenario) -> None:
+def save_scenario(conn: DictConnection, scenario: "Scenario | Challenge") -> None:
     """Ghi đáp án vào schema eval, nơi agent không có quyền đọc."""
     params = scenario.params | {"business_date": scenario.business_date.isoformat()}
     conn.execute(

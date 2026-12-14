@@ -4,7 +4,7 @@ import { AccuracyChart } from '../components/charts'
 import { Empty, QueryState } from '../components/QueryState'
 import { StepTimeline } from '../components/StepTimeline'
 import { bestRuns, METHODS } from '../lib/evaluation'
-import { causeLabels, formatNumber, formatTime, methodLabels } from '../lib/labels'
+import { causeLabels, formatNumber, formatTime, methodLabels, scenarioLabels } from '../lib/labels'
 
 export default function EvaluationPage() {
   const query = useQuery({ queryKey: ['eval-runs'], queryFn: () => unwrap(api.GET('/api/eval/runs')) })
@@ -27,6 +27,56 @@ export default function EvaluationPage() {
 }
 
 function EvaluationView({ runs }: { runs: EvalRun[] }) {
+  const challengeRuns = runs.filter((run) => run.suite === 'challenge')
+  return (
+    <>
+      <SuiteResults runs={runs.filter((run) => run.suite === 'main')} />
+      {challengeRuns.length > 0 && (
+        <>
+          <h2 className="suite-title">Bộ thử thách</h2>
+          <p className="muted">
+            Lỗi kép (nêu đúng một trong hai lỗi là đạt) và cảnh báo giả (phải trả lời “chưa kết luận được”). Báo
+            cáo riêng, không cộng vào kết quả chính.
+          </p>
+          <SuiteResults runs={challengeRuns} />
+        </>
+      )}
+
+      <h2>Các lượt đã chạy</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Lượt</th>
+            <th>Phương pháp</th>
+            <th>Bộ kịch bản</th>
+            <th>Model</th>
+            <th>Prompt</th>
+            <th>Bắt đầu</th>
+            <th className="number">Đúng cả hai</th>
+          </tr>
+        </thead>
+        <tbody>
+          {runs.map((run) => (
+            <tr key={run.run_id}>
+              <td>#{run.run_id}</td>
+              <td>{methodLabels[run.method]}</td>
+              <td>{run.suite === 'main' ? 'chính' : 'thử thách'}</td>
+              <td>{run.model ?? 'không dùng LLM'}</td>
+              <td>{run.prompt_version}</td>
+              <td>{formatTime(run.created_at)}</td>
+              <td className="number">
+                {run.both_correct}/{run.scenarios}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  )
+}
+
+/** So sánh các phương pháp trên cùng một bộ kịch bản. */
+function SuiteResults({ runs }: { runs: EvalRun[] }) {
   const compared = bestRuns(runs)
   const details = useQueries({
     queries: compared.map(({ run_id }) => ({
@@ -42,8 +92,9 @@ function EvaluationView({ runs }: { runs: EvalRun[] }) {
     <>
       {missing.length > 0 && (
         <div className="notice">
-          Chưa có kết quả của: {missing.map(({ key }) => methodLabels[key]).join(', ')}. Hai phương pháp dùng LLM
-          chỉ có số liệu sau khi chạy với LLM thật.
+          Chưa có kết quả của: {missing.map(({ key }) => methodLabels[key]).join(', ')}.
+          {missing.some(({ key }) => key !== 'rules') &&
+            ' Phương pháp dùng LLM chỉ có số liệu sau khi chạy với LLM thật.'}
         </div>
       )}
       {new Set(compared.map((run) => run.scenarios)).size > 1 && (
@@ -60,36 +111,8 @@ function EvaluationView({ runs }: { runs: EvalRun[] }) {
           Đang tải…
         </p>
       ) : (
-        <Comparison details={loaded} />
+        loaded.length > 0 && <Comparison details={loaded} />
       )}
-
-      <h2>Các lượt đã chạy</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Lượt</th>
-            <th>Phương pháp</th>
-            <th>Model</th>
-            <th>Prompt</th>
-            <th>Bắt đầu</th>
-            <th className="number">Đúng cả hai</th>
-          </tr>
-        </thead>
-        <tbody>
-          {runs.map((run) => (
-            <tr key={run.run_id}>
-              <td>#{run.run_id}</td>
-              <td>{methodLabels[run.method]}</td>
-              <td>{run.model ?? 'không dùng LLM'}</td>
-              <td>{run.prompt_version}</td>
-              <td>{formatTime(run.created_at)}</td>
-              <td className="number">
-                {run.both_correct}/{run.scenarios}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </>
   )
 }
@@ -102,7 +125,7 @@ function Comparison({ details }: { details: EvalRunDetail[] }) {
     ({ key, color }) => ({ key, name: methodLabels[key], color }),
   )
   const chartData = faultTypes.map((faultType) => ({
-    label: causeLabels[faultType] ?? faultType,
+    label: scenarioLabels[faultType] ?? faultType,
     ...Object.fromEntries(
       details.flatMap((run) => {
         const totals = totalsOf(run, faultType)
@@ -139,7 +162,7 @@ function Comparison({ details }: { details: EvalRunDetail[] }) {
         <tbody>
           {faultTypes.map((faultType) => (
             <tr key={faultType}>
-              <td>{causeLabels[faultType] ?? faultType}</td>
+              <td>{scenarioLabels[faultType] ?? faultType}</td>
               {details.map((run) => {
                 const totals = totalsOf(run, faultType)
                 return (
@@ -151,11 +174,13 @@ function Comparison({ details }: { details: EvalRunDetail[] }) {
             </tr>
           ))}
           <SummaryRow label="Tổng" details={details} value={(run) => `${run.both_correct}/${run.scenarios}`} />
-          <SummaryRow
-            label="Riêng nhóm giữ lại (holdout)"
-            details={details}
-            value={(run) => `${correct(holdout(run))}/${holdout(run).length}`}
-          />
+          {details.some((run) => holdout(run).length > 0) && (
+            <SummaryRow
+              label="Riêng nhóm giữ lại (holdout)"
+              details={details}
+              value={(run) => `${correct(holdout(run))}/${holdout(run).length}`}
+            />
+          )}
           <SummaryRow label="Số bước trung bình" details={details} value={(run) => formatNumber(run.avg_steps)} />
           <SummaryRow label="Token trung bình" details={details} value={(run) => formatNumber(run.avg_tokens)} />
           <SummaryRow
@@ -208,7 +233,7 @@ function WrongCase({ method, result }: { method: Method; result: EvalResult }) {
     <details className="card">
       <summary>
         {result.scenario_id}, {methodLabels[method]}: đoán {name(result.predicted_type)} ở{' '}
-        {result.predicted_table ?? 'không rõ bảng'}, đáp án là {name(result.fault_type)} ở{' '}
+        {result.predicted_table ?? 'không rõ bảng'}, đáp án là {scenarioLabels[result.fault_type] ?? result.fault_type}, bảng gốc{' '}
         {result.root_cause_table}
       </summary>
       {trace.prediction?.summary && <p>{trace.prediction.summary}</p>}

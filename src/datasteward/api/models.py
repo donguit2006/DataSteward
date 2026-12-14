@@ -167,6 +167,9 @@ class EvalTotals(BaseModel):
 class EvalRun(EvalTotals):
     run_id: int
     method: Method
+    suite: Literal["main", "challenge"] = Field(
+        description="main: 30 kịch bản; challenge: lỗi kép và cảnh báo giả"
+    )
     model: str | None
     prompt_version: str | None
     created_at: datetime

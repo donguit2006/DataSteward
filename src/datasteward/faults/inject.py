@@ -6,6 +6,8 @@ from pathlib import Path
 from datasteward.checks.runner import run_checks
 from datasteward.db import DictConnection
 from datasteward.dbt_runner import build
+from datasteward.faults.challenge import Challenge
+from datasteward.faults.events import apply_event
 from datasteward.faults.scenarios import Scenario, save_scenario
 from datasteward.generator.sales import (
     COLUMNS,
@@ -20,7 +22,11 @@ from datasteward.ingestion.loader import load_day
 
 
 def prepare_scenario(
-    conn: DictConnection, scenario: Scenario, incoming_dir: Path, *, build_models: bool = True
+    conn: DictConnection,
+    scenario: Scenario | Challenge,
+    incoming_dir: Path,
+    *,
+    build_models: bool = True,
 ) -> int | None:
     """Reset dữ liệu vận hành, nạp lịch sử, cấy lỗi, chạy kiểm tra. Trả về mã sự cố.
 
@@ -32,8 +38,10 @@ def prepare_scenario(
 
     days = list(generate_days(scenario.seed, scenario.start, HISTORY_DAYS + 1))
     for day in days:
-        faults = [scenario] if day.business_date == scenario.business_date else []
-        load_faulty_day(conn, day, faults, incoming_dir)
+        is_target = day.business_date == scenario.business_date
+        if is_target and scenario.event:
+            apply_event(day, *scenario.event, scenario.seed)
+        load_faulty_day(conn, day, scenario.faults if is_target else [], incoming_dir)
     conn.commit()  # dbt dùng kết nối khác, chỉ thấy dữ liệu đã commit
 
     if build_models:

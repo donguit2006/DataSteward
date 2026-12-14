@@ -857,6 +857,15 @@
             ],
             "title": "Method"
           },
+          "suite": {
+            "type": "string",
+            "enum": [
+              "main",
+              "challenge"
+            ],
+            "title": "Suite",
+            "description": "main: 30 kịch bản; challenge: lỗi kép và cảnh báo giả"
+          },
           "model": {
             "anyOf": [
               {
@@ -896,6 +905,7 @@
           "avg_duration_ms",
           "run_id",
           "method",
+          "suite",
           "model",
           "prompt_version",
           "created_at"
@@ -952,6 +962,15 @@
             ],
             "title": "Method"
           },
+          "suite": {
+            "type": "string",
+            "enum": [
+              "main",
+              "challenge"
+            ],
+            "title": "Suite",
+            "description": "main: 30 kịch bản; challenge: lỗi kép và cảnh báo giả"
+          },
           "model": {
             "anyOf": [
               {
@@ -1005,6 +1024,7 @@
           "avg_duration_ms",
           "run_id",
           "method",
+          "suite",
           "model",
           "prompt_version",
           "created_at",

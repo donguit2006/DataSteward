@@ -16,8 +16,10 @@ _TOTALS = """count(*)::int AS scenarios,
 def list_runs(conn: DictConnection) -> list[dict[str, Any]]:
     """Các lượt chạy có kết quả, mới nhất trước."""
     return conn.execute(
-        f"""SELECT run_id, method, model, prompt_version, created_at, {_TOTALS}
+        f"""SELECT run_id, method, model, prompt_version, created_at,
+                   max(coalesce(s.params->>'suite', 'main')) AS suite, {_TOTALS}
             FROM eval.run JOIN eval.result r USING (run_id)
+            JOIN eval.scenario s USING (scenario_id)
             GROUP BY run_id ORDER BY run_id DESC"""  # noqa: S608
     ).fetchall()
 

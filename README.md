@@ -1,13 +1,53 @@
 # DataSteward
 
-Pipeline ELT cho dữ liệu bán hàng, kiểm tra chất lượng dữ liệu, và agent LLM điều tra nguyên nhân sự cố.
+Pipeline ELT cho dữ liệu bán hàng, có kiểm tra chất lượng và một agent LLM điều tra nguyên nhân khi số liệu sai.
 
-## Chạy bằng Docker
+Khi một ngày có cảnh báo, agent tự truy vấn database (chỉ đọc), xem lịch sử nạp, so cấu trúc file và đi ngược lineage, rồi nộp kết luận: loại lỗi, bảng gốc, bằng chứng, cách sửa. Người phụ trách xem từng bước trên web và duyệt hoặc bác bỏ.
 
-Chỉ cần Docker. Trong thư mục dự án:
+```mermaid
+flowchart LR
+  CSV[CSV theo ngày] --> RAW[(raw<br/>JSONB)] -->|dbt| STG[(staging)] -->|dbt| MART[(mart)]
+  RAW & STG --> CHK[Luật kiểm tra] --> INC[(Sự cố)]
+  INC --> AGENT[Agent LLM]
+  AGENT -->|SQL chỉ đọc| RAW & STG & MART
+  AGENT --> API[FastAPI] -->|REST, SSE| WEB[React]
+```
+
+**Công nghệ:** Python 3.12, PostgreSQL 16, Dagster, dbt, FastAPI, React, TypeScript, Docker Compose.
+
+## Điểm chính
+
+- **Nạp dữ liệu chạy lại được:** file cùng checksum không bị nạp hai lần. Nguồn đổi cột vẫn nạp được, lỗi lộ ra ở bước kiểm tra.
+- **Agent tự viết, không dùng framework:** sáu công cụ, tối đa 10 bước, mọi kết luận phải dẫn tới bước có thật.
+- **Giới hạn quyền ở nhiều lớp:** SQL được phân tích cú pháp và chỉ nhận `SELECT`; agent dùng user PostgreSQL chỉ đọc; đáp án đánh giá nằm ở schema mà user đó không đọc được.
+- **Đánh giá có đối chứng:** agent so với luật if/else và với một lần gọi LLM không công cụ, trên 30 kịch bản lỗi và 10 ca thử thách.
+
+## Kết quả đánh giá
+
+Số ca đúng cả loại lỗi và bảng gốc:
+
+| Bộ kịch bản | Luật if/else | LLM gọi một lần | Agent |
+| --- | --- | --- | --- |
+| 30 kịch bản chính | 30/30 | chưa chạy | chưa chạy |
+| Thử thách: hai lỗi cùng lúc | 4/4 | chưa chạy | chưa chạy |
+| Thử thách: cảnh báo giả | 0/6 | chưa chạy | chưa chạy |
+
+Hai cột LLM cần API key nên chưa có số liệu. Cách chạy ở [docs/danh-gia.md](docs/danh-gia.md).
+
+Trên 30 kịch bản chính, luật if/else đã đúng hết vì mỗi lỗi tổng hợp để lại dấu vết riêng, nên agent không thể hơn về độ chính xác. Khác biệt cần xem là ở cảnh báo giả: luật chỉ thấy số dòng tăng vọt, không phân biệt được khuyến mãi với nạp trùng.
+
+## Chạy thử
+
+Cần Docker. Trong thư mục dự án:
 
 ```powershell
 docker compose up -d --build
+```
+
+Nạp một tháng dữ liệu có bốn sự cố:
+
+```powershell
+docker compose exec api datasteward demo --yes
 ```
 
 | Dịch vụ | Địa chỉ |
@@ -17,9 +57,21 @@ docker compose up -d --build
 | Dagster | http://localhost:13000 |
 | PostgreSQL | `127.0.0.1:15432` |
 
-Muốn đổi cổng hoặc mật khẩu: sao chép `.env.example` thành `.env` rồi sửa **trước** lần chạy đầu. PostgreSQL chỉ tạo user khi volume còn trống.
+### Bật agent
 
-## Phát triển và chạy test
+Sao chép `.env.example` thành `.env`, rồi đặt:
+
+| Biến | Giá trị |
+| --- | --- |
+| `LLM_PROVIDER` | `anthropic`, hoặc `openai` cho mọi API tương thích OpenAI |
+| `LLM_API_KEY` | khóa của bạn |
+| `LLM_MODEL` | tên model; để trống với `anthropic` thì dùng `claude-opus-5-5` |
+
+Chưa có khóa thì đặt `LLM_PROVIDER=scripted` để xem giao diện. Chế độ này đi theo kịch bản viết sẵn, **không phải LLM**, và web có ghi chú rõ.
+
+Sau khi sửa `.env`, chạy lại `docker compose up -d`. Muốn đổi cổng hay mật khẩu database thì phải sửa trước lần chạy đầu tiên, vì PostgreSQL chỉ tạo user khi volume còn trống.
+
+## Phát triển
 
 Cần thêm `uv` và Node 24.
 
@@ -39,4 +91,23 @@ npm --prefix web ci
 npm --prefix web test
 ```
 
-Test Python dùng database riêng `datasteward_test` trên cùng PostgreSQL, không đụng dữ liệu đang có.
+Test Python dùng database riêng `datasteward_test`, không đụng dữ liệu đang có và không gọi LLM thật. Cần PostgreSQL của Docker Compose đang chạy.
+
+Các lệnh của pipeline:
+
+```powershell
+uv run datasteward --help
+```
+
+## Tài liệu
+
+- [Yêu cầu](docs/01-yeu-cau-va-usecase.md), [kiến trúc](docs/02-kien-truc.md), [database](docs/03-database.md), [agent](docs/04-agent-va-danh-gia.md), [API và web](docs/05-api-va-web.md)
+- [Các quyết định khi xây dựng](docs/quyet-dinh.md)
+- [Chạy và chấm đánh giá](docs/danh-gia.md), [đưa demo lên mạng](docs/demo-online.md), [kịch bản video](docs/kich-ban-video.md)
+- `docs/hoc/`: giải thích từng giai đoạn, kèm câu hỏi phỏng vấn
+- [PROGRESS.md](PROGRESS.md): phần nào đã kiểm chứng, phần nào chưa
+
+## Giới hạn
+
+- Dữ liệu và lỗi đều là tổng hợp. Kết quả không nói lên độ chính xác trên dữ liệu thật.
+- Chỉ có năm loại lỗi. Không có đăng nhập, không streaming, không tự sửa dữ liệu.
