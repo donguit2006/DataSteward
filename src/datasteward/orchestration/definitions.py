@@ -36,7 +36,7 @@ def raw_tables(context: AssetExecutionContext, config: IngestConfig) -> Material
             get_settings().incoming_dir,
             date.fromisoformat(context.partition_key),
             force=config.force,
-            run_id=context.run_id,
+            run_id=context.run.run_id,
         )
     for result in results:
         # File lỗi không làm hỏng run: bước kiểm tra phía sau sẽ ghi nhận và tạo sự cố.

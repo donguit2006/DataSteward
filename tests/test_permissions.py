@@ -14,7 +14,7 @@ from datasteward.db import connect, connect_agent
 )
 def test_agent_can_read(table):
     with connect_agent() as conn:
-        conn.execute(f"SELECT * FROM {table} LIMIT 1")  # noqa: S608
+        conn.execute(f"SELECT * FROM {table} LIMIT 1")
 
 
 @pytest.mark.parametrize(
@@ -23,7 +23,7 @@ def test_agent_can_read(table):
 )
 def test_agent_cannot_read(table):
     with connect_agent() as conn, pytest.raises(errors.InsufficientPrivilege):
-        conn.execute(f"SELECT * FROM {table} LIMIT 1")  # noqa: S608
+        conn.execute(f"SELECT * FROM {table} LIMIT 1")
 
 
 INSERT = "INSERT INTO raw.orders VALUES (1, 1, '{}')"

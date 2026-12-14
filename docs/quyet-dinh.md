@@ -37,3 +37,15 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **Nạp trùng `order_items` và `payments`** được phát hiện bằng `row_count_daily`, vì `unique_order_id` chỉ xét đơn hàng.
 - **Chạy lại một ngày:** sự cố giữ trạng thái, danh sách cảnh báo thay bằng lần chạy mới nhất. Nếu lần chạy lại đạt hết thì sự cố vẫn giữ nguyên để người phụ trách tự đóng.
 - **Lịch Dagster mặc định tắt,** vì không có hệ thống nguồn gửi file mỗi ngày.
+
+## Giai đoạn 4
+
+- **`submit_conclusion` được tính là một bước** và cũng được lưu, kể cả khi bị từ chối. Lượt LLM trả lời mà không gọi công cụ được lưu với `tool_name = none`.
+- **Bằng chứng chỉ được trỏ tới bước chạy thành công,** chặt hơn yêu cầu "bước có tồn tại".
+- **Không ép LLM gọi công cụ** (`tool_choice` là `auto`): các model Claude mới trả lỗi 400 khi bị ép. Vòng lặp tự nhắc.
+- **`AGENT_MAX_TOKENS` kiểm tra trước mỗi lượt,** tính cả token vào và ra, gồm cả phần đọc từ cache. Lượt cuối có thể vượt nhẹ.
+- **LLM từ chối trả lời hoặc bị cắt giữa chừng** thì lần điều tra là `failed`. Không tự chuyển sang model khác, vì kết quả đánh giá phải thuộc về đúng model đã khai báo.
+- **Ba giá trị `LLM_PROVIDER`:** `anthropic`, `openai` (mọi API tương thích), `scripted` (kịch bản cố định để xem thử, không phải LLM).
+- **`LLM_MODEL` để trống** với `anthropic` thì dùng `claude-opus-5-5`.
+- **Sự cố đã `confirmed` không điều tra lại được,** tránh ghi đè kết luận đã duyệt.
+- **Agent không đọc được `information_schema` qua `run_sql`.** Danh sách bảng và cột đã có sẵn trong ngữ cảnh ban đầu.

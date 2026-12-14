@@ -85,7 +85,7 @@ def test_answer_is_not_visible_outside_eval(conn, tmp_path):
     scenario = get_scenario("s01")
     prepare_scenario(conn, scenario, tmp_path, build_models=False)
     for table in ("load_history", "schema_snapshot", "check_result"):
-        rows = conn.execute(f"SELECT string_agg(t::text, ' ') AS x FROM ops.{table} t")  # noqa: S608
+        rows = conn.execute(f"SELECT string_agg(t::text, ' ') AS x FROM ops.{table} t")
         text = rows.fetchone()["x"]
         assert scenario.fault_type not in text and scenario.scenario_id not in text
 

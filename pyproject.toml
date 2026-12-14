@@ -36,6 +36,11 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "S608"]
 
+[tool.ruff.lint.per-file-ignores]
+# scripted.py viết SQL thay cho LLM; câu SQL vẫn đi qua sql_guard và user chỉ đọc.
+"src/datasteward/agent/scripted.py" = ["S608"]
+"tests/*" = ["S608"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --basetemp=.pytest_tmp"

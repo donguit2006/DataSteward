@@ -6,6 +6,14 @@ from typing import Annotated
 
 import typer
 
+from datasteward.agent.llm import LLMError, create_llm_client
+from datasteward.agent.loop import (
+    AlreadyRunningError,
+    IncidentClosedError,
+    IncidentNotFoundError,
+    run_investigation,
+    start_investigation,
+)
 from datasteward.checks.runner import run_checks
 from datasteward.config import get_settings
 from datasteward.db import connect
@@ -100,6 +108,39 @@ def inject(
     with connect() as conn:
         incident_id = prepare_scenario(conn, scenario, get_settings().incoming_dir)
     typer.echo(f"Đã nạp {scenario_id}, ngày {scenario.business_date}, sự cố #{incident_id}")
+
+
+@app.command()
+def investigate(
+    incident_id: Annotated[int, typer.Argument(help="Mã sự cố, xem ở lệnh inject hoặc trên web")],
+) -> None:
+    """Cho agent điều tra một sự cố và in các bước."""
+    try:
+        llm = create_llm_client(get_settings())
+        with connect() as conn:
+            investigation_id = start_investigation(conn, incident_id, llm.model)
+    except (LLMError, AlreadyRunningError, IncidentNotFoundError, IncidentClosedError) as error:
+        typer.echo(f"Lỗi: {error}", err=True)
+        raise typer.Exit(1) from error
+
+    conclusion = run_investigation(investigation_id, llm)
+    with connect() as conn:
+        steps = conn.execute(
+            "SELECT * FROM ops.agent_step WHERE investigation_id = %s ORDER BY step_no",
+            (investigation_id,),
+        ).fetchall()
+        record = conn.execute(
+            "SELECT * FROM ops.investigation WHERE investigation_id = %s", (investigation_id,)
+        ).fetchone()
+    for step in steps:
+        typer.echo(f"{step['step_no']}. {step['tool_name']}: {step['hypothesis'] or ''}")
+        if step["error"]:
+            typer.echo(f"   Lỗi: {step['error']}")
+    if conclusion is None:
+        typer.echo(f"Điều tra #{investigation_id} thất bại: {record['error']}", err=True)
+        raise typer.Exit(1)
+    typer.echo(f"\nKết luận ({llm.model}): {conclusion.model_dump_json(indent=2)}")
+    typer.echo(f"Token: {record['input_tokens']} vào, {record['output_tokens']} ra")
 
 
 if __name__ == "__main__":

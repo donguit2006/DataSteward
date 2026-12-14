@@ -1,0 +1,152 @@
+"""Hai client thật, nói chuyện với một máy chủ HTTP giả chạy trong test."""
+
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+
+from datasteward.agent.llm import (
+    AnthropicClient,
+    LLMError,
+    OpenAIClient,
+    ToolResultMessage,
+    ToolSpec,
+    UserMessage,
+    create_llm_client,
+)
+from datasteward.config import get_settings
+
+TOOLS = [
+    ToolSpec("run_sql", "chạy SQL", {"type": "object", "properties": {}, "required": []}),
+]
+
+
+@pytest.fixture
+def server():
+    """Máy chủ trả lần lượt các JSON trong `replies` và giữ lại request nhận được."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            httpd.requests.append(json.loads(body))
+            status, reply = httpd.replies.pop(0)
+            content = json.dumps(reply).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+
+        def log_message(self, *args):
+            pass
+
+    httpd = HTTPServer(("127.0.0.1", 0), Handler)
+    httpd.requests, httpd.replies = [], []
+    httpd.url = f"http://127.0.0.1:{httpd.server_port}"
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield httpd
+    httpd.shutdown()
+
+
+def anthropic_reply(stop_reason="tool_use"):
+    return {
+        "id": "msg_1",
+        "type": "message",
+        "role": "assistant",
+        "model": "m",
+        "stop_reason": stop_reason,
+        "stop_sequence": None,
+        "content": [
+            {"type": "thinking", "thinking": "", "signature": "ky-hieu"},
+            {"type": "tool_use", "id": "t1", "name": "run_sql", "input": {"query": "SELECT 1"}},
+        ],
+        "usage": {
+            "input_tokens": 5,
+            "cache_read_input_tokens": 100,
+            "cache_creation_input_tokens": 20,
+            "output_tokens": 7,
+        },
+    }
+
+
+def test_anthropic_round_trip(server):
+    server.replies = [(200, anthropic_reply()), (200, anthropic_reply())]
+    client = AnthropicClient("m", "khoa-gia", server.url)
+
+    response = client.complete("hệ thống", [UserMessage("chào")], TOOLS)
+    assert response.tool_calls[0].arguments == {"query": "SELECT 1"}
+    assert (response.input_tokens, response.output_tokens) == (125, 7)
+
+    history = [UserMessage("chào"), response, ToolResultMessage("t1", "kết quả")]
+    client.complete("hệ thống", history, TOOLS)
+    first, second = server.requests
+    assert first["tool_choice"] == {"type": "auto", "disable_parallel_tool_use": True}
+    assert first["tools"][0]["strict"] is True
+    # Khối suy luận phải được gửi lại nguyên vẹn.
+    assert second["messages"][1]["content"][0] == {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "ky-hieu",
+    }
+    assert second["messages"][2]["content"][0]["tool_use_id"] == "t1"
+
+
+@pytest.mark.parametrize("stop_reason", ["max_tokens", "refusal"])
+def test_anthropic_incomplete_answer_is_an_error(server, stop_reason):
+    server.replies = [(200, anthropic_reply(stop_reason))]
+    with pytest.raises(LLMError, match=stop_reason):
+        AnthropicClient("m", "khoa-gia", server.url).complete("s", [UserMessage("x")], TOOLS)
+
+
+def test_anthropic_api_error(server):
+    server.replies = [(401, {"type": "error", "error": {"type": "auth", "message": "sai khóa"}})]
+    with pytest.raises(LLMError, match="sai khóa"):
+        AnthropicClient("m", "khoa-gia", server.url).complete("s", [UserMessage("x")], TOOLS)
+
+
+def openai_reply(arguments):
+    call = {
+        "id": "t1",
+        "type": "function",
+        "function": {"name": "run_sql", "arguments": arguments},
+    }
+    return {
+        "id": "x",
+        "object": "chat.completion",
+        "created": 1,
+        "model": "m",
+        "choices": [
+            {
+                "index": 0,
+                "finish_reason": "tool_calls",
+                "message": {"role": "assistant", "content": None, "tool_calls": [call]},
+            }
+        ],
+        "usage": {"prompt_tokens": 11, "completion_tokens": 3, "total_tokens": 14},
+    }
+
+
+def test_openai_round_trip(server):
+    server.replies = [(200, openai_reply('{"query": "SELECT 1"}')), (200, openai_reply("{hỏng"))]
+    client = OpenAIClient("m", "khoa-gia", server.url)
+
+    response = client.complete("hệ thống", [UserMessage("chào")], TOOLS)
+    assert response.tool_calls[0].arguments == {"query": "SELECT 1"}
+    assert (response.input_tokens, response.output_tokens) == (11, 3)
+
+    history = [UserMessage("chào"), response, ToolResultMessage("t1", "kết quả")]
+    broken = client.complete("hệ thống", history, TOOLS)
+    assert broken.tool_calls[0].arguments == {"invalid_json": "{hỏng"}
+    roles = [message["role"] for message in server.requests[1]["messages"]]
+    assert roles == ["system", "user", "assistant", "tool"]
+
+
+def test_create_client_requires_key(monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "llm_provider", "anthropic")
+    with pytest.raises(LLMError, match="LLM_API_KEY"):
+        create_llm_client(settings)
+    monkeypatch.setattr(settings, "llm_provider", "khong-co")
+    with pytest.raises(LLMError, match="không hợp lệ"):
+        create_llm_client(settings)

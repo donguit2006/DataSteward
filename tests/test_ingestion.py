@@ -9,7 +9,7 @@ START = date(2026, 10, 1)
 
 
 def count(conn, table):
-    return conn.execute(f"SELECT count(*) AS n FROM raw.{table}").fetchone()["n"]  # noqa: S608
+    return conn.execute(f"SELECT count(*) AS n FROM raw.{table}").fetchone()["n"]
 
 
 def write_file(tmp_path, table, content: bytes):
