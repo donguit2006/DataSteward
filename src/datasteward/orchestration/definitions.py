@@ -13,6 +13,7 @@ from dagster import (
 
 from datasteward.config import get_settings
 from datasteward.db import connect
+from datasteward.dbt_runner import build
 from datasteward.generator.sales import DEFAULT_START
 from datasteward.ingestion.loader import load_day
 
@@ -43,4 +44,10 @@ def raw_tables(context: AssetExecutionContext, config: IngestConfig) -> Material
     )
 
 
-defs = Definitions(assets=[raw_tables])
+@asset(partitions_def=daily, group_name="pipeline", deps=[raw_tables])
+def dbt_models(context: AssetExecutionContext) -> None:
+    """Build lại staging và mart. dbt đọc toàn bộ raw nên partition chỉ để giữ thứ tự chạy."""
+    context.log.info(build())
+
+
+defs = Definitions(assets=[raw_tables, dbt_models])

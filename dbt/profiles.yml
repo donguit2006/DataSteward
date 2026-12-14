@@ -1,0 +1,13 @@
+# Giá trị thật do datasteward.dbt_runner truyền vào, lấy từ DATABASE_URL.
+datasteward:
+  target: default
+  outputs:
+    default:
+      type: postgres
+      host: "{{ env_var('DBT_HOST', '127.0.0.1') }}"
+      port: "{{ env_var('DBT_PORT', '5432') | int }}"
+      user: "{{ env_var('DBT_USER', 'datasteward') }}"
+      password: "{{ env_var('DBT_PASSWORD', '') }}"
+      dbname: "{{ env_var('DBT_DBNAME', 'datasteward') }}"
+      schema: staging
+      threads: 4

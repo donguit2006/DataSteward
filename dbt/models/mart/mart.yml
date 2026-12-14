@@ -1,0 +1,38 @@
+version: 2
+models:
+  - name: dim_customer
+    description: Mỗi khách hàng một dòng.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+  - name: dim_product
+    description: Mỗi sản phẩm một dòng.
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+  - name: dim_date
+    description: Lịch theo ngày.
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+  - name: fct_order_line
+    description: Grain là một dòng hàng.
+    columns:
+      - name: order_date
+        data_tests: [not_null]
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+  - name: fct_payment
+    description: Grain là một lần thanh toán.
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+  - name: agg_daily_revenue
+    description: Doanh thu và tiền thu theo ngày.
+    columns:
+      - name: order_date
+        data_tests: [unique, not_null]

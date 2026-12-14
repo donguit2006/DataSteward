@@ -10,3 +10,6 @@ RUN uv sync --locked --no-dev --no-install-project --compile-bytecode
 
 COPY . .
 RUN uv sync --locked --no-dev
+
+# Tạo sẵn manifest.json để API và agent đọc lineage mà không cần chạy dbt trước.
+RUN dbt parse --project-dir dbt --profiles-dir dbt

@@ -8,6 +8,7 @@ import typer
 
 from datasteward.config import get_settings
 from datasteward.db import connect
+from datasteward.dbt_runner import build
 from datasteward.generator.sales import DEFAULT_START, HISTORY_DAYS, generate_days, write_day
 from datasteward.ingestion.loader import load_day
 
@@ -61,6 +62,12 @@ def ingest(
                 failed |= result.status == "failed"
     if failed:
         raise typer.Exit(1)
+
+
+@app.command()
+def transform() -> None:
+    """Chạy dbt build: staging, mart và dbt test."""
+    typer.echo(build())
 
 
 if __name__ == "__main__":

@@ -1,0 +1,44 @@
+version: 2
+models:
+  - name: stg_customers
+    description: Khách hàng đã ép kiểu, mỗi dòng ứng với một dòng raw.
+    columns:
+      - name: customer_id
+        data_tests: [not_null]
+  - name: stg_products
+    description: Sản phẩm đã ép kiểu.
+    columns:
+      - name: product_id
+        data_tests: [not_null]
+      - name: unit_price
+        data_tests: [not_null]
+  - name: stg_orders
+    description: Đơn hàng đã ép kiểu. Tiền tệ VND.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: total_amount
+        data_tests: [not_null]
+  - name: stg_order_items
+    description: Dòng hàng trong đơn.
+    columns:
+      - name: order_id
+        data_tests: [not_null]
+      - name: product_id
+        data_tests: [not_null]
+      - name: unit_price
+        data_tests: [not_null]
+  - name: stg_payments
+    description: Thanh toán. Đơn bị hủy không có thanh toán.
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+      - name: amount
+        data_tests: [not_null]

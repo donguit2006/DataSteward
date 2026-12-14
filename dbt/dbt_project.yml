@@ -1,0 +1,23 @@
+name: datasteward
+version: "1.0"
+profile: datasteward
+model-paths: ["models"]
+macro-paths: ["macros"]
+clean-targets: ["target"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  datasteward:
+    staging:
+      +schema: staging
+      +materialized: view
+    mart:
+      +schema: mart
+      +materialized: table
+
+data_tests:
+  # Dữ liệu lỗi chỉ cảnh báo, không làm dbt dừng giữa chừng.
+  # Việc kết luận dữ liệu có lỗi và tạo sự cố thuộc về datasteward.checks.
+  +severity: warn

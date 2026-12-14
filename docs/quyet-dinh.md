@@ -20,3 +20,10 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **Ngày đầu tiên** của nguồn chứa toàn bộ danh mục ban đầu (200 khách, 40 sản phẩm).
 - **Giá là bội số của 1000** để kịch bản `unit_error` (chia 1000) vẫn ra số nguyên, không làm lộ lỗi qua thay đổi kiểu.
 - **pytest dùng `.pytest_tmp/` trong dự án** vì thư mục tạm chung của pytest trên máy này bị chặn quyền.
+
+## Giai đoạn 2
+
+- **dbt test ở mức `warn`,** vì tài liệu yêu cầu lỗi không làm dbt dừng giữa chừng. Nơi kết luận dữ liệu lỗi là module `checks`.
+- **Khử trùng lặp ở dimension,** lấy bản ghi của lần nạp mới nhất. Quy tắc "không khử trùng lặp" chỉ áp dụng cho staging.
+- **Gọi dbt bằng tiến trình con,** không dùng gói `dagster-dbt`. CLI, Dagster và bộ đánh giá cùng dùng một hàm, và ít một thư viện phải khớp phiên bản.
+- **Image Docker chạy sẵn `dbt parse`** để container API có `manifest.json` mà không phải chia sẻ thư mục `target` với Dagster.
