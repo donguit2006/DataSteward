@@ -40,3 +40,17 @@ def test_database():
     with psycopg.connect(get_settings().database_url, autocommit=True) as conn:
         conn.execute((PROJECT_ROOT / "sql" / "001_init.sql").read_text(encoding="utf-8"))
     yield
+
+
+@pytest.fixture
+def conn():
+    """Kết nối tới database test đã được dọn sạch."""
+    from datasteward.db import connect
+
+    with connect() as connection:
+        connection.execute(
+            "TRUNCATE ops.load_history, ops.incident, ops.check_result, eval.scenario, eval.run"
+            " RESTART IDENTITY CASCADE"
+        )
+        connection.commit()
+        yield connection

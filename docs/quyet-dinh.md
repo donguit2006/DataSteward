@@ -11,3 +11,12 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **dbt-core 1.12** thay vì 2.0: bản 2.0 vẫn là release candidate.
 - **`127.0.0.1` thay cho `localhost` trong URL database:** trên Windows `localhost` thử IPv6 trước, mỗi kết nối chậm thêm khoảng 2 giây.
 - **Có giá trị mặc định trong compose** để máy mới chạy được ngay không cần `.env`. Mật khẩu mặc định chỉ dùng cho máy cá nhân.
+
+## Giai đoạn 1
+
+- **Thiếu file** được ghi là `failed` với checksum rỗng, các file khác vẫn nạp.
+- **File hỏng** nghĩa là: không phải UTF-8, sai cú pháp CSV, không có tiêu đề, tiêu đề trùng hoặc trống, số ô trong dòng không khớp tiêu đề. Thừa hoặc thiếu cột thì không phải file hỏng.
+- **Asset Dagster không báo lỗi khi một file hỏng,** chỉ ghi cảnh báo. Bước kiểm tra phía sau sẽ tạo sự cố, đúng nguyên tắc "lỗi lộ ra ở bước kiểm tra".
+- **Ngày đầu tiên** của nguồn chứa toàn bộ danh mục ban đầu (200 khách, 40 sản phẩm).
+- **Giá là bội số của 1000** để kịch bản `unit_error` (chia 1000) vẫn ra số nguyên, không làm lộ lỗi qua thay đổi kiểu.
+- **pytest dùng `.pytest_tmp/` trong dự án** vì thư mục tạm chung của pytest trên máy này bị chặn quyền.

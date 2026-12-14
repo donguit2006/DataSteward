@@ -38,7 +38,7 @@ select = ["E", "F", "I", "UP", "B", "S608"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = "-ra --basetemp=.pytest_tmp"
 
 [dependency-groups]
 dev = [

@@ -1,0 +1,154 @@
+"""Nạp CSV vào schema `raw` và ghi nhật ký vào `ops.load_history`."""
+
+import csv
+import hashlib
+import io
+import re
+from dataclasses import dataclass
+from datetime import date, datetime
+from pathlib import Path
+
+from psycopg import sql
+from psycopg.types.json import Jsonb
+
+from datasteward.db import DictConnection
+from datasteward.generator.sales import TABLES
+
+
+class BrokenFileError(Exception):
+    """File không đọc được thành bảng. Thiếu cột hay thừa cột không phải file hỏng."""
+
+
+@dataclass
+class LoadResult:
+    load_id: int
+    source_table: str
+    status: str  # success | skipped | failed
+    row_count: int
+    error: str | None = None
+
+
+def load_day(
+    conn: DictConnection,
+    incoming_dir: Path,
+    business_date: date,
+    *,
+    tables: list[str] | None = None,
+    force: bool = False,
+    run_id: str | None = None,
+) -> list[LoadResult]:
+    """Nạp các file của một ngày. Một file hỏng không cản các file còn lại."""
+    return [
+        load_file(conn, incoming_dir, table, business_date, force=force, run_id=run_id)
+        for table in tables or TABLES
+    ]
+
+
+def load_file(
+    conn: DictConnection,
+    incoming_dir: Path,
+    table: str,
+    business_date: date,
+    *,
+    force: bool = False,
+    run_id: str | None = None,
+) -> LoadResult:
+    if table not in TABLES:
+        raise ValueError(f"Bảng không hợp lệ: {table}")
+    file_name = f"{business_date.isoformat()}/{table}.csv"
+
+    def record(status: str, checksum: str, row_count: int = 0) -> int:
+        return conn.execute(
+            """INSERT INTO ops.load_history
+                   (source_table, file_name, checksum, business_date, row_count, status,
+                    dagster_run_id)
+               VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING load_id""",
+            (table, file_name, checksum, business_date, row_count, status, run_id),
+        ).fetchone()["load_id"]
+
+    try:
+        content = (incoming_dir / file_name).read_bytes()
+    except FileNotFoundError:
+        with conn.transaction():
+            return LoadResult(record("failed", ""), table, "failed", 0, "không tìm thấy file")
+    checksum = hashlib.sha256(content).hexdigest()
+
+    # Một transaction cho mỗi file: hoặc có đủ dòng và nhật ký, hoặc không có gì.
+    with conn.transaction():
+        # Khóa theo bảng để hai tiến trình không cùng thấy "chưa nạp" rồi cùng nạp.
+        conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"load:{table}",))
+        already_loaded = conn.execute(
+            """SELECT 1 FROM ops.load_history
+               WHERE source_table = %s AND checksum = %s AND status = 'success' LIMIT 1""",
+            (table, checksum),
+        ).fetchone()
+        if already_loaded and not force:
+            return LoadResult(record("skipped", checksum), table, "skipped", 0)
+
+        try:
+            columns, rows = parse_csv(content)
+        except BrokenFileError as error:
+            return LoadResult(record("failed", checksum), table, "failed", 0, str(error))
+
+        load_id = record("success", checksum, len(rows))
+        copy = sql.SQL("COPY raw.{} (load_id, row_num, data) FROM STDIN")
+        with conn.cursor().copy(copy.format(sql.Identifier(table))) as stream:
+            for row_num, row in enumerate(rows, start=1):
+                stream.write_row((load_id, row_num, Jsonb(dict(zip(columns, row, strict=True)))))
+        with conn.cursor() as cursor:
+            cursor.executemany(
+                "INSERT INTO ops.schema_snapshot VALUES (%s, %s, %s, %s)",
+                [
+                    (load_id, column, infer_type([row[i] for row in rows]), i + 1)
+                    for i, column in enumerate(columns)
+                ],
+            )
+    return LoadResult(load_id, table, "success", len(rows))
+
+
+def parse_csv(content: bytes) -> tuple[list[str], list[list[str]]]:
+    try:
+        text = content.decode("utf-8-sig")
+    except UnicodeDecodeError as error:
+        raise BrokenFileError("file không phải UTF-8") from error
+    if "\x00" in text:
+        raise BrokenFileError("file chứa byte NUL")
+    try:
+        lines = [line for line in csv.reader(io.StringIO(text, newline=""), strict=True) if line]
+    except csv.Error as error:
+        raise BrokenFileError(f"CSV sai định dạng: {error}") from error
+    if not lines:
+        raise BrokenFileError("file rỗng, không có dòng tiêu đề")
+
+    columns, rows = [name.strip() for name in lines[0]], lines[1:]
+    if "" in columns or len(set(columns)) != len(columns):
+        raise BrokenFileError("tên cột bị trống hoặc trùng")
+    for number, row in enumerate(rows, start=1):
+        if len(row) != len(columns):
+            raise BrokenFileError(f"dòng dữ liệu {number} có {len(row)} ô, cần {len(columns)}")
+    return columns, rows
+
+
+def infer_type(values: list[str]) -> str:
+    """Kiểu hẹp nhất đúng với mọi giá trị khác rỗng. Tên kiểu khớp CHECK ở schema_snapshot."""
+    values = [value for value in values if value != ""]
+    if not values:
+        return "empty"
+    # Số có số 0 ở đầu (007) là mã, không phải số.
+    if all(re.fullmatch(r"-?(0|[1-9][0-9]*)", value) for value in values):
+        return "integer"
+    if all(re.fullmatch(r"-?(0|[1-9][0-9]*)(\.[0-9]+)?", value) for value in values):
+        return "numeric"
+    if all(_parses(value, "%Y-%m-%d") for value in values):
+        return "date"
+    if all(_parses(value, "%Y-%m-%d %H:%M:%S") for value in values):
+        return "timestamp"
+    return "text"
+
+
+def _parses(value: str, pattern: str) -> bool:
+    try:
+        datetime.strptime(value, pattern)
+    except ValueError:
+        return False
+    return True

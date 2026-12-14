@@ -15,3 +15,4 @@ node_modules/
 web/dist/
 *.tsbuildinfo
 *.dump
+.pytest_tmp/
