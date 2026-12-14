@@ -64,3 +64,9 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **Duyệt lại một lần điều tra cũ** không đổi trạng thái sự cố; trạng thái theo lần mới nhất.
 - **Khi API khởi động, mọi lần `running` bị đánh dấu `failed`.** Hệ quả: khởi động lại API trong lúc đang chạy `investigate` bằng CLI sẽ đóng cả lần đó. Chấp nhận vì chỉ có một người dùng.
 - **Màu theo chế độ sáng/tối của hệ điều hành.** Không có nút đổi.
+
+## Giai đoạn 7
+
+- **SSE hỏi database mỗi 0,5 giây** thay vì dùng hàng đợi hay `LISTEN/NOTIFY`. Đủ cho một người dùng.
+- **Lineage tô lỗi theo lần kiểm tra mới nhất của ngày dữ liệu mới nhất,** không gộp lỗi của các ngày cũ.
+- **`SCRIPTED_DELAY_SECONDS`** làm client kịch bản chạy chậm lại để xem giao diện. Không ảnh hưởng LLM thật.

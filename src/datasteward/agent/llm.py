@@ -217,7 +217,7 @@ def create_llm_client(settings: Settings) -> LLMClient:
     if settings.llm_provider == "scripted":
         from datasteward.agent.scripted import ScriptedClient
 
-        return ScriptedClient()
+        return ScriptedClient(settings.scripted_delay_seconds)
     clients = {"anthropic": AnthropicClient, "openai": OpenAIClient}
     if settings.llm_provider not in clients:
         raise LLMError(f"LLM_PROVIDER không hợp lệ: {settings.llm_provider}")

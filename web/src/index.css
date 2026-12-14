@@ -497,3 +497,64 @@ summary {
 .evidence li {
   margin-bottom: 0.35rem;
 }
+
+/* ---------- lineage ---------- */
+.lineage {
+  display: flex;
+  align-items: stretch;
+  gap: 1rem;
+}
+
+.lineage-graph {
+  flex: 1;
+  min-width: 0;
+  height: calc(100vh - 150px);
+  min-height: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.lineage-graph .react-flow {
+  --xy-edge-stroke: var(--muted);
+}
+
+/* Quy tắc button chung có padding làm mất biểu tượng phóng to, thu nhỏ. */
+.lineage-graph .react-flow__controls-button {
+  padding: 4px;
+  border-radius: 0;
+}
+
+.lineage aside {
+  flex: 0 0 340px;
+  max-height: calc(100vh - 150px);
+  overflow: auto;
+  margin: 0;
+}
+
+.lineage aside h2 {
+  margin: 0 0 0.5rem;
+}
+
+.table-node {
+  pointer-events: all;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.25rem 0.75rem;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.table-node[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.table-node-failing {
+  background: var(--critical-soft);
+  border-color: var(--critical);
+  color: var(--critical-text);
+}

@@ -7,6 +7,7 @@ liệu thật, nhưng thứ tự điều tra do con người viết ra. Không �
 
 import json
 import re
+import time
 from collections.abc import Generator
 from typing import Any
 
@@ -28,7 +29,11 @@ Plan = Generator[tuple[str, dict[str, Any]], dict[str, Any], None]
 class ScriptedClient:
     model = SCRIPTED_MODEL
 
+    def __init__(self, delay_seconds: float = 0) -> None:
+        self.delay_seconds = delay_seconds
+
     def complete(self, system: str, messages: list[Message], tools: list[ToolSpec]) -> LLMResponse:
+        time.sleep(self.delay_seconds)  # chậm lại để xem được từng bước hiện ra trên web
         first = messages[0]
         assert isinstance(first, UserMessage)
         incident = json.loads(re.search(r"<incident>(.*)</incident>", first.text, re.S).group(1))

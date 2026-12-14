@@ -109,6 +109,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/investigations/{investigation_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Investigation Events
+         * @description Phát các bước ngay khi chúng được ghi vào database.
+         *
+         *     Trình duyệt tự kết nối lại và gửi `Last-Event-ID`, nên không mất và không lặp bước nào.
+         */
+        get: operations["investigation_events_api_investigations__investigation_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lineage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Lineage */
+        get: operations["get_lineage_api_lineage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -153,6 +192,15 @@ export interface components {
              * @description Điều quan sát được, kèm con số cụ thể
              */
             finding: string;
+        };
+        /** FailingCheck */
+        FailingCheck: {
+            /** Check Name */
+            check_name: string;
+            /** Table Name */
+            table_name: string;
+            /** Incident Id */
+            incident_id: number | null;
         };
         /** Health */
         Health: {
@@ -288,6 +336,43 @@ export interface components {
              * Format: date-time
              */
             started_at: string;
+        };
+        /** Lineage */
+        Lineage: {
+            /**
+             * Business Date
+             * @description Ngày của lần kiểm tra dùng để tô màu
+             */
+            business_date: string | null;
+            /** Nodes */
+            nodes: components["schemas"]["LineageNode"][];
+            /** Edges */
+            edges: components["schemas"]["LineageEdge"][];
+        };
+        /** LineageEdge */
+        LineageEdge: {
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+        };
+        /** LineageNode */
+        LineageNode: {
+            /** Name */
+            name: string;
+            /**
+             * Layer
+             * @description raw, staging hoặc mart
+             */
+            layer: string;
+            /** Description */
+            description: string;
+            /** Sql */
+            sql: string | null;
+            /** Depends On */
+            depends_on: string[];
+            /** Failing Checks */
+            failing_checks: components["schemas"]["FailingCheck"][];
         };
         /** Review */
         Review: {
@@ -572,6 +657,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Review"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    investigation_events_api_investigations__investigation_id__events_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "last-event-id"?: number;
+            };
+            path: {
+                investigation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description step, done, failed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_lineage_api_lineage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lineage"];
                 };
             };
             /** @description Client Error */

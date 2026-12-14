@@ -7,6 +7,8 @@ export type Incident = Schemas['IncidentDetail']
 export type Check = Schemas['Check']
 export type Investigation = Schemas['InvestigationDetail']
 export type Step = Schemas['Step']
+export type Lineage = Schemas['Lineage']
+export type LineageNode = Schemas['LineageNode']
 export type Verdict = Schemas['ReviewRequest']['verdict']
 
 export const api = createClient<paths>({

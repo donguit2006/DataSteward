@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     llm_model: str = ""
     llm_api_key: str = ""
     llm_base_url: str = ""
+    scripted_delay_seconds: float = 1.0  # chỉ dùng khi llm_provider = scripted
 
     agent_max_steps: int = 10
     agent_max_tokens: int = 100_000

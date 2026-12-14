@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { api, unwrap, type Check, type Incident } from '../api/client'
+import { useInvestigation } from '../api/useInvestigation'
 import { ConclusionCard } from '../components/ConclusionCard'
 import { Empty, QueryState } from '../components/QueryState'
 import { ReviewCard } from '../components/ReviewCard'
@@ -182,25 +183,4 @@ function InvestigationView({ investigationId }: { investigationId: number }) {
       )}
     </QueryState>
   )
-}
-
-function useInvestigation(investigationId: number) {
-  const queryClient = useQueryClient()
-  return useQuery({
-    queryKey: ['investigation', investigationId],
-    queryFn: async () => {
-      const previous = queryClient.getQueryData<{ status: string }>(['investigation', investigationId])
-      const investigation = await unwrap(
-        api.GET('/api/investigations/{investigation_id}', {
-          params: { path: { investigation_id: investigationId } },
-        }),
-      )
-      // Vừa chạy xong: trạng thái sự cố cũng đã đổi theo.
-      if (previous?.status === 'running' && investigation.status !== 'running') {
-        void queryClient.invalidateQueries({ queryKey: ['incident', investigation.incident_id] })
-      }
-      return investigation
-    },
-    refetchInterval: ({ state }) => (state.data?.status === 'running' ? 1000 : false),
-  })
 }

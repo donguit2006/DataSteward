@@ -352,6 +352,100 @@
           }
         }
       }
+    },
+    "/api/investigations/{investigation_id}/events": {
+      "get": {
+        "summary": "Investigation Events",
+        "description": "Phát các bước ngay khi chúng được ghi vào database.\n\nTrình duyệt tự kết nối lại và gửi `Last-Event-ID`, nên không mất và không lặp bước nào.",
+        "operationId": "investigation_events_api_investigations__investigation_id__events_get",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Investigation Id"
+            }
+          },
+          {
+            "name": "last-event-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "step, done, failed",
+            "content": {
+              "text/event-stream": {}
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/api/lineage": {
+      "get": {
+        "summary": "Get Lineage",
+        "operationId": "get_lineage_api_lineage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lineage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -459,6 +553,36 @@
           "finding"
         ],
         "title": "Evidence"
+      },
+      "FailingCheck": {
+        "properties": {
+          "check_name": {
+            "type": "string",
+            "title": "Check Name"
+          },
+          "table_name": {
+            "type": "string",
+            "title": "Table Name"
+          },
+          "incident_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incident Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "check_name",
+          "table_name",
+          "incident_id"
+        ],
+        "title": "FailingCheck"
       },
       "Health": {
         "properties": {
@@ -875,6 +999,114 @@
           "started_at"
         ],
         "title": "InvestigationSummary"
+      },
+      "Lineage": {
+        "properties": {
+          "business_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Date",
+            "description": "Ngày của lần kiểm tra dùng để tô màu"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/LineageNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/LineageEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "business_date",
+          "nodes",
+          "edges"
+        ],
+        "title": "Lineage"
+      },
+      "LineageEdge": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "target"
+        ],
+        "title": "LineageEdge"
+      },
+      "LineageNode": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "layer": {
+            "type": "string",
+            "title": "Layer",
+            "description": "raw, staging hoặc mart"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "sql": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sql"
+          },
+          "depends_on": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Depends On"
+          },
+          "failing_checks": {
+            "items": {
+              "$ref": "#/components/schemas/FailingCheck"
+            },
+            "type": "array",
+            "title": "Failing Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "layer",
+          "description",
+          "sql",
+          "depends_on",
+          "failing_checks"
+        ],
+        "title": "LineageNode"
       },
       "Review": {
         "properties": {

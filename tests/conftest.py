@@ -24,6 +24,7 @@ os.environ["AGENT_DATABASE_URL"] = _with_database(_base.agent_database_url, _tes
 os.environ["LLM_PROVIDER"] = "scripted"
 os.environ["LLM_MODEL"] = ""
 os.environ["LLM_API_KEY"] = ""
+os.environ["SCRIPTED_DELAY_SECONDS"] = "0"
 os.environ["REPLAY_MODE"] = "false"
 os.environ["AGENT_MAX_STEPS"] = "10"
 os.environ["AGENT_MAX_TOKENS"] = "100000"

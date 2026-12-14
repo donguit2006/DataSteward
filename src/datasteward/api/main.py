@@ -1,13 +1,15 @@
 """REST API. Mỗi handler mở kết nối riêng bằng `with connect()` nên biết rõ lúc nào commit."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date
 from typing import Annotated, Any
 
-from fastapi import BackgroundTasks, FastAPI, Query, Request
+from fastapi import BackgroundTasks, FastAPI, Header, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.exceptions import HTTPException
 
 from datasteward.agent.llm import LLMError, create_llm_client
@@ -22,6 +24,7 @@ from datasteward.agent.loop import (
 from datasteward.api import models
 from datasteward.config import get_settings
 from datasteward.db import DictConnection, connect
+from datasteward.lineage import ManifestMissingError, load_lineage
 
 
 class ApiError(Exception):
@@ -192,6 +195,107 @@ def review_investigation(investigation_id: int, body: models.ReviewRequest) -> A
             ),
         )
     return review
+
+
+POLL_SECONDS = 0.5
+PING_SECONDS = 15
+
+
+@app.get(
+    "/api/investigations/{investigation_id}/events",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {}}, "description": "step, done, failed"}},
+)
+def investigation_events(
+    investigation_id: int, last_event_id: Annotated[int, Header()] = 0
+) -> StreamingResponse:
+    """Phát các bước ngay khi chúng được ghi vào database.
+
+    Trình duyệt tự kết nối lại và gửi `Last-Event-ID`, nên không mất và không lặp bước nào.
+    """
+    with connect() as conn:
+        _find_investigation(conn, investigation_id)
+    return StreamingResponse(
+        _event_stream(investigation_id, last_event_id),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+async def _event_stream(investigation_id: int, last_step: int) -> AsyncIterator[str]:
+    # Hỏi database định kỳ thay vì truyền tin trong bộ nhớ: đơn giản, và thấy được cả
+    # lần điều tra chạy bằng CLI ở tiến trình khác.
+    waited = 0.0
+    while True:
+        status, steps = await run_in_threadpool(_new_steps, investigation_id, last_step)
+        for step in steps:
+            last_step = step.step_no
+            yield f"id: {last_step}\nevent: step\ndata: {step.model_dump_json()}\n\n"
+        if status != "running":
+            yield f"event: {status}\ndata: {{}}\n\n"
+            return
+        await asyncio.sleep(POLL_SECONDS)
+        waited += POLL_SECONDS
+        if waited >= PING_SECONDS:
+            waited = 0.0
+            yield ": ping\n\n"  # giữ kết nối khi LLM suy nghĩ lâu
+
+
+def _new_steps(investigation_id: int, last_step: int) -> tuple[str, list[models.Step]]:
+    with connect() as conn:
+        # Đọc trạng thái trước: nếu đã xong thì chắc chắn mọi bước đều đã được ghi.
+        row = conn.execute(
+            "SELECT status FROM ops.investigation WHERE investigation_id = %s",
+            (investigation_id,),
+        ).fetchone()
+        steps = conn.execute(
+            "SELECT * FROM ops.agent_step WHERE investigation_id = %s AND step_no > %s"
+            " ORDER BY step_no",
+            (investigation_id, last_step),
+        ).fetchall()
+    status = row["status"] if row else "failed"  # bản ghi bị xóa do reset dữ liệu
+    return status, [models.Step.model_validate(step) for step in steps]
+
+
+@app.get("/api/lineage", response_model=models.Lineage)
+def get_lineage() -> Any:
+    try:
+        lineage = load_lineage()
+    except ManifestMissingError as error:
+        raise ApiError(503, "manifest_missing", str(error)) from error
+    with connect() as conn:
+        latest = latest_check_run(conn)
+        failing = conn.execute(
+            """SELECT check_name, table_name, incident_id FROM ops.check_result
+               LEFT JOIN ops.incident_check USING (check_id)
+               WHERE run_id = %s AND NOT passed ORDER BY check_id""",
+            (latest["run_id"] if latest else None,),
+        ).fetchall()
+    nodes = [
+        {
+            "name": node.name,
+            "layer": node.schema,
+            "description": node.description,
+            "sql": node.sql,
+            "depends_on": node.depends_on,
+            "failing_checks": [check for check in failing if check["table_name"] == node.name],
+        }
+        for node in lineage.values()
+    ]
+    edges = [
+        {"source": parent, "target": node.name}
+        for node in lineage.values()
+        for parent in node.depends_on
+    ]
+    return {"business_date": latest and latest["business_date"], "nodes": nodes, "edges": edges}
+
+
+def latest_check_run(conn: DictConnection) -> dict[str, Any] | None:
+    """Lần kiểm tra mới nhất của ngày dữ liệu mới nhất."""
+    return conn.execute(
+        """SELECT run_id, business_date FROM ops.check_result
+           ORDER BY business_date DESC, check_id DESC LIMIT 1"""
+    ).fetchone()
 
 
 def _find_investigation(conn: DictConnection, investigation_id: int) -> dict[str, Any]:

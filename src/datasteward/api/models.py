@@ -107,3 +107,29 @@ class InvestigationStarted(BaseModel):
 class ReviewRequest(BaseModel):
     verdict: Verdict
     note: str | None = Field(default=None, max_length=2000)
+
+
+class FailingCheck(BaseModel):
+    check_name: str
+    table_name: str
+    incident_id: int | None
+
+
+class LineageNode(BaseModel):
+    name: str
+    layer: str = Field(description="raw, staging hoặc mart")
+    description: str
+    sql: str | None
+    depends_on: list[str]
+    failing_checks: list[FailingCheck]
+
+
+class LineageEdge(BaseModel):
+    source: str
+    target: str
+
+
+class Lineage(BaseModel):
+    business_date: date | None = Field(description="Ngày của lần kiểm tra dùng để tô màu")
+    nodes: list[LineageNode]
+    edges: list[LineageEdge]
