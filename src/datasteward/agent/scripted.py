@@ -226,7 +226,7 @@ def _submit(
     return "submit_conclusion", {
         "root_cause_type": cause,
         "root_cause_table": table,
-        "confidence": "high" if table else "low",
+        "confidence": "low" if cause == "inconclusive" else "high",
         "summary": summary,
         "evidence": [{"step_no": step, "finding": finding} for step, finding in evidence],
         "suggested_fix": fix,

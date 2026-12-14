@@ -4,11 +4,13 @@ Mọi lệnh `eval run` **xóa** dữ liệu trong `raw` và `ops` trước mỗ
 
 ## Trạng thái
 
-| Phương pháp | 30 kịch bản chính | 10 ca thử thách |
+| Phương pháp | Bộ chính (30 ca) | Bộ khó (38 ca) |
 | --- | --- | --- |
-| `rules` | đã chạy thật: 30/30 | đã chạy thật: 4/10 |
+| `rules` | đã chạy thật: 30/30 | đã chạy thật: 22/38 (lỗi thật 20/20, không phải lỗi 2/18) |
 | `llm_single` | chưa chạy, cần API key | chưa chạy |
 | `agent` | chưa chạy, cần API key | chưa chạy |
+
+`rules` ở bộ khó đạt 11/19 trên dev và 11/19 trên holdout. Phần dev được chạy trước; luật, prompt và kịch bản đã commit rồi mới chạy holdout.
 
 ## Thứ tự chạy
 

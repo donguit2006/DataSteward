@@ -24,17 +24,27 @@ flowchart LR
 
 ## Kết quả đánh giá
 
-Số ca đúng cả loại lỗi và bảng gốc:
+Số ca đúng cả loại lỗi và bảng gốc. Hai bộ báo cáo riêng, không cộng chung.
 
-| Bộ kịch bản | Luật if/else | LLM gọi một lần | Agent |
+**Bộ chính:** 30 ca, mỗi ca một lỗi có dấu vết riêng.
+
+| | Luật if/else | LLM gọi một lần | Agent |
 | --- | --- | --- | --- |
-| 30 kịch bản chính | 30/30 | chưa chạy | chưa chạy |
-| Thử thách: hai lỗi cùng lúc | 4/4 | chưa chạy | chưa chạy |
-| Thử thách: cảnh báo giả | 0/6 | chưa chạy | chưa chạy |
+| Dev | 20/20 | chưa chạy | chưa chạy |
+| Holdout | 10/10 | chưa chạy | chưa chạy |
+
+**Bộ khó:** 38 ca. Cùng một cảnh báo có thể do lỗi dữ liệu hoặc do kinh doanh thật, ví dụ tiền trung bình giảm vì xả kho hoặc vì sai đơn vị.
+
+| | Luật if/else | LLM gọi một lần | Agent |
+| --- | --- | --- | --- |
+| Dev | 11/19 | chưa chạy | chưa chạy |
+| Holdout | 11/19 | chưa chạy | chưa chạy |
+| Chia theo đáp án: lỗi thật | 20/20 | chưa chạy | chưa chạy |
+| Chia theo đáp án: không phải lỗi | 2/18 | chưa chạy | chưa chạy |
 
 Hai cột LLM cần API key nên chưa có số liệu. Cách chạy ở [docs/danh-gia.md](docs/danh-gia.md).
 
-Trên 30 kịch bản chính, luật if/else đã đúng hết vì mỗi lỗi tổng hợp để lại dấu vết riêng, nên agent không thể hơn về độ chính xác. Khác biệt cần xem là ở cảnh báo giả: luật chỉ thấy số dòng tăng vọt, không phân biệt được khuyến mãi với nạp trùng.
+Bộ chính không phân biệt được các phương pháp vì luật if/else đã đúng hết. Ở bộ khó, luật tìm ra mọi lỗi thật nhưng đổ lỗi cho dữ liệu ở 16/18 cảnh báo giả, vì nó chỉ thấy cảnh báo. Agent có làm tốt hơn không thì **chưa biết** cho tới khi chạy với LLM thật.
 
 ## Chạy thử
 
