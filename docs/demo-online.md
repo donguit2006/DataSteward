@@ -1,0 +1,63 @@
+# Đưa bản demo lên mạng
+
+Bản online chạy ở `REPLAY_MODE=true`: chỉ đọc, không gọi LLM, không cần API key. Dữ liệu được chuẩn bị ở máy của bạn rồi chép lên.
+
+Các lệnh ở bước 1, 2 và việc nạp lại ở bước 4 đã được chạy thử trên máy cá nhân. Việc thuê máy chủ, tên miền và HTTPS chưa làm.
+
+## 1. Chuẩn bị dữ liệu trên máy cá nhân
+
+Đặt `LLM_PROVIDER` và `LLM_API_KEY` thật trong `.env` trước, để phần phát lại là kết quả của LLM.
+
+```powershell
+uv run datasteward demo --investigate
+```
+
+Lệnh này **xóa** `raw` và `ops`, không đụng kết quả trong `eval`. Muốn trang Đánh giá có đủ ba phương pháp thì chạy `eval run` trước, rồi mới chạy `demo`.
+
+Mở http://localhost:18080, đọc lại từng sự cố và duyệt kết luận.
+
+## 2. Xuất database
+
+Lệnh chạy trong container để tránh PowerShell làm hỏng file:
+
+```powershell
+docker compose exec postgres sh -c "pg_dump -U datasteward --clean --if-exists --no-owner --no-privileges datasteward > /tmp/demo.dump"
+```
+
+```powershell
+docker compose cp postgres:/tmp/demo.dump demo.dump
+```
+
+File `*.dump` đã nằm trong `.gitignore`.
+
+## 3. Trên máy chủ
+
+Cần một máy Linux có Docker. Chép mã nguồn và `demo.dump` lên, tạo `.env` từ `.env.example` với:
+
+- `REPLAY_MODE=true`
+- mật khẩu database mới, dài và ngẫu nhiên; sửa cả trong `DATABASE_URL` và `AGENT_DATABASE_URL`
+- `LLM_API_KEY` để trống
+
+```bash
+docker compose up -d --build postgres api web
+```
+
+Không cần chạy Dagster.
+
+## 4. Nạp dữ liệu
+
+```bash
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U datasteward -d datasteward < demo.dump
+```
+
+Sau bước này user của agent không còn quyền đọc bảng, vì file xuất bỏ phần phân quyền. Bản phát lại không dùng tới agent nên không ảnh hưởng.
+
+## 5. Mở ra ngoài
+
+Các cổng chỉ nghe ở `127.0.0.1`. Đặt một reverse proxy có HTTPS (ví dụ Caddy) trỏ tới `127.0.0.1:18080`. Không mở cổng của PostgreSQL, Dagster và API ra Internet.
+
+## 6. Kiểm tra
+
+- `/api/health` trả `"replay_mode": true`.
+- Trang sự cố không có nút "Điều tra", có nút "Phát lại từng bước".
+- `POST /api/incidents/1/investigations` trả 403.

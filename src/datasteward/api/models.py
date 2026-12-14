@@ -6,6 +6,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from datasteward.agent.schemas import Evidence, RootCauseType
+from datasteward.evaluation.runner import Method
 
 IncidentStatus = Literal["open", "investigating", "awaiting_review", "confirmed", "rejected"]
 InvestigationStatus = Literal["running", "done", "failed"]
@@ -23,6 +24,7 @@ class ErrorResponse(BaseModel):
 
 class Health(BaseModel):
     status: Literal["ok"]
+    replay_mode: bool = Field(description="true: chỉ đọc, web ẩn các nút ghi")
 
 
 class IncidentSummary(BaseModel):
@@ -133,3 +135,62 @@ class Lineage(BaseModel):
     business_date: date | None = Field(description="Ngày của lần kiểm tra dùng để tô màu")
     nodes: list[LineageNode]
     edges: list[LineageEdge]
+
+
+class TableRows(BaseModel):
+    table: str
+    rows: int
+
+
+class DayOverview(BaseModel):
+    business_date: date
+    passed: int
+    failed: int
+    tables: list[TableRows] = Field(description="Số dòng nạp thành công, tính cả các lần nạp lại")
+
+
+class Overview(BaseModel):
+    days: list[DayOverview] = Field(description="Các ngày gần nhất đã kiểm tra, cũ trước mới sau")
+    open_incidents: list[IncidentSummary]
+
+
+class EvalTotals(BaseModel):
+    scenarios: int
+    type_correct: int
+    table_correct: int
+    both_correct: int
+    avg_steps: float
+    avg_tokens: int
+    avg_duration_ms: int | None
+
+
+class EvalRun(EvalTotals):
+    run_id: int
+    method: Method
+    model: str | None
+    prompt_version: str | None
+    created_at: datetime
+
+
+class FaultTypeTotals(EvalTotals):
+    fault_type: str
+
+
+class EvalResult(BaseModel):
+    scenario_id: str
+    is_holdout: bool
+    fault_type: str
+    root_cause_table: str
+    predicted_type: str | None
+    predicted_table: str | None
+    type_correct: bool
+    table_correct: bool
+    steps: int
+    tokens: int
+    duration_ms: int | None
+    trace: dict[str, Any] | None = Field(description="Chỉ có ở ca sai, để xem lại")
+
+
+class EvalRunDetail(EvalRun):
+    by_fault_type: list[FaultTypeTotals]
+    results: list[EvalResult]

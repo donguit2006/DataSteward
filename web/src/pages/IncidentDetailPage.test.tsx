@@ -73,3 +73,28 @@ it('lần điều tra thất bại vẫn giữ các bước và cho chạy lại
   expect(screen.getByRole('button', { name: 'Điều tra lại' })).toBeTruthy()
   expect(screen.queryByText('Kết luận của agent')).toBeNull()
 })
+
+it('phát lại từng bước của lần điều tra đã xong', async () => {
+  mockApi({
+    'GET /api/incidents/1': { body: { ...incident, investigations: [investigationSummary] } },
+    'GET /api/investigations/7': { body: investigation },
+  })
+  renderApp('/incidents/1')
+  await userEvent.click(await screen.findByRole('button', { name: 'Phát lại từng bước' }))
+  expect(screen.queryByText(/File bị nạp hai lần/)).toBeNull()
+  expect(screen.queryByText('Kết luận của agent')).toBeNull()
+  expect(await screen.findByText(/File bị nạp hai lần/, {}, { timeout: 3000 })).toBeTruthy()
+  expect(await screen.findByText('Kết luận của agent', {}, { timeout: 3000 })).toBeTruthy()
+}, 10_000)
+
+it('bản demo chỉ đọc thì không hiện nút ghi nào', async () => {
+  mockApi({
+    'GET /api/health': { body: { status: 'ok', replay_mode: true } },
+    'GET /api/incidents/1': { body: { ...incident, investigations: [investigationSummary] } },
+    'GET /api/investigations/7': { body: investigation },
+  })
+  renderApp('/incidents/1')
+  expect(await screen.findByText('Kết luận của agent')).toBeTruthy()
+  expect(await screen.findByText('Bản phát lại, chỉ xem được')).toBeTruthy()
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Phát lại từng bước'])
+})

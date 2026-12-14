@@ -43,6 +43,149 @@
         }
       }
     },
+    "/api/overview": {
+      "get": {
+        "summary": "Get Overview",
+        "operationId": "get_overview_api_overview_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/api/eval/runs": {
+      "get": {
+        "summary": "List Eval Runs",
+        "operationId": "list_eval_runs_api_eval_runs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EvalRun"
+                  },
+                  "type": "array",
+                  "title": "Response List Eval Runs Api Eval Runs Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/eval/runs/{run_id}": {
+      "get": {
+        "summary": "Get Eval Run",
+        "operationId": "get_eval_run_api_eval_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalRunDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
     "/api/incidents": {
       "get": {
         "summary": "List Incidents",
@@ -503,6 +646,39 @@
         ],
         "title": "Check"
       },
+      "DayOverview": {
+        "properties": {
+          "business_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Business Date"
+          },
+          "passed": {
+            "type": "integer",
+            "title": "Passed"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/TableRows"
+            },
+            "type": "array",
+            "title": "Tables",
+            "description": "Số dòng nạp thành công, tính cả các lần nạp lại"
+          }
+        },
+        "type": "object",
+        "required": [
+          "business_date",
+          "passed",
+          "failed",
+          "tables"
+        ],
+        "title": "DayOverview"
+      },
       "ErrorBody": {
         "properties": {
           "code": {
@@ -532,6 +708,310 @@
           "error"
         ],
         "title": "ErrorResponse"
+      },
+      "EvalResult": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "title": "Scenario Id"
+          },
+          "is_holdout": {
+            "type": "boolean",
+            "title": "Is Holdout"
+          },
+          "fault_type": {
+            "type": "string",
+            "title": "Fault Type"
+          },
+          "root_cause_table": {
+            "type": "string",
+            "title": "Root Cause Table"
+          },
+          "predicted_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Type"
+          },
+          "predicted_table": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Table"
+          },
+          "type_correct": {
+            "type": "boolean",
+            "title": "Type Correct"
+          },
+          "table_correct": {
+            "type": "boolean",
+            "title": "Table Correct"
+          },
+          "steps": {
+            "type": "integer",
+            "title": "Steps"
+          },
+          "tokens": {
+            "type": "integer",
+            "title": "Tokens"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "trace": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace",
+            "description": "Chỉ có ở ca sai, để xem lại"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "is_holdout",
+          "fault_type",
+          "root_cause_table",
+          "predicted_type",
+          "predicted_table",
+          "type_correct",
+          "table_correct",
+          "steps",
+          "tokens",
+          "duration_ms",
+          "trace"
+        ],
+        "title": "EvalResult"
+      },
+      "EvalRun": {
+        "properties": {
+          "scenarios": {
+            "type": "integer",
+            "title": "Scenarios"
+          },
+          "type_correct": {
+            "type": "integer",
+            "title": "Type Correct"
+          },
+          "table_correct": {
+            "type": "integer",
+            "title": "Table Correct"
+          },
+          "both_correct": {
+            "type": "integer",
+            "title": "Both Correct"
+          },
+          "avg_steps": {
+            "type": "number",
+            "title": "Avg Steps"
+          },
+          "avg_tokens": {
+            "type": "integer",
+            "title": "Avg Tokens"
+          },
+          "avg_duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Duration Ms"
+          },
+          "run_id": {
+            "type": "integer",
+            "title": "Run Id"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "rules",
+              "llm_single"
+            ],
+            "title": "Method"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenarios",
+          "type_correct",
+          "table_correct",
+          "both_correct",
+          "avg_steps",
+          "avg_tokens",
+          "avg_duration_ms",
+          "run_id",
+          "method",
+          "model",
+          "prompt_version",
+          "created_at"
+        ],
+        "title": "EvalRun"
+      },
+      "EvalRunDetail": {
+        "properties": {
+          "scenarios": {
+            "type": "integer",
+            "title": "Scenarios"
+          },
+          "type_correct": {
+            "type": "integer",
+            "title": "Type Correct"
+          },
+          "table_correct": {
+            "type": "integer",
+            "title": "Table Correct"
+          },
+          "both_correct": {
+            "type": "integer",
+            "title": "Both Correct"
+          },
+          "avg_steps": {
+            "type": "number",
+            "title": "Avg Steps"
+          },
+          "avg_tokens": {
+            "type": "integer",
+            "title": "Avg Tokens"
+          },
+          "avg_duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Duration Ms"
+          },
+          "run_id": {
+            "type": "integer",
+            "title": "Run Id"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "rules",
+              "llm_single"
+            ],
+            "title": "Method"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "by_fault_type": {
+            "items": {
+              "$ref": "#/components/schemas/FaultTypeTotals"
+            },
+            "type": "array",
+            "title": "By Fault Type"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/EvalResult"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenarios",
+          "type_correct",
+          "table_correct",
+          "both_correct",
+          "avg_steps",
+          "avg_tokens",
+          "avg_duration_ms",
+          "run_id",
+          "method",
+          "model",
+          "prompt_version",
+          "created_at",
+          "by_fault_type",
+          "results"
+        ],
+        "title": "EvalRunDetail"
       },
       "Evidence": {
         "properties": {
@@ -584,17 +1064,78 @@
         ],
         "title": "FailingCheck"
       },
+      "FaultTypeTotals": {
+        "properties": {
+          "scenarios": {
+            "type": "integer",
+            "title": "Scenarios"
+          },
+          "type_correct": {
+            "type": "integer",
+            "title": "Type Correct"
+          },
+          "table_correct": {
+            "type": "integer",
+            "title": "Table Correct"
+          },
+          "both_correct": {
+            "type": "integer",
+            "title": "Both Correct"
+          },
+          "avg_steps": {
+            "type": "number",
+            "title": "Avg Steps"
+          },
+          "avg_tokens": {
+            "type": "integer",
+            "title": "Avg Tokens"
+          },
+          "avg_duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Duration Ms"
+          },
+          "fault_type": {
+            "type": "string",
+            "title": "Fault Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenarios",
+          "type_correct",
+          "table_correct",
+          "both_correct",
+          "avg_steps",
+          "avg_tokens",
+          "avg_duration_ms",
+          "fault_type"
+        ],
+        "title": "FaultTypeTotals"
+      },
       "Health": {
         "properties": {
           "status": {
             "type": "string",
             "const": "ok",
             "title": "Status"
+          },
+          "replay_mode": {
+            "type": "boolean",
+            "title": "Replay Mode",
+            "description": "true: chỉ đọc, web ẩn các nút ghi"
           }
         },
         "type": "object",
         "required": [
-          "status"
+          "status",
+          "replay_mode"
         ],
         "title": "Health"
       },
@@ -1108,6 +1649,31 @@
         ],
         "title": "LineageNode"
       },
+      "Overview": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DayOverview"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Các ngày gần nhất đã kiểm tra, cũ trước mới sau"
+          },
+          "open_incidents": {
+            "items": {
+              "$ref": "#/components/schemas/IncidentSummary"
+            },
+            "type": "array",
+            "title": "Open Incidents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "open_incidents"
+        ],
+        "title": "Overview"
+      },
       "Review": {
         "properties": {
           "verdict": {
@@ -1250,6 +1816,24 @@
           "created_at"
         ],
         "title": "Step"
+      },
+      "TableRows": {
+        "properties": {
+          "table": {
+            "type": "string",
+            "title": "Table"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "table",
+          "rows"
+        ],
+        "title": "TableRows"
       }
     }
   }

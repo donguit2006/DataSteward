@@ -21,6 +21,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Overview */
+        get: operations["get_overview_api_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eval/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Eval Runs */
+        get: operations["list_eval_runs_api_eval_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eval/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Eval Run */
+        get: operations["get_eval_run_api_eval_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents": {
         parameters: {
             query?: never;
@@ -169,6 +220,23 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** DayOverview */
+        DayOverview: {
+            /**
+             * Business Date
+             * Format: date
+             */
+            business_date: string;
+            /** Passed */
+            passed: number;
+            /** Failed */
+            failed: number;
+            /**
+             * Tables
+             * @description Số dòng nạp thành công, tính cả các lần nạp lại
+             */
+            tables: components["schemas"]["TableRows"][];
+        };
         /** ErrorBody */
         ErrorBody: {
             /** Code */
@@ -179,6 +247,108 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
+        };
+        /** EvalResult */
+        EvalResult: {
+            /** Scenario Id */
+            scenario_id: string;
+            /** Is Holdout */
+            is_holdout: boolean;
+            /** Fault Type */
+            fault_type: string;
+            /** Root Cause Table */
+            root_cause_table: string;
+            /** Predicted Type */
+            predicted_type: string | null;
+            /** Predicted Table */
+            predicted_table: string | null;
+            /** Type Correct */
+            type_correct: boolean;
+            /** Table Correct */
+            table_correct: boolean;
+            /** Steps */
+            steps: number;
+            /** Tokens */
+            tokens: number;
+            /** Duration Ms */
+            duration_ms: number | null;
+            /**
+             * Trace
+             * @description Chỉ có ở ca sai, để xem lại
+             */
+            trace: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** EvalRun */
+        EvalRun: {
+            /** Scenarios */
+            scenarios: number;
+            /** Type Correct */
+            type_correct: number;
+            /** Table Correct */
+            table_correct: number;
+            /** Both Correct */
+            both_correct: number;
+            /** Avg Steps */
+            avg_steps: number;
+            /** Avg Tokens */
+            avg_tokens: number;
+            /** Avg Duration Ms */
+            avg_duration_ms: number | null;
+            /** Run Id */
+            run_id: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "agent" | "rules" | "llm_single";
+            /** Model */
+            model: string | null;
+            /** Prompt Version */
+            prompt_version: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** EvalRunDetail */
+        EvalRunDetail: {
+            /** Scenarios */
+            scenarios: number;
+            /** Type Correct */
+            type_correct: number;
+            /** Table Correct */
+            table_correct: number;
+            /** Both Correct */
+            both_correct: number;
+            /** Avg Steps */
+            avg_steps: number;
+            /** Avg Tokens */
+            avg_tokens: number;
+            /** Avg Duration Ms */
+            avg_duration_ms: number | null;
+            /** Run Id */
+            run_id: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "agent" | "rules" | "llm_single";
+            /** Model */
+            model: string | null;
+            /** Prompt Version */
+            prompt_version: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** By Fault Type */
+            by_fault_type: components["schemas"]["FaultTypeTotals"][];
+            /** Results */
+            results: components["schemas"]["EvalResult"][];
         };
         /** Evidence */
         Evidence: {
@@ -202,6 +372,25 @@ export interface components {
             /** Incident Id */
             incident_id: number | null;
         };
+        /** FaultTypeTotals */
+        FaultTypeTotals: {
+            /** Scenarios */
+            scenarios: number;
+            /** Type Correct */
+            type_correct: number;
+            /** Table Correct */
+            table_correct: number;
+            /** Both Correct */
+            both_correct: number;
+            /** Avg Steps */
+            avg_steps: number;
+            /** Avg Tokens */
+            avg_tokens: number;
+            /** Avg Duration Ms */
+            avg_duration_ms: number | null;
+            /** Fault Type */
+            fault_type: string;
+        };
         /** Health */
         Health: {
             /**
@@ -209,6 +398,11 @@ export interface components {
              * @constant
              */
             status: "ok";
+            /**
+             * Replay Mode
+             * @description true: chỉ đọc, web ẩn các nút ghi
+             */
+            replay_mode: boolean;
         };
         /** IncidentDetail */
         IncidentDetail: {
@@ -374,6 +568,16 @@ export interface components {
             /** Failing Checks */
             failing_checks: components["schemas"]["FailingCheck"][];
         };
+        /** Overview */
+        Overview: {
+            /**
+             * Days
+             * @description Các ngày gần nhất đã kiểm tra, cũ trước mới sau
+             */
+            days: components["schemas"]["DayOverview"][];
+            /** Open Incidents */
+            open_incidents: components["schemas"]["IncidentSummary"][];
+        };
         /** Review */
         Review: {
             /**
@@ -425,6 +629,13 @@ export interface components {
              */
             created_at: string;
         };
+        /** TableRows */
+        TableRows: {
+            /** Table */
+            table: string;
+            /** Rows */
+            rows: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -450,6 +661,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_overview_api_overview_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_eval_runs_api_eval_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvalRun"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_eval_run_api_eval_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvalRunDetail"];
                 };
             };
             /** @description Client Error */

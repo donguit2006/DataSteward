@@ -1,4 +1,4 @@
-import type { IncidentStatus, Investigation } from '../api/client'
+import type { IncidentStatus, Investigation, Method } from '../api/client'
 
 export const incidentStatusLabels: Record<IncidentStatus, string> = {
   open: 'Đang mở',
@@ -21,6 +21,12 @@ export const causeLabels: Record<string, string> = {
   unit_error: 'Sai đơn vị',
   orphan_key: 'Khóa mồ côi',
   inconclusive: 'Chưa kết luận được',
+}
+
+export const methodLabels: Record<Method, string> = {
+  agent: 'Agent',
+  llm_single: 'LLM gọi một lần',
+  rules: 'Luật if/else',
 }
 
 export const confidenceLabels: Record<string, string> = {

@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from datetime import date
 from typing import Annotated, Any
 
-from fastapi import BackgroundTasks, FastAPI, Header, Query, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -24,6 +24,7 @@ from datasteward.agent.loop import (
 from datasteward.api import models
 from datasteward.config import get_settings
 from datasteward.db import DictConnection, connect
+from datasteward.evaluation.report import list_results, list_runs, totals_by
 from datasteward.lineage import ManifestMissingError, load_lineage
 
 
@@ -36,6 +37,12 @@ class ApiError(Exception):
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     fail_interrupted_investigations()
     yield
+
+
+def forbid_writes_in_replay(request: Request) -> None:
+    """Bản demo online chỉ đọc: không gọi LLM, không ai sửa được dữ liệu."""
+    if get_settings().replay_mode and request.method not in ("GET", "HEAD", "OPTIONS"):
+        raise ApiError(403, "replay_mode", "Đây là bản phát lại, chỉ xem được")
 
 
 def fail_interrupted_investigations() -> None:
@@ -51,7 +58,12 @@ def fail_interrupted_investigations() -> None:
 
 ERRORS = {"4XX": {"model": models.ErrorResponse}, "5XX": {"model": models.ErrorResponse}}
 
-app = FastAPI(title="DataSteward API", lifespan=lifespan, responses=ERRORS)
+app = FastAPI(
+    title="DataSteward API",
+    lifespan=lifespan,
+    responses=ERRORS,
+    dependencies=[Depends(forbid_writes_in_replay)],
+)
 
 
 def _error(status: int, code: str, message: str) -> JSONResponse:
@@ -82,7 +94,55 @@ def handle_unexpected_error(request: Request, error: Exception) -> JSONResponse:
 
 @app.get("/api/health", response_model=models.Health)
 def health() -> Any:
-    return {"status": "ok"}
+    return {"status": "ok", "replay_mode": get_settings().replay_mode}
+
+
+@app.get("/api/overview", response_model=models.Overview)
+def get_overview(days: Annotated[int, Query(ge=1, le=90)] = 30) -> Any:
+    with connect() as conn:
+        # Một ngày có thể kiểm tra nhiều lần, chỉ lấy lần mới nhất.
+        rows = conn.execute(
+            """WITH latest AS (
+                   SELECT DISTINCT ON (business_date) business_date, run_id
+                   FROM ops.check_result ORDER BY business_date DESC, check_id DESC LIMIT %s
+               ), checks AS (
+                   SELECT business_date, count(*) FILTER (WHERE passed) AS passed,
+                          count(*) FILTER (WHERE NOT passed) AS failed
+                   FROM ops.check_result JOIN latest USING (business_date, run_id)
+                   GROUP BY business_date
+               ), loads AS (
+                   SELECT business_date, source_table AS "table", sum(row_count) AS rows
+                   FROM ops.load_history WHERE status = 'success' GROUP BY 1, 2
+               )
+               SELECT c.*, coalesce(
+                          (SELECT json_agg(json_build_object('table', l.table, 'rows', l.rows)
+                                           ORDER BY l.table)
+                           FROM loads l WHERE l.business_date = c.business_date), '[]') AS tables
+               FROM checks c ORDER BY business_date""",
+            (days,),
+        ).fetchall()
+        incidents = conn.execute(
+            """SELECT * FROM ops.incident WHERE status NOT IN ('confirmed', 'rejected')
+               ORDER BY business_date DESC LIMIT 10"""
+        ).fetchall()
+    return {"days": rows, "open_incidents": incidents}
+
+
+@app.get("/api/eval/runs", response_model=list[models.EvalRun])
+def list_eval_runs() -> Any:
+    with connect() as conn:
+        return list_runs(conn)
+
+
+@app.get("/api/eval/runs/{run_id}", response_model=models.EvalRunDetail)
+def get_eval_run(run_id: int) -> Any:
+    with connect() as conn:
+        run = next((run for run in list_runs(conn) if run["run_id"] == run_id), None)
+        if run is None:
+            raise ApiError(404, "not_found", f"Không có lượt đánh giá #{run_id}")
+        results = list_results(conn, run_id)
+        by_fault_type = totals_by(conn, run_id, "fault_type")
+    return run | {"results": results, "by_fault_type": by_fault_type}
 
 
 @app.get("/api/incidents", response_model=models.IncidentPage)

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { api, unwrap, type Check, type Incident } from '../api/client'
+import { api, unwrap, type Check, type Incident, type Investigation } from '../api/client'
+import { useReplayMode } from '../api/useReplayMode'
 import { useInvestigation } from '../api/useInvestigation'
 import { ConclusionCard } from '../components/ConclusionCard'
 import { Empty, QueryState } from '../components/QueryState'
@@ -52,7 +54,7 @@ function IncidentView({ incident }: { incident: Incident }) {
   const { investigations } = incident
   const selected = Number(params.get('investigation')) || investigations[0]?.investigation_id
   const running = investigations.some((item) => item.status === 'running')
-  const closed = incident.status === 'confirmed'
+  const canInvestigate = !useReplayMode() && incident.status !== 'confirmed'
 
   return (
     <>
@@ -64,7 +66,7 @@ function IncidentView({ incident }: { incident: Incident }) {
           </p>
         </div>
         <StatusBadge status={incident.status} label={incidentStatusLabels[incident.status]} />
-        {!closed && (
+        {canInvestigate && (
           <button className="primary" disabled={running || start.isPending} onClick={() => start.mutate()}>
             {running ? 'Đang điều tra…' : investigations.length > 0 ? 'Điều tra lại' : 'Điều tra'}
           </button>
@@ -81,7 +83,9 @@ function IncidentView({ incident }: { incident: Incident }) {
 
       <h2>Điều tra</h2>
       {selected === undefined ? (
-        <Empty>Chưa có lần điều tra nào. Bấm “Điều tra” để agent bắt đầu tìm nguyên nhân.</Empty>
+        <Empty>
+          Chưa có lần điều tra nào.{canInvestigate && ' Bấm “Điều tra” để agent bắt đầu tìm nguyên nhân.'}
+        </Empty>
       ) : (
         <>
           {investigations.length > 1 && (
@@ -152,35 +156,60 @@ function InvestigationView({ investigationId }: { investigationId: number }) {
   const query = useInvestigation(investigationId)
   return (
     <QueryState query={query}>
-      {(investigation) => (
-        <>
-          <p className="investigation-meta">
-            <StatusBadge status={investigation.status} label={investigationStatusLabels[investigation.status]} />
-            <span>Model {investigation.model}</span>
-            <span>{formatNumber(investigation.input_tokens + investigation.output_tokens)} token</span>
-            <span>Bắt đầu {formatTime(investigation.started_at)}</span>
-          </p>
-          {investigation.model === 'scripted-demo' && (
-            <div className="notice">
-              Lần chạy này dùng kịch bản viết sẵn để xem thử giao diện, không phải kết quả của LLM.
-            </div>
-          )}
-          {investigation.status === 'failed' && (
-            <div className="notice notice-error" role="alert">
-              Điều tra thất bại: {investigation.error}. Có thể bấm “Điều tra lại”.
-            </div>
-          )}
-          <div className="investigation">
-            <StepTimeline steps={investigation.steps} running={investigation.status === 'running'} />
-            {investigation.status === 'done' && (
-              <aside>
-                <ConclusionCard investigation={investigation} />
-                <ReviewCard investigation={investigation} />
-              </aside>
-            )}
-          </div>
-        </>
-      )}
+      {(investigation) => <InvestigationDetail investigation={investigation} />}
     </QueryState>
+  )
+}
+
+const REPLAY_STEP_MS = 1500
+
+function InvestigationDetail({ investigation }: { investigation: Investigation }) {
+  // Số bước đang hiện khi phát lại; null là không phát lại, hiện tất cả.
+  const [shown, setShown] = useState<number | null>(null)
+  const replaying = shown !== null
+  const total = investigation.steps.length
+  useEffect(() => {
+    if (shown === null) return
+    const timer = setTimeout(() => setShown(shown < total ? shown + 1 : null), REPLAY_STEP_MS)
+    return () => clearTimeout(timer)
+  }, [shown, total])
+
+  const { status } = investigation
+  return (
+    <>
+      <p className="investigation-meta">
+        <StatusBadge status={status} label={investigationStatusLabels[status]} />
+        <span>Model {investigation.model}</span>
+        <span>{formatNumber(investigation.input_tokens + investigation.output_tokens)} token</span>
+        <span>Bắt đầu {formatTime(investigation.started_at)}</span>
+        {status !== 'running' && total > 0 && (
+          <button onClick={() => setShown(replaying ? null : 0)}>
+            {replaying ? 'Dừng phát lại' : 'Phát lại từng bước'}
+          </button>
+        )}
+      </p>
+      {investigation.model === 'scripted-demo' && (
+        <div className="notice">
+          Lần chạy này dùng kịch bản viết sẵn để xem thử giao diện, không phải kết quả của LLM.
+        </div>
+      )}
+      {status === 'failed' && (
+        <div className="notice notice-error" role="alert">
+          Điều tra thất bại: {investigation.error}. Có thể bấm “Điều tra lại”.
+        </div>
+      )}
+      <div className="investigation">
+        <StepTimeline
+          steps={replaying ? investigation.steps.slice(0, shown) : investigation.steps}
+          running={status === 'running' || (replaying && shown < total)}
+        />
+        {status === 'done' && !replaying && (
+          <aside>
+            <ConclusionCard investigation={investigation} />
+            <ReviewCard investigation={investigation} />
+          </aside>
+        )}
+      </div>
+    </>
   )
 }

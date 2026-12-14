@@ -70,3 +70,11 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **SSE hỏi database mỗi 0,5 giây** thay vì dùng hàng đợi hay `LISTEN/NOTIFY`. Đủ cho một người dùng.
 - **Lineage tô lỗi theo lần kiểm tra mới nhất của ngày dữ liệu mới nhất,** không gộp lỗi của các ngày cũ.
 - **`SCRIPTED_DELAY_SECONDS`** làm client kịch bản chạy chậm lại để xem giao diện. Không ảnh hưởng LLM thật.
+
+## Giai đoạn 8
+
+- **"Bản demo online"** trong kế hoạch: dự án chuẩn bị đủ chế độ chỉ đọc, dữ liệu và hướng dẫn. Thuê máy chủ và đưa lên mạng là việc của chủ dự án.
+- **Lệnh `datasteward demo`** (không có trong tài liệu gốc) nạp 30 ngày có bốn sự cố, vì `inject` chỉ tạo một sự cố mỗi lần.
+- **Dữ liệu demo không có khóa mồ côi.** Khách bị thiếu không được gửi lại, nên các ngày sau cũng bị báo và che các sự cố khác.
+- **`/api/health` có thêm `replay_mode`** để web biết mà ẩn nút.
+- **`trace` chỉ trả về cho ca sai,** để trang Đánh giá nhẹ.

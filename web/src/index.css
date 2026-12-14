@@ -19,6 +19,7 @@
   --sql-keyword: #1b64be;
   --sql-string: #006c10;
   --sql-number: #9a4a00;
+  --neutral: #c3c8cf;
   --series-1: #257de0;
   --series-2: #f47230;
   --series-3: #00b894;
@@ -42,6 +43,7 @@
     --sql-keyword: #84b9f3;
     --sql-string: #6fd07f;
     --sql-number: #f0a56b;
+    --neutral: #4a4f57;
     --series-1: #338ced;
     --series-2: #e76624;
     --series-3: #00a888;
@@ -557,4 +559,47 @@ summary {
   background: var(--critical-soft);
   border-color: var(--critical);
   color: var(--critical-text);
+}
+
+/* ---------- tổng quan và đánh giá ---------- */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.tile-value {
+  font-size: 1.9rem;
+  font-weight: 650;
+  line-height: 1.2;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.small-multiples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1rem;
+}
+
+.small-multiples .card {
+  margin: 0;
+  padding: 0.75rem 1rem;
+}
+
+.small-multiples h3 {
+  margin: 0 0 0.5rem;
+}
+
+main > details {
+  margin-top: 1rem;
+}
+
+main > details > table {
+  margin-top: 0.75rem;
+}
+
+.replay-note {
+  margin: 1.5rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
 }

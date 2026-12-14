@@ -23,6 +23,7 @@ from datasteward.db import DictConnection, connect
 from datasteward.dbt_runner import build
 from datasteward.evaluation.report import totals_by
 from datasteward.evaluation.runner import Method, ScenarioResult, create_run, run_evaluation
+from datasteward.faults.demo import prepare_demo
 from datasteward.faults.inject import prepare_scenario
 from datasteward.faults.scenarios import SCENARIOS, get_scenario
 from datasteward.generator.sales import DEFAULT_START, HISTORY_DAYS, generate_days, write_day
@@ -113,6 +114,25 @@ def inject(
     with connect() as conn:
         incident_id = prepare_scenario(conn, scenario, get_settings().incoming_dir)
     typer.echo(f"Đã nạp {scenario_id}, ngày {scenario.business_date}, sự cố #{incident_id}")
+
+
+@app.command()
+def demo(
+    investigate_all: Annotated[
+        bool, typer.Option("--investigate", help="Cho agent điều tra luôn mọi sự cố")
+    ] = False,
+    yes: Annotated[bool, typer.Option("--yes", help="Không hỏi lại trước khi xóa")] = False,
+) -> None:
+    """Thay dữ liệu vận hành bằng một tháng bán hàng có bốn sự cố, để trình diễn."""
+    if not yes:
+        typer.confirm("Lệnh này XÓA toàn bộ dữ liệu trong raw và ops. Tiếp tục?", abort=True)
+    with connect() as conn:
+        incident_ids = prepare_demo(conn, get_settings().incoming_dir)
+    typer.echo(f"Đã nạp dữ liệu demo, các sự cố: {incident_ids}")
+    if investigate_all:
+        for incident_id in incident_ids:
+            typer.echo(f"\n== Sự cố #{incident_id} ==")
+            investigate(incident_id)
 
 
 @app.command()

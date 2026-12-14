@@ -7,8 +7,25 @@ import App from './App'
 type Reply = { status?: number; body: unknown }
 type Handler = Reply | (() => Reply)
 
+/** jsdom không có hai API này, React Flow và Recharts thì cần. */
+export function stubBrowserApis() {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+}
+
 /** API giả: khóa dạng "GET /api/incidents". Request không khai báo sẽ làm test lỗi rõ ràng. */
-export function mockApi(handlers: Record<string, Handler>) {
+export function mockApi(overrides: Record<string, Handler>) {
+  const handlers: Record<string, Handler> = {
+    'GET /api/health': { body: { status: 'ok', replay_mode: false } },
+    ...overrides,
+  }
   const requests: { key: string; url: URL; body: unknown }[] = []
   vi.stubGlobal(
     'fetch',

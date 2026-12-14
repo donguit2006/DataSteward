@@ -32,3 +32,16 @@ def totals_by(conn: DictConnection, run_id: int, column: str) -> list[dict[str, 
             WHERE run_id = %s GROUP BY 1 ORDER BY 1""",  # noqa: S608
         (run_id,),
     ).fetchall()
+
+
+def list_results(conn: DictConnection, run_id: int) -> list[dict[str, Any]]:
+    """Từng kịch bản trong một lượt. Chỉ kèm `trace` ở ca sai cho nhẹ."""
+    return conn.execute(
+        """SELECT r.scenario_id, s.is_holdout, s.fault_type, s.root_cause_table,
+                  r.predicted_type, r.predicted_table, r.type_correct, r.table_correct,
+                  r.steps, r.tokens, r.duration_ms,
+                  CASE WHEN NOT (r.type_correct AND r.table_correct) THEN r.trace END AS trace
+           FROM eval.result r JOIN eval.scenario s USING (scenario_id)
+           WHERE run_id = %s ORDER BY scenario_id""",
+        (run_id,),
+    ).fetchall()

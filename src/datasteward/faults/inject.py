@@ -10,6 +10,7 @@ from datasteward.faults.scenarios import Scenario, save_scenario
 from datasteward.generator.sales import (
     COLUMNS,
     HISTORY_DAYS,
+    DayData,
     Row,
     generate_days,
     write_csv,
@@ -31,15 +32,8 @@ def prepare_scenario(
 
     days = list(generate_days(scenario.seed, scenario.start, HISTORY_DAYS + 1))
     for day in days:
-        folder = write_day(day, incoming_dir)
-        if day.business_date == scenario.business_date:
-            corrupt_files(scenario, day.tables, folder)
-        load_day(conn, incoming_dir, day.business_date)
-    if scenario.fault_type == "duplicate_load":
-        for _ in range(scenario.params["extra_loads"]):
-            load_day(
-                conn, incoming_dir, scenario.business_date, tables=[scenario.table], force=True
-            )
+        faults = [scenario] if day.business_date == scenario.business_date else []
+        load_faulty_day(conn, day, faults, incoming_dir)
     conn.commit()  # dbt dùng kết nối khác, chỉ thấy dữ liệu đã commit
 
     if build_models:
@@ -49,6 +43,19 @@ def prepare_scenario(
         incident_id = run_checks(conn, day.business_date).incident_id
     conn.commit()
     return incident_id
+
+
+def load_faulty_day(
+    conn: DictConnection, day: DayData, faults: list[Scenario], incoming_dir: Path
+) -> None:
+    """Ghi file của một ngày, làm hỏng theo `faults` (có thể rỗng) rồi nạp."""
+    folder = write_day(day, incoming_dir)
+    for fault in faults:
+        corrupt_files(fault, day.tables, folder)
+    load_day(conn, incoming_dir, day.business_date)
+    for fault in faults:
+        for _ in range(fault.params.get("extra_loads", 0)):
+            load_day(conn, incoming_dir, day.business_date, tables=[fault.table], force=True)
 
 
 def reset_operational_data(conn: DictConnection) -> None:
