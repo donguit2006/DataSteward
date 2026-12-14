@@ -1,0 +1,63 @@
+# Database
+
+DDL đầy đủ nằm ở `sql/001_init.sql`. File này giải thích và mô tả dữ liệu nghiệp vụ.
+
+## Các schema
+
+| Schema | Nội dung | Ai ghi | Agent đọc |
+| --- | --- | --- | --- |
+| `raw` | dòng gốc dạng JSONB | ingestion | có |
+| `staging` | đã ép kiểu, đổi tên | dbt | có |
+| `mart` | fact và dimension | dbt | có |
+| `ops` | vận hành, sự cố, log agent | pipeline, API, agent loop | chỉ `load_history`, `schema_snapshot`, `check_result` |
+| `eval` | đáp án, kết quả | evaluation | không |
+
+Vòng lặp agent ghi log bằng kết nối của ứng dụng. Chỉ các công cụ truy vấn dùng kết nối chỉ đọc.
+
+## ERD phần ops
+
+```mermaid
+erDiagram
+  load_history ||--o{ schema_snapshot : has
+  incident ||--o{ incident_check : groups
+  check_result ||--o{ incident_check : in
+  incident ||--o{ investigation : has
+  investigation ||--o{ agent_step : logs
+  investigation ||--o| review : gets
+```
+
+## Dữ liệu nguồn (cột trong CSV)
+
+| File | Cột |
+| --- | --- |
+| customers | `customer_id, full_name, city, created_at` |
+| products | `product_id, name, category, unit_price` |
+| orders | `order_id, customer_id, order_date, status, total_amount` |
+| order_items | `order_id, line_no, product_id, quantity, unit_price` |
+| payments | `payment_id, order_id, paid_at, method, amount` |
+
+- Tiền tệ là VND, số nguyên.
+- Mỗi ngày, `customers` và `products` chỉ chứa bản ghi mới; ba file còn lại chứa giao dịch trong ngày.
+- Lịch sử nền: 14 ngày, khoảng 200–300 đơn mỗi ngày.
+
+## Model dbt
+
+- `staging`: `stg_customers`, `stg_products`, `stg_orders`, `stg_order_items`, `stg_payments`. Giữ cột `load_id` để truy vết. Ép kiểu bằng macro an toàn.
+- `mart`: `dim_customer`, `dim_product`, `dim_date`, `fct_order_line` (grain: một dòng hàng), `fct_payment`, `agg_daily_revenue`.
+
+## Luật kiểm tra
+
+| Tên | Bảng | Điều kiện đạt |
+| --- | --- | --- |
+| `unique_order_id` | stg_orders | không trùng `order_id` |
+| `not_null_keys` | các bảng staging | khóa và số tiền không NULL |
+| `fk_order_customer` | stg_orders | mọi `customer_id` tồn tại |
+| `row_count_daily` | orders, order_items, payments | lệch không quá 40% so với trung vị 7 ngày trước |
+| `avg_amount_daily` | stg_orders | trung bình trong khoảng 0,2–5 lần trung vị 7 ngày trước |
+| `schema_match` | các bảng raw | cột và kiểu giống lần nạp trước |
+
+Ngưỡng đặt trong file cấu hình, không viết cứng trong code.
+
+## Lưu ý khi cấu hình dbt
+
+Ghi đè macro `generate_schema_name` để model nằm đúng schema `staging` và `mart`, và chạy dbt bằng cùng user đã chạy `001_init.sql` để quyền đọc mặc định có hiệu lực.

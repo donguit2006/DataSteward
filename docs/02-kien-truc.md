@@ -1,0 +1,72 @@
+# Kiến trúc
+
+```mermaid
+flowchart LR
+  CSV[File CSV theo ngày] --> RAW[(raw)]
+  RAW --> STG[(staging)]
+  STG --> MART[(mart)]
+  RAW & STG & MART --> CHK[Kiểm tra chất lượng]
+  CHK --> INC[(ops.incident)]
+  INC --> AGENT[Agent điều tra]
+  AGENT -->|chỉ đọc| RAW & STG & MART
+  AGENT --> OPS[(ops.investigation, agent_step)]
+  OPS --> API[FastAPI] --> WEB[React]
+```
+
+## Thành phần
+
+| Thành phần | Trách nhiệm |
+| --- | --- |
+| Dagster | lịch chạy, thứ tự nạp, dbt, kiểm tra |
+| dbt | staging, mart, test, `manifest.json` cho lineage |
+| `checks` | luật Python/SQL, ghi `check_result`, tạo `incident` |
+| `agent` | vòng lặp, công cụ, gọi LLM |
+| `api` | REST và SSE |
+| `web` | giao diện |
+
+## Cấu trúc thư mục
+
+```
+datasteward/
+├── CLAUDE.md
+├── docker-compose.yml
+├── .env.example
+├── sql/001_init.sql
+├── docs/
+├── src/datasteward/
+│   ├── config.py
+│   ├── db.py
+│   ├── generator/     # sinh dữ liệu sạch
+│   ├── faults/        # cấy lỗi
+│   ├── ingestion/
+│   ├── checks/
+│   ├── agent/         # loop.py, tools.py, llm.py, schemas.py
+│   ├── evaluation/
+│   ├── api/
+│   └── orchestration/ # Dagster
+├── dbt/
+├── web/
+└── tests/
+```
+
+## Dịch vụ Docker Compose
+
+`postgres`, `dagster`, `api`, `web`.
+
+## Biến môi trường
+
+| Biến | Ý nghĩa |
+| --- | --- |
+| `DATABASE_URL` | user của pipeline và API |
+| `AGENT_DATABASE_URL` | user chỉ đọc của agent |
+| `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` | cấu hình LLM |
+| `AGENT_MAX_STEPS` | mặc định 10 |
+| `AGENT_MAX_TOKENS` | trần token mỗi lần điều tra |
+| `REPLAY_MODE` | `true` thì API chỉ đọc, không gọi LLM |
+
+## Quyết định chính
+
+- **`raw` lưu mỗi dòng dạng JSONB.** Nguồn đổi schema không làm việc nạp bị gãy, và lỗi lộ ra ở bước kiểm tra.
+- **`staging` không tự khử trùng lặp** và ép kiểu an toàn (giá trị sai thành NULL). Nếu không, lỗi bị che mất hoặc dbt dừng giữa chừng.
+- **Đáp án nằm ở schema `eval`,** agent không có quyền truy cập.
+- **Một PostgreSQL cho tất cả,** đủ cho quy mô đồ án.

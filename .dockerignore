@@ -1,0 +1,14 @@
+.git
+.env
+.venv
+.claude
+**/__pycache__
+**/node_modules
+web/dist
+data
+dbt/target
+dbt/logs
+logs
+.dagster
+.pytest_cache
+.ruff_cache

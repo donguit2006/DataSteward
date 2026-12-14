@@ -1,0 +1,42 @@
+"""Test chạy trên database riêng `<tên>_test`, không đụng dữ liệu đang dùng."""
+
+import os
+from urllib.parse import urlsplit, urlunsplit
+
+import psycopg
+import pytest
+from psycopg import sql
+
+from datasteward.config import PROJECT_ROOT, Settings, get_settings
+
+
+def _with_database(url: str, database: str) -> str:
+    return urlunsplit(urlsplit(url)._replace(path=f"/{database}"))
+
+
+# Chạy khi pytest nạp conftest, trước khi bất kỳ test nào gọi get_settings().
+_base = Settings()
+_test_db = urlsplit(_base.database_url).path.lstrip("/") + "_test"
+_admin_url = _base.database_url
+os.environ["DATABASE_URL"] = _with_database(_base.database_url, _test_db)
+os.environ["AGENT_DATABASE_URL"] = _with_database(_base.agent_database_url, _test_db)
+# Không để .env của máy làm test gọi LLM thật.
+os.environ["LLM_PROVIDER"] = "scripted"
+os.environ["LLM_MODEL"] = ""
+os.environ["LLM_API_KEY"] = ""
+os.environ["REPLAY_MODE"] = "false"
+os.environ["AGENT_MAX_STEPS"] = "10"
+os.environ["AGENT_MAX_TOKENS"] = "100000"
+get_settings.cache_clear()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def test_database():
+    """Tạo lại database test từ đúng file SQL dùng cho môi trường thật."""
+    name = sql.Identifier(_test_db)
+    with psycopg.connect(_admin_url, autocommit=True) as conn:
+        conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(name))
+        conn.execute(sql.SQL("CREATE DATABASE {}").format(name))
+    with psycopg.connect(get_settings().database_url, autocommit=True) as conn:
+        conn.execute((PROJECT_ROOT / "sql" / "001_init.sql").read_text(encoding="utf-8"))
+    yield

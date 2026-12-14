@@ -1,0 +1,34 @@
+"""Cấu hình đọc từ biến môi trường hoặc file .env."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    # extra="ignore": .env còn chứa biến dành riêng cho docker compose
+    model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env", extra="ignore")
+
+    database_url: str
+    agent_database_url: str
+
+    llm_provider: str = "anthropic"
+    llm_model: str = ""
+    llm_api_key: str = ""
+    llm_base_url: str = ""
+
+    agent_max_steps: int = 10
+    agent_max_tokens: int = 100_000
+
+    replay_mode: bool = False
+
+    incoming_dir: Path = PROJECT_ROOT / "data" / "incoming"
+    dbt_dir: Path = PROJECT_ROOT / "dbt"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
