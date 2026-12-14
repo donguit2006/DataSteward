@@ -172,6 +172,19 @@ def _unit_error(table: str, day: str) -> Plan:
             ],
             "Xác nhận đơn vị với bên cung cấp, xin file đúng đơn vị VND rồi nạp lại.",
         )
+    if [row[0] for row in compare["rows"]] == ["1"]:
+        yield _submit(
+            "not_an_error",
+            None,
+            f"Số tiền trung bình ngày {day} khác hẳn ngày thường, nhưng tiền của cả "
+            f"{compare['rows'][0][1]} đơn đều khớp tổng dòng hàng. Đây là thay đổi về giá hoặc "
+            "số lượng bán, không phải lỗi dữ liệu.",
+            [
+                (2, f"Trung bình theo ngày: {averages['rows']}"),
+                (3, f"Tỷ lệ tổng dòng hàng trên số tiền và số đơn: {compare['rows']}"),
+            ],
+            "Không cần sửa dữ liệu. Hỏi bộ phận bán hàng có chương trình nào trong ngày này.",
+        )
     yield _inconclusive("Số tiền trung bình lệch nhưng không theo hệ số cố định.")
 
 

@@ -12,7 +12,7 @@
 - `src/datasteward/agent/loop.py`: class `Investigation`, hàm `run` chỉ khoảng 20 dòng
 - `src/datasteward/agent/tools.py` và `sql_guard.py`
 - `src/datasteward/agent/llm.py`: interface và hai nhà cung cấp
-- `src/datasteward/agent/prompts/investigate_v1.md`
+- `src/datasteward/agent/prompts/investigate_v2.md`
 - `tests/test_agent_loop.py`
 
 ## Lý do thiết kế

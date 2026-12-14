@@ -2,7 +2,7 @@
 
 Pipeline ELT cho dữ liệu bán hàng, có kiểm tra chất lượng và một agent LLM điều tra nguyên nhân khi số liệu sai.
 
-Khi một ngày có cảnh báo, agent tự truy vấn database (chỉ đọc), xem lịch sử nạp, so cấu trúc file và đi ngược lineage, rồi nộp kết luận: loại lỗi, bảng gốc, bằng chứng, cách sửa. Người phụ trách xem từng bước trên web và duyệt hoặc bác bỏ.
+Khi một ngày có cảnh báo, agent tự truy vấn database (chỉ đọc), xem lịch sử nạp, so cấu trúc file và đi ngược lineage, rồi nộp kết luận: loại lỗi, bảng gốc, bằng chứng, cách sửa, hoặc "không phải lỗi" khi số liệu lạ là do kinh doanh thật. Người phụ trách xem từng bước trên web và duyệt hoặc bác bỏ.
 
 ```mermaid
 flowchart LR
@@ -20,7 +20,7 @@ flowchart LR
 - **Nạp dữ liệu chạy lại được:** file cùng checksum không bị nạp hai lần. Nguồn đổi cột vẫn nạp được, lỗi lộ ra ở bước kiểm tra.
 - **Agent tự viết, không dùng framework:** sáu công cụ, tối đa 10 bước, mọi kết luận phải dẫn tới bước có thật.
 - **Giới hạn quyền ở nhiều lớp:** SQL được phân tích cú pháp và chỉ nhận `SELECT`; agent dùng user PostgreSQL chỉ đọc; đáp án đánh giá nằm ở schema mà user đó không đọc được.
-- **Đánh giá có đối chứng:** agent so với luật if/else và với một lần gọi LLM không công cụ, trên 30 kịch bản lỗi và 10 ca thử thách.
+- **Đánh giá có đối chứng:** agent so với luật if/else và với một lần gọi LLM không công cụ, trên hai bộ kịch bản báo cáo riêng. Ở bộ khó, cùng một cảnh báo có thể do lỗi dữ liệu hoặc do kinh doanh thật.
 
 ## Kết quả đánh giá
 
@@ -104,7 +104,7 @@ uv run datasteward --help
 - [Yêu cầu](docs/01-yeu-cau-va-usecase.md), [kiến trúc](docs/02-kien-truc.md), [database](docs/03-database.md), [agent](docs/04-agent-va-danh-gia.md), [API và web](docs/05-api-va-web.md)
 - [Các quyết định khi xây dựng](docs/quyet-dinh.md)
 - [Chạy và chấm đánh giá](docs/danh-gia.md), [đưa demo lên mạng](docs/demo-online.md), [kịch bản video](docs/kich-ban-video.md)
-- `docs/hoc/`: giải thích từng giai đoạn, kèm câu hỏi phỏng vấn
+- `docs/hoc/`: giải thích từng giai đoạn và bộ khó, kèm câu hỏi phỏng vấn
 - [PROGRESS.md](PROGRESS.md): phần nào đã kiểm chứng, phần nào chưa
 
 ## Giới hạn

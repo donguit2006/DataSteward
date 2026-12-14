@@ -14,7 +14,7 @@ from datasteward.db import DictConnection
 from datasteward.generator.sales import DEFAULT_START, HISTORY_DAYS
 
 if TYPE_CHECKING:
-    from datasteward.faults.challenge import Challenge
+    from datasteward.faults.hard import HardScenario
 
 
 Answer = tuple[str, str | None]  # (loại lỗi, bảng gốc)
@@ -39,7 +39,11 @@ class Scenario:
     def root_cause_table(self) -> str:
         return f"raw.{self.table}"
 
-    # Ba thuộc tính dưới đây để dùng chung code với bộ thử thách (challenge.py).
+    # Các thuộc tính dưới đây để dùng chung code với bộ khó (hard.py).
+    @property
+    def suite(self) -> str:
+        return "main"
+
     @property
     def faults(self) -> list["Scenario"]:
         return [self]
@@ -132,16 +136,17 @@ def get_scenario(scenario_id: str) -> Scenario:
     raise KeyError(f"Không có kịch bản {scenario_id}")
 
 
-def save_scenario(conn: DictConnection, scenario: "Scenario | Challenge") -> None:
+def save_scenario(conn: DictConnection, scenario: "Scenario | HardScenario") -> None:
     """Ghi đáp án vào schema eval, nơi agent không có quyền đọc."""
     params = scenario.params | {"business_date": scenario.business_date.isoformat()}
     conn.execute(
         """INSERT INTO eval.scenario
-               (scenario_id, fault_type, root_cause_table, seed, params, is_holdout)
-           VALUES (%s, %s, %s, %s, %s, %s)
+               (scenario_id, fault_type, root_cause_table, seed, params, is_holdout, suite)
+           VALUES (%s, %s, %s, %s, %s, %s, %s)
            ON CONFLICT (scenario_id) DO UPDATE SET
                fault_type = excluded.fault_type, root_cause_table = excluded.root_cause_table,
-               seed = excluded.seed, params = excluded.params, is_holdout = excluded.is_holdout""",
+               seed = excluded.seed, params = excluded.params, is_holdout = excluded.is_holdout,
+               suite = excluded.suite""",
         (
             scenario.scenario_id,
             scenario.fault_type,
@@ -149,5 +154,6 @@ def save_scenario(conn: DictConnection, scenario: "Scenario | Challenge") -> Non
             scenario.seed,
             Jsonb(params),
             scenario.is_holdout,
+            scenario.suite,
         ),
     )

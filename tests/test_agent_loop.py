@@ -140,6 +140,18 @@ def test_inconclusive_needs_no_evidence(conn, incident_id):
     assert status["run"] == "done"
 
 
+def test_not_an_error_needs_evidence_but_no_table(conn, incident_id):
+    llm = FakeLLM(
+        [submit(steps=(), cause="not_an_error", table=None)],
+        [sql()],
+        [submit(steps=(2,), cause="not_an_error", table=None)],
+    )
+    conclusion, _, status, steps = investigate(conn, incident_id, llm)
+    assert "ít nhất một bằng chứng" in steps[0]["error"]
+    assert (conclusion.root_cause_type, conclusion.root_cause_table) == ("not_an_error", None)
+    assert status["run"] == "done"  # cũng là test ràng buộc CHECK của database
+
+
 def test_step_limit(conn, incident_id):
     llm = FakeLLM(*[[sql()] for _ in range(20)])
     conclusion, _, status, steps = investigate(conn, incident_id, llm)

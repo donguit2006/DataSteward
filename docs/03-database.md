@@ -14,6 +14,21 @@ DDL đầy đủ nằm ở `sql/001_init.sql`. File này giải thích và mô t
 
 Vòng lặp agent ghi log bằng kết nối của ứng dụng. Chỉ các công cụ truy vấn dùng kết nối chỉ đọc.
 
+## Kết luận và đáp án
+
+`ops.investigation.root_cause_type` nhận bảy giá trị: năm loại lỗi, và hai giá trị không kèm bảng:
+
+- `not_an_error`: đã kiểm tra, dữ liệu đúng, số liệu lạ vì kinh doanh thật.
+- `inconclusive`: chưa đủ bằng chứng để nói gì.
+
+`eval.scenario.suite` là `main` hoặc `hard`. `root_cause_table` là NULL khi đáp án là `not_an_error`.
+
+Database tạo trước ngày 14/12/2026 cần chạy một lần (chạy lại vẫn an toàn, không xóa dữ liệu):
+
+```powershell
+Get-Content sql/migrations/2026-12-14_hard_suite.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U datasteward
+```
+
 ## ERD phần ops
 
 ```mermaid

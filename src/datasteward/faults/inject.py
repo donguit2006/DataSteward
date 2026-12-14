@@ -6,8 +6,8 @@ from pathlib import Path
 from datasteward.checks.runner import run_checks
 from datasteward.db import DictConnection
 from datasteward.dbt_runner import build
-from datasteward.faults.challenge import Challenge
 from datasteward.faults.events import apply_event
+from datasteward.faults.hard import HardScenario
 from datasteward.faults.scenarios import Scenario, save_scenario
 from datasteward.generator.sales import (
     COLUMNS,
@@ -23,7 +23,7 @@ from datasteward.ingestion.loader import load_day
 
 def prepare_scenario(
     conn: DictConnection,
-    scenario: Scenario | Challenge,
+    scenario: Scenario | HardScenario,
     incoming_dir: Path,
     *,
     build_models: bool = True,

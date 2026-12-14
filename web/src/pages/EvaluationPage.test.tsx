@@ -69,23 +69,45 @@ it('so sánh theo loại lỗi, nói rõ phương pháp chưa chạy và cho xem
   expect(screen.queryByText(/s01, Agent/)).toBeNull()
 }, 15_000)
 
-it('tách bộ thử thách khỏi kết quả chính', async () => {
-  const challenge = { ...run, run_id: 2, suite: 'challenge' }
+it('báo cáo bộ khó riêng, kể cả ca không phải lỗi', async () => {
+  const hard = { ...run, run_id: 2, suite: 'hard', method: 'rules' }
+  const blamed = {
+    ...result,
+    scenario_id: 'h01',
+    fault_type: 'not_an_error',
+    root_cause_table: null,
+    predicted_type: 'unit_error',
+    type_correct: false,
+    table_correct: false,
+  }
   mockApi({
-    'GET /api/eval/runs': { body: [challenge, run] },
+    'GET /api/eval/runs': { body: [hard, run] },
     'GET /api/eval/runs/1': {
       body: { ...run, by_fault_type: [{ ...totals, fault_type: 'duplicate_load' }], results: [] },
     },
     'GET /api/eval/runs/2': {
-      body: { ...challenge, by_fault_type: [{ ...totals, fault_type: 'flash_sale' }], results: [] },
+      body: { ...hard, by_fault_type: [{ ...totals, fault_type: 'not_an_error' }], results: [blamed] },
     },
   })
   renderApp('/evaluation')
-  const row = await screen.findByRole('row', { name: /^Khuyến mãi/ })
-  const [main, challengeTable] = screen.getAllByRole('table')
+  const row = await screen.findByRole('row', { name: /^Không phải lỗi/ })
+  const [main, hardTable] = screen.getAllByRole('table')
   expect(within(main).getByRole('row', { name: /^Nạp trùng/ })).toBeTruthy()
   expect(main.contains(row)).toBe(false)
-  expect(challengeTable.contains(row)).toBe(true)
+  expect(hardTable.contains(row)).toBe(true)
+  const summary = screen.getByText(/h01, Luật/)
+  expect(summary.textContent).toMatch(/đoán Sai đơn vị ở raw.orders, đáp án là Không phải lỗi$/)
+})
+
+it('bộ khó chưa chạy thì nói là chưa có kết quả', async () => {
+  mockApi({
+    'GET /api/eval/runs': { body: [run] },
+    'GET /api/eval/runs/1': { body: { ...run, by_fault_type: [], results: [] } },
+  })
+  renderApp('/evaluation')
+  expect(
+    await screen.findByText(/Chưa có kết quả của: Agent, LLM gọi một lần, Luật if\/else/),
+  ).toBeTruthy()
 })
 
 it('chọn lượt nhiều kịch bản nhất, rồi mới đến lượt mới nhất', () => {

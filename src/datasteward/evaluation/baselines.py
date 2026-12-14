@@ -13,7 +13,7 @@ from pydantic import BaseModel, ValidationError
 from datasteward.agent.llm import LLMClient, UserMessage
 from datasteward.agent.schemas import RootCauseType
 
-SINGLE_PROMPT_VERSION = "single_v1"
+SINGLE_PROMPT_VERSION = "single_v2"
 
 
 @dataclass
@@ -34,6 +34,13 @@ def diagnose_with_rules(failed_checks: list[dict[str, Any]]) -> Prediction:
         if "reason" in check["details"]:  # không có lần nạp thành công nào trong ngày
             return Prediction("missing_data", check["table_name"], "không có file trong ngày")
         return Prediction("schema_change", check["table_name"], "cột khác lần nạp trước")
+    # Nạp trùng file đơn hàng luôn làm trùng mã đơn. Đơn tăng mà mã không trùng là đơn thật.
+    more_orders = any(
+        check["table_name"] == "raw.orders" and check["observed_value"] > check["details"]["median"]
+        for check in by_name.get("row_count_daily", [])
+    )
+    if more_orders and "unique_order_id" not in by_name:
+        return Prediction("not_an_error", None, "số đơn tăng nhưng không trùng mã đơn")
     for check in by_name.get("row_count_daily", []):
         if check["observed_value"] > check["details"]["median"]:
             return Prediction("duplicate_load", check["table_name"], "số dòng tăng vọt")

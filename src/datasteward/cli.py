@@ -21,12 +21,12 @@ from datasteward.checks.runner import run_checks
 from datasteward.config import PROJECT_ROOT, get_settings
 from datasteward.db import DictConnection, connect
 from datasteward.dbt_runner import build
-from datasteward.evaluation.report import list_runs, totals_by
+from datasteward.evaluation.report import suites_in_run, totals_by
 from datasteward.evaluation.runner import Method, ScenarioResult, create_run, run_evaluation
-from datasteward.faults.challenge import CHALLENGES
 from datasteward.faults.demo import prepare_demo
+from datasteward.faults.hard import HARD_SCENARIOS
 from datasteward.faults.inject import prepare_scenario
-from datasteward.faults.scenarios import SCENARIOS, get_scenario
+from datasteward.faults.scenarios import SCENARIOS
 from datasteward.generator.sales import DEFAULT_START, HISTORY_DAYS, generate_days, write_day
 from datasteward.ingestion.loader import load_day
 
@@ -105,11 +105,15 @@ def check(start: DateOption = DEFAULT_START, days: DaysOption = HISTORY_DAYS) ->
 
 @app.command()
 def inject(
-    scenario_id: Annotated[str, typer.Argument(help="Mã kịch bản, ví dụ s01")],
+    scenario_id: Annotated[str, typer.Argument(help="Mã kịch bản, ví dụ s01 hoặc h01")],
     yes: Annotated[bool, typer.Option("--yes", help="Không hỏi lại trước khi xóa")] = False,
 ) -> None:
     """Thay dữ liệu vận hành hiện tại bằng một kịch bản có lỗi, sẵn sàng để điều tra."""
-    scenario = get_scenario(scenario_id)
+    by_id = {s.scenario_id: s for s in [*SCENARIOS, *HARD_SCENARIOS]}
+    if scenario_id not in by_id:
+        typer.echo(f"Lỗi: không có kịch bản {scenario_id}", err=True)
+        raise typer.Exit(1)
+    scenario = by_id[scenario_id]
     if not yes:
         typer.confirm("Lệnh này XÓA toàn bộ dữ liệu trong raw và ops. Tiếp tục?", abort=True)
     with connect() as conn:
@@ -188,11 +192,14 @@ app.add_typer(eval_app, name="eval")
 @eval_app.command("run")
 def eval_run(
     method: Annotated[Method, typer.Option(help="Phương pháp cần chấm")],
+    suite: Annotated[
+        Literal["main", "hard"],
+        typer.Option(help="main: 30 kịch bản cơ bản; hard: cùng cảnh báo, khác nguyên nhân"),
+    ] = "main",
     split: Annotated[
-        Literal["dev", "holdout", "all", "challenge"],
+        Literal["dev", "holdout", "all"],
         typer.Option(
-            help="dev: dùng khi chỉnh prompt; holdout: chỉ chạy ở lần đánh giá cuối;"
-            " all: cả hai; challenge: lỗi kép và cảnh báo giả"
+            help="dev: dùng khi chỉnh prompt; holdout: chỉ chạy ở lần đánh giá cuối; all: cả hai"
         ),
     ] = "dev",
     resume: Annotated[int | None, typer.Option(help="Chạy tiếp lượt có mã này")] = None,
@@ -201,10 +208,11 @@ def eval_run(
     """Chạy bộ kịch bản. Dữ liệu trong raw và ops bị xóa trước mỗi kịch bản."""
     if not yes:
         typer.confirm("Lệnh này XÓA toàn bộ dữ liệu trong raw và ops. Tiếp tục?", abort=True)
-    if split == "challenge":
-        scenarios = CHALLENGES
-    else:
-        scenarios = [s for s in SCENARIOS if split == "all" or s.is_holdout == (split == "holdout")]
+    scenarios = [
+        s
+        for s in (SCENARIOS if suite == "main" else HARD_SCENARIOS)
+        if split == "all" or s.is_holdout == (split == "holdout")
+    ]
     try:
         llm = None if method == "rules" else create_llm_client(get_settings())
         if llm and llm.model == SCRIPTED_MODEL:
@@ -214,10 +222,9 @@ def eval_run(
             run = conn.execute("SELECT * FROM eval.run WHERE run_id = %s", (run_id,)).fetchone()
             if run is None or (run["method"], run["model"]) != (method, llm and llm.model):
                 raise LLMError(f"Lượt #{run_id} không tồn tại hoặc khác phương pháp, khác model")
-            suites = {run["suite"] for run in list_runs(conn) if run["run_id"] == run_id}
-            if suites and suites != {"challenge" if split == "challenge" else "main"}:
+            if suites_in_run(conn, run_id) - {suite}:
                 raise LLMError(f"Lượt #{run_id} thuộc bộ kịch bản khác, không chạy tiếp được")
-            typer.echo(f"Lượt đánh giá #{run_id}, {method}, {len(scenarios)} kịch bản")
+            typer.echo(f"Lượt đánh giá #{run_id}, {method}, bộ {suite}, {len(scenarios)} kịch bản")
             run_evaluation(conn, run_id, scenarios, llm, on_result=_print_result)
             conn.commit()
             _print_report(conn, run_id)

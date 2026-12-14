@@ -17,11 +17,21 @@ def list_runs(conn: DictConnection) -> list[dict[str, Any]]:
     """Các lượt chạy có kết quả, mới nhất trước."""
     return conn.execute(
         f"""SELECT run_id, method, model, prompt_version, created_at,
-                   max(coalesce(s.params->>'suite', 'main')) AS suite, {_TOTALS}
+                   min(s.suite) AS suite, {_TOTALS}
             FROM eval.run JOIN eval.result r USING (run_id)
             JOIN eval.scenario s USING (scenario_id)
+            WHERE s.suite IN ('main', 'hard')  -- bỏ qua bộ kịch bản cũ đã bị thay
             GROUP BY run_id ORDER BY run_id DESC"""  # noqa: S608
     ).fetchall()
+
+
+def suites_in_run(conn: DictConnection, run_id: int) -> set[str]:
+    rows = conn.execute(
+        """SELECT DISTINCT suite FROM eval.result JOIN eval.scenario USING (scenario_id)
+           WHERE run_id = %s""",
+        (run_id,),
+    )
+    return {row["suite"] for row in rows}
 
 
 def totals_by(conn: DictConnection, run_id: int, column: str) -> list[dict[str, Any]]:

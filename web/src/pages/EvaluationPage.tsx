@@ -27,20 +27,19 @@ export default function EvaluationPage() {
 }
 
 function EvaluationView({ runs }: { runs: EvalRun[] }) {
-  const challengeRuns = runs.filter((run) => run.suite === 'challenge')
+  const hardRuns = runs.filter((run) => run.suite === 'hard')
   return (
     <>
+      <h2 className="suite-title">Bộ chính</h2>
+      <p className="muted">Mỗi kịch bản có một lỗi, mỗi loại lỗi để lại dấu vết riêng trong cảnh báo.</p>
       <SuiteResults runs={runs.filter((run) => run.suite === 'main')} />
-      {challengeRuns.length > 0 && (
-        <>
-          <h2 className="suite-title">Bộ thử thách</h2>
-          <p className="muted">
-            Lỗi kép (nêu đúng một trong hai lỗi là đạt) và cảnh báo giả (phải trả lời “chưa kết luận được”). Báo
-            cáo riêng, không cộng vào kết quả chính.
-          </p>
-          <SuiteResults runs={challengeRuns} />
-        </>
-      )}
+
+      <h2 className="suite-title">Bộ khó</h2>
+      <p className="muted">
+        Cùng một cảnh báo có thể do lỗi dữ liệu hoặc do kinh doanh thật (đáp án “không phải lỗi”), thêm một ít
+        ca có hai lỗi cùng lúc (nêu đúng một lỗi là đạt). Báo cáo riêng, không cộng vào bộ chính.
+      </p>
+      <SuiteResults runs={hardRuns} />
 
       <h2>Các lượt đã chạy</h2>
       <table>
@@ -60,7 +59,7 @@ function EvaluationView({ runs }: { runs: EvalRun[] }) {
             <tr key={run.run_id}>
               <td>#{run.run_id}</td>
               <td>{methodLabels[run.method]}</td>
-              <td>{run.suite === 'main' ? 'chính' : 'thử thách'}</td>
+              <td>{run.suite === 'main' ? 'chính' : 'khó'}</td>
               <td>{run.model ?? 'không dùng LLM'}</td>
               <td>{run.prompt_version}</td>
               <td>{formatTime(run.created_at)}</td>
@@ -151,7 +150,7 @@ function Comparison({ details }: { details: EvalRunDetail[] }) {
       <table>
         <thead>
           <tr>
-            <th>Loại lỗi</th>
+            <th>Đáp án</th>
             {details.map((run) => (
               <th className="number" key={run.run_id}>
                 {methodLabels[run.method]} (#{run.run_id})
@@ -233,8 +232,8 @@ function WrongCase({ method, result }: { method: Method; result: EvalResult }) {
     <details className="card">
       <summary>
         {result.scenario_id}, {methodLabels[method]}: đoán {name(result.predicted_type)} ở{' '}
-        {result.predicted_table ?? 'không rõ bảng'}, đáp án là {scenarioLabels[result.fault_type] ?? result.fault_type}, bảng gốc{' '}
-        {result.root_cause_table}
+        {result.predicted_table ?? 'không rõ bảng'}, đáp án là {scenarioLabels[result.fault_type] ?? result.fault_type}
+        {result.root_cause_table && `, bảng gốc ${result.root_cause_table}`}
       </summary>
       {trace.prediction?.summary && <p>{trace.prediction.summary}</p>}
       {trace.steps && <StepTimeline steps={trace.steps} running={false} />}

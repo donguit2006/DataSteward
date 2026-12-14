@@ -82,7 +82,8 @@ CREATE TABLE ops.investigation (
     model            text        NOT NULL,
     prompt_version   text        NOT NULL,
     root_cause_type  text CHECK (root_cause_type IN
-        ('duplicate_load','missing_data','schema_change','unit_error','orphan_key','inconclusive')),
+        ('duplicate_load','missing_data','schema_change','unit_error','orphan_key',
+         'not_an_error','inconclusive')),
     root_cause_table text,
     confidence       text CHECK (confidence IN ('low','medium','high')),
     summary          text,
@@ -122,10 +123,11 @@ CREATE TABLE ops.review (
 CREATE TABLE eval.scenario (
     scenario_id      text PRIMARY KEY,
     fault_type       text    NOT NULL,
-    root_cause_table text    NOT NULL,
+    root_cause_table text,             -- NULL khi dap an la not_an_error
     seed             integer NOT NULL,
     params           jsonb   NOT NULL DEFAULT '{}',
-    is_holdout       boolean NOT NULL DEFAULT false
+    is_holdout       boolean NOT NULL DEFAULT false,
+    suite            text    NOT NULL DEFAULT 'main'  -- main | hard, bao cao rieng
 );
 
 CREATE TABLE eval.run (

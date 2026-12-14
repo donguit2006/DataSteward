@@ -20,14 +20,14 @@ from datasteward.agent.llm import (
     ToolSpec,
     UserMessage,
 )
-from datasteward.agent.schemas import Conclusion
+from datasteward.agent.schemas import TYPES_WITHOUT_TABLE, Conclusion
 from datasteward.agent.tools import SUBMIT_TOOL, TOOLS, ToolError, parse_args, run_tool
 from datasteward.config import get_settings
 from datasteward.db import DictConnection, connect, connect_agent
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "investigate_v1"
+PROMPT_VERSION = "investigate_v2"
 
 
 class AlreadyRunningError(Exception):
@@ -255,11 +255,12 @@ def check_evidence(conclusion: Conclusion, valid_steps: set[int]) -> None:
             f"Bằng chứng trỏ tới bước {unknown} không tồn tại hoặc đã lỗi. "
             f"Các bước dùng được: {sorted(valid_steps)}"
         )
-    if conclusion.root_cause_type != "inconclusive":
-        if not conclusion.evidence:
-            raise ToolError("Kết luận khác inconclusive phải có ít nhất một bằng chứng")
-        if not conclusion.root_cause_table:
-            raise ToolError("Kết luận khác inconclusive phải có root_cause_table")
+    cause = conclusion.root_cause_type
+    # "Không phải lỗi" cũng là một khẳng định nên phải có bằng chứng như mọi loại lỗi.
+    if cause != "inconclusive" and not conclusion.evidence:
+        raise ToolError("Kết luận khác inconclusive phải có ít nhất một bằng chứng")
+    if cause not in TYPES_WITHOUT_TABLE and not conclusion.root_cause_table:
+        raise ToolError(f"Kết luận {cause} phải có root_cause_table")
 
 
 def _gave_up(reason: str) -> Conclusion:

@@ -167,8 +167,8 @@ class EvalTotals(BaseModel):
 class EvalRun(EvalTotals):
     run_id: int
     method: Method
-    suite: Literal["main", "challenge"] = Field(
-        description="main: 30 kịch bản; challenge: lỗi kép và cảnh báo giả"
+    suite: Literal["main", "hard"] = Field(
+        description="main: 30 kịch bản cơ bản; hard: cùng cảnh báo, khác nguyên nhân"
     )
     model: str | None
     prompt_version: str | None
@@ -183,7 +183,7 @@ class EvalResult(BaseModel):
     scenario_id: str
     is_holdout: bool
     fault_type: str
-    root_cause_table: str
+    root_cause_table: str | None = Field(description="null khi đáp án là not_an_error")
     predicted_type: str | None
     predicted_table: str | None
     type_correct: bool

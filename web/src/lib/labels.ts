@@ -20,6 +20,7 @@ export const causeLabels: Record<string, string> = {
   schema_change: 'Đổi cấu trúc',
   unit_error: 'Sai đơn vị',
   orphan_key: 'Khóa mồ côi',
+  not_an_error: 'Không phải lỗi',
   inconclusive: 'Chưa kết luận được',
 }
 
@@ -29,13 +30,10 @@ export const methodLabels: Record<Method, string> = {
   rules: 'Luật if/else',
 }
 
-/** Nhãn theo loại kịch bản: gồm loại lỗi và các loại riêng của bộ thử thách. */
+/** Nhãn theo loại kịch bản: gồm các loại kết luận và lỗi kép của bộ khó. */
 export const scenarioLabels: Record<string, string> = {
   ...causeLabels,
   compound: 'Hai lỗi cùng lúc',
-  flash_sale: 'Khuyến mãi (cảnh báo giả)',
-  quiet_day: 'Ngày vắng khách (cảnh báo giả)',
-  wholesale: 'Đơn bán buôn (cảnh báo giả)',
 }
 
 export const confidenceLabels: Record<string, string> = {

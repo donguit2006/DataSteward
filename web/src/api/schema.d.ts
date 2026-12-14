@@ -256,8 +256,11 @@ export interface components {
             is_holdout: boolean;
             /** Fault Type */
             fault_type: string;
-            /** Root Cause Table */
-            root_cause_table: string;
+            /**
+             * Root Cause Table
+             * @description null khi đáp án là not_an_error
+             */
+            root_cause_table: string | null;
             /** Predicted Type */
             predicted_type: string | null;
             /** Predicted Table */
@@ -305,10 +308,10 @@ export interface components {
             method: "agent" | "rules" | "llm_single";
             /**
              * Suite
-             * @description main: 30 kịch bản; challenge: lỗi kép và cảnh báo giả
+             * @description main: 30 kịch bản cơ bản; hard: cùng cảnh báo, khác nguyên nhân
              * @enum {string}
              */
-            suite: "main" | "challenge";
+            suite: "main" | "hard";
             /** Model */
             model: string | null;
             /** Prompt Version */
@@ -344,10 +347,10 @@ export interface components {
             method: "agent" | "rules" | "llm_single";
             /**
              * Suite
-             * @description main: 30 kịch bản; challenge: lỗi kép và cảnh báo giả
+             * @description main: 30 kịch bản cơ bản; hard: cùng cảnh báo, khác nguyên nhân
              * @enum {string}
              */
-            suite: "main" | "challenge";
+            suite: "main" | "hard";
             /** Model */
             model: string | null;
             /** Prompt Version */
@@ -487,7 +490,7 @@ export interface components {
             /** Prompt Version */
             prompt_version: string;
             /** Root Cause Type */
-            root_cause_type: ("duplicate_load" | "missing_data" | "schema_change" | "unit_error" | "orphan_key" | "inconclusive") | null;
+            root_cause_type: ("duplicate_load" | "missing_data" | "schema_change" | "unit_error" | "orphan_key" | "not_an_error" | "inconclusive") | null;
             /** Root Cause Table */
             root_cause_table: string | null;
             /** Confidence */
@@ -532,7 +535,7 @@ export interface components {
             /** Model */
             model: string;
             /** Root Cause Type */
-            root_cause_type: ("duplicate_load" | "missing_data" | "schema_change" | "unit_error" | "orphan_key" | "inconclusive") | null;
+            root_cause_type: ("duplicate_load" | "missing_data" | "schema_change" | "unit_error" | "orphan_key" | "not_an_error" | "inconclusive") | null;
             /** Root Cause Table */
             root_cause_table: string | null;
             /** Verdict */

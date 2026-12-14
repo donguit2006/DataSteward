@@ -2,7 +2,7 @@
 
 ## Mục tiêu
 
-Khi số liệu sai, giúp data engineer tìm ra nguyên nhân: loại lỗi, bảng gốc, bằng chứng và cách sửa.
+Khi số liệu sai, giúp data engineer tìm ra nguyên nhân: loại lỗi, bảng gốc, bằng chứng và cách sửa. Nếu số liệu lạ nhưng dữ liệu đúng (ví dụ khuyến mãi) thì phải nói được là không phải lỗi.
 
 ## Tác nhân
 
@@ -58,7 +58,8 @@ flowchart LR
 - **Kích hoạt:** DE bấm "Điều tra" hoặc chạy CLI.
 - **Luồng chính:** theo `04-agent-va-danh-gia.md`.
 - **Ngoại lệ:** quá số bước hoặc token thì kết luận `inconclusive`. Lỗi API thì lần điều tra `failed` và được chạy lại. Một sự cố chỉ có một lần điều tra đang chạy.
-- **Chấp nhận:** mọi kết luận khác `inconclusive` phải dẫn tới ít nhất một bước có thật.
+- **Cảnh báo giả:** dữ liệu đúng, chỉ là kinh doanh khác ngày thường, thì kết luận `not_an_error`, không nêu bảng.
+- **Chấp nhận:** mọi kết luận khác `inconclusive`, kể cả `not_an_error`, phải dẫn tới ít nhất một bước có thật.
 
 ### UC7. Theo dõi điều tra
 - Web hiện từng bước ngay khi có (SSE). Tải lại trang không mất bước đã chạy.
@@ -71,6 +72,7 @@ flowchart LR
 
 ### UC10. Đánh giá
 - DE chạy bộ kịch bản cho ba phương pháp: `agent`, `rules`, `llm_single`. Web hiện bảng so sánh.
+- Hai bộ kịch bản: `main` (30 ca, mỗi ca một lỗi) và `hard` (38 ca, cùng cảnh báo nhưng khác nguyên nhân). Báo cáo riêng, không cộng chung.
 
 ## Yêu cầu phi chức năng
 

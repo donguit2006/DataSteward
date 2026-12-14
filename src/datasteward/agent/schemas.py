@@ -16,8 +16,11 @@ RootCauseType = Literal[
     "schema_change",
     "unit_error",
     "orphan_key",
+    "not_an_error",
     "inconclusive",
 ]
+# Hai kết luận này không chỉ ra bảng lỗi nào.
+TYPES_WITHOUT_TABLE = ("not_an_error", "inconclusive")
 
 
 class StrictModel(BaseModel):
@@ -65,7 +68,8 @@ class Evidence(StrictModel):
 class Conclusion(StrictModel):
     root_cause_type: RootCauseType
     root_cause_table: str | None = Field(
-        description="Bảng raw nơi lỗi bắt đầu, ví dụ raw.orders. null nếu inconclusive"
+        description="Bảng raw nơi lỗi bắt đầu, ví dụ raw.orders."
+        " null nếu not_an_error hoặc inconclusive"
     )
     confidence: Literal["low", "medium", "high"]
     summary: str = Field(description="Nguyên nhân và ảnh hưởng, 2 đến 4 câu tiếng Việt")

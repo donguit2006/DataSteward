@@ -724,8 +724,16 @@
             "title": "Fault Type"
           },
           "root_cause_table": {
-            "type": "string",
-            "title": "Root Cause Table"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Root Cause Table",
+            "description": "null khi đáp án là not_an_error"
           },
           "predicted_type": {
             "anyOf": [
@@ -861,10 +869,10 @@
             "type": "string",
             "enum": [
               "main",
-              "challenge"
+              "hard"
             ],
             "title": "Suite",
-            "description": "main: 30 kịch bản; challenge: lỗi kép và cảnh báo giả"
+            "description": "main: 30 kịch bản cơ bản; hard: cùng cảnh báo, khác nguyên nhân"
           },
           "model": {
             "anyOf": [
@@ -966,10 +974,10 @@
             "type": "string",
             "enum": [
               "main",
-              "challenge"
+              "hard"
             ],
             "title": "Suite",
-            "description": "main: 30 kịch bản; challenge: lỗi kép và cảnh báo giả"
+            "description": "main: 30 kịch bản cơ bản; hard: cùng cảnh báo, khác nguyên nhân"
           },
           "model": {
             "anyOf": [
@@ -1317,6 +1325,7 @@
                   "schema_change",
                   "unit_error",
                   "orphan_key",
+                  "not_an_error",
                   "inconclusive"
                 ]
               },
@@ -1508,6 +1517,7 @@
                   "schema_change",
                   "unit_error",
                   "orphan_key",
+                  "not_an_error",
                   "inconclusive"
                 ]
               },

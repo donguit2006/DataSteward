@@ -17,6 +17,7 @@ from datasteward.agent.loop import (
     run_investigation,
     start_investigation,
 )
+from datasteward.agent.schemas import TYPES_WITHOUT_TABLE
 from datasteward.db import DictConnection
 from datasteward.evaluation.baselines import (
     SINGLE_PROMPT_VERSION,
@@ -24,7 +25,7 @@ from datasteward.evaluation.baselines import (
     diagnose_with_rules,
     diagnose_with_single_call,
 )
-from datasteward.faults.challenge import Challenge
+from datasteward.faults.hard import HardScenario
 from datasteward.faults.inject import prepare_scenario
 from datasteward.faults.scenarios import Answer, Scenario
 from datasteward.generator.sales import TABLES
@@ -56,7 +57,7 @@ def create_run(conn: DictConnection, method: Method, llm: LLMClient | None) -> i
 def run_evaluation(
     conn: DictConnection,
     run_id: int,
-    scenarios: Sequence[Scenario | Challenge],
+    scenarios: Sequence[Scenario | HardScenario],
     llm: LLMClient | None,
     on_result: Callable[[ScenarioResult], None] = lambda result: None,
 ) -> None:
@@ -81,7 +82,7 @@ def run_evaluation(
 def _run_scenario(
     conn: DictConnection,
     method: Method,
-    scenario: Scenario | Challenge,
+    scenario: Scenario | HardScenario,
     llm: LLMClient | None,
     folder: Path,
 ) -> ScenarioResult:
@@ -147,6 +148,8 @@ def _investigate(
 def score(prediction: Prediction, answers: list[Answer]) -> tuple[bool, bool]:
     """(đúng loại, đúng bảng) so với đáp án khớp nhất. Loại và bảng phải thuộc cùng một đáp án."""
     table = normalize_table(prediction.root_cause_table)
+    if prediction.root_cause_type in TYPES_WITHOUT_TABLE:
+        table = None  # kết luận không có lỗi mà vẫn kèm tên bảng thì không trừ điểm
     return max(
         (prediction.root_cause_type == fault_type, table == root_table)
         for fault_type, root_table in answers

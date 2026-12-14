@@ -38,5 +38,5 @@ uv run datasteward eval run --method rules --split all
 1. **Vì sao phải có baseline đơn giản?** Để biết phần phức tạp thêm vào có đáng không. Không có baseline thì "agent đúng 90%" là con số không so được với gì.
 2. **Holdout bị hỏng khi nào?** Khi xem kết quả holdout rồi quay lại sửa prompt. Lúc đó nó đã thành dev.
 3. **30 kịch bản có đủ để kết luận không?** Chỉ đủ thấy khác biệt lớn. 27/30 và 28/30 coi như ngang nhau. LLM cũng không cho kết quả cố định, nên cần chạy lặp.
-4. **`rules` làm tốt vì sao?** Mỗi loại lỗi tổng hợp có dấu vết gần như riêng biệt, và người viết luật biết trước các loại lỗi. Dữ liệu thật có lỗi kép và cảnh báo giả; bộ thử thách ở giai đoạn 9 kiểm tra điểm này.
+4. **`rules` làm tốt vì sao?** Mỗi loại lỗi tổng hợp có dấu vết gần như riêng biệt, và người viết luật biết trước các loại lỗi. Dữ liệu thật có lỗi kép và cảnh báo giả; bộ khó (`docs/hoc/giai-doan-10.md`) kiểm tra điểm này.
 5. **Làm sao bảo đảm agent không thấy đáp án?** Schema `eval` không cấp quyền, mã kịch bản trung tính, có test quét ngữ cảnh và các bảng `ops` mà agent đọc được.

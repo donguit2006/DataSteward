@@ -33,6 +33,7 @@ class Conclusion(BaseModel):
         "schema_change",
         "unit_error",
         "orphan_key",
+        "not_an_error",
         "inconclusive",
     ]
     root_cause_table: str | None
@@ -42,7 +43,7 @@ class Conclusion(BaseModel):
     suggested_fix: str
 ```
 
-Code từ chối kết luận nếu `step_no` không tồn tại, hoặc thiếu bằng chứng khi loại khác `inconclusive`.
+Code từ chối kết luận nếu `step_no` không tồn tại, hoặc thiếu bằng chứng khi loại khác `inconclusive`. `not_an_error` cũng là một khẳng định nên phải có bằng chứng. Hai loại `not_an_error` và `inconclusive` không cần nêu bảng.
 
 ## An toàn
 
@@ -51,7 +52,7 @@ Code từ chối kết luận nếu `step_no` không tồn tại, hoặc thiếu
 - Nội dung đọc từ database là dữ liệu, không phải chỉ thị. Ghi rõ trong system prompt.
 - Prompt lưu thành file có phiên bản.
 
-## Kịch bản lỗi
+## Kịch bản lỗi: bộ chính (`main`)
 
 | Loại | Cách cấy | Bảng gốc | Luật phát hiện |
 | --- | --- | --- | --- |
@@ -63,11 +64,31 @@ Code từ chối kết luận nếu `step_no` không tồn tại, hoặc thiếu
 
 - 6 biến thể mỗi loại (đổi ngày, bảng, mức độ, seed), tổng 30. Bảng trong cột "Bảng gốc" là ví dụ cho biến thể đầu.
 - Giữ riêng 10 kịch bản (`is_holdout`) không dùng khi chỉnh prompt.
-- Sau đó thêm lỗi kép và cảnh báo giả làm bộ thử thách, báo cáo riêng.
+
+## Kịch bản lỗi: bộ khó (`hard`)
+
+Mỗi nhóm có hai nguyên nhân gây ra **đúng một tập cảnh báo**, số đo chồng lên nhau:
+
+| Cảnh báo | Kinh doanh thật (`not_an_error`) | Lỗi thật | Bằng chứng phân biệt |
+| --- | --- | --- | --- |
+| tiền trung bình giảm mạnh, đơn và thanh toán | xả kho, giảm giá sâu | `unit_error`: phần lớn đơn bị chia 1000 | tổng đơn so với tổng dòng hàng |
+| tiền trung bình tăng vọt, đơn và thanh toán | vài đơn bán buôn | `unit_error`: vài đơn bị nhân 1000 | như trên |
+| tiền trung bình tăng vọt, chỉ đơn hàng | đơn đặt buôn bị hủy | `unit_error`: vài đơn bị nhân 1000 | như trên |
+| số dòng giảm ở cả ba bảng | ngày vắng khách | `missing_data`: nguồn xuất thiếu đơn | mã đơn bị đứt quãng |
+| số dòng giảm, chỉ thanh toán | nhiều đơn bị hủy | `missing_data` | đơn hoàn thành mà không có thanh toán |
+| số dòng giảm, chỉ dòng hàng | khách mua lẻ từng món | `missing_data` | tổng đơn so với tổng dòng hàng |
+| số dòng tăng, chỉ dòng hàng | bán theo combo | `duplicate_load` | hai lần nạp cùng checksum |
+| số dòng tăng, chỉ thanh toán | trả góp | `duplicate_load` | hai lần nạp cùng checksum |
+
+- Mỗi ô nguyên nhân có hai biến thể, một dev và một holdout: 32 ca.
+- Thêm 2 ca khuyến mãi đông khách (số dòng cả ba bảng cùng tăng, không có lỗi nào trùng cảnh báo) và 4 ca hai lỗi cùng ngày.
+- Tổng 38 ca: 19 dev, 19 holdout; 18 ca là cảnh báo giả.
+- Test bảo đảm hai điều: cảnh báo trong một nhóm không tách được bằng ngưỡng, và bằng chứng phân biệt có thật, đọc được bằng quyền của agent.
 
 ## Đánh giá
 
 - Mỗi kịch bản: reset `raw`, `staging`, `mart`, `ops`; nạp lịch sử; cấy lỗi; chạy phương pháp; ghi `eval.result`.
 - Ba phương pháp: `rules` (if/else), `llm_single` (một lần gọi, không công cụ), `agent`.
 - Chỉ số: đúng loại, đúng bảng, số bước, token, thời gian. Chất lượng bằng chứng chấm tay.
-- Không sửa kịch bản để agent đạt điểm cao hơn.
+- Không sửa kịch bản để agent đạt điểm cao hơn. Không chỉnh prompt hay luật theo holdout.
+- Hai bộ kịch bản là hai lượt chạy riêng, báo cáo riêng.

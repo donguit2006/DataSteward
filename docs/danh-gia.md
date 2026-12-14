@@ -23,30 +23,30 @@ Khai báo LLM trong `.env` trước. Mỗi lượt gọi LLM đều tốn tiền
    uv run datasteward investigate 1
    ```
 
-2. Chạy nhóm được phép dùng khi chỉnh prompt (20 ca):
+2. Chạy nhóm được phép dùng khi chỉnh prompt (bộ chính 20 ca, bộ khó 19 ca):
 
    ```powershell
-   uv run datasteward eval run --method agent --split dev
-   ```
-
-   Muốn chỉnh prompt thì tạo file mới (`investigate_v2.md`) và đổi `PROMPT_VERSION`, không sửa file cũ, vì kết quả đã lưu gắn với phiên bản prompt.
-
-3. Khi đã chốt prompt, chạy lượt cuối với đủ 30 ca, **một lần**:
-
-   ```powershell
-   uv run datasteward eval run --method agent --split all
+   uv run datasteward eval run --suite main --method agent --split dev
    ```
    ```powershell
-   uv run datasteward eval run --method llm_single --split all
+   uv run datasteward eval run --suite hard --method agent --split dev
    ```
 
-4. Chạy bộ thử thách:
+   Muốn chỉnh prompt thì tạo file mới (`investigate_v3.md`) và đổi `PROMPT_VERSION`, không sửa file cũ, vì kết quả đã lưu gắn với phiên bản prompt.
+
+3. Khi đã chốt prompt thì commit, rồi chạy lượt cuối với đủ ca của từng bộ, **một lần**. Xem kết quả holdout rồi mà còn sửa prompt thì holdout không còn giá trị.
 
    ```powershell
-   uv run datasteward eval run --method agent --split challenge
+   uv run datasteward eval run --suite main --method agent --split all
    ```
    ```powershell
-   uv run datasteward eval run --method llm_single --split challenge
+   uv run datasteward eval run --suite main --method llm_single --split all
+   ```
+   ```powershell
+   uv run datasteward eval run --suite hard --method agent --split all
+   ```
+   ```powershell
+   uv run datasteward eval run --suite hard --method llm_single --split all
    ```
 
 Bị ngắt giữa chừng (hết quota, mất mạng) thì thêm `--resume <mã lượt>` vào đúng lệnh đó. Lỗi API không bị tính là đoán sai.
@@ -62,7 +62,7 @@ uv run datasteward eval report 1
 - **Đúng loại:** trùng loại lỗi trong đáp án.
 - **Đúng bảng:** trùng bảng `raw` gốc. Trả lời bảng `staging` tính là sai.
 - **Lỗi kép:** nêu đúng một trong hai lỗi là đạt, nhưng loại và bảng phải thuộc cùng một lỗi.
-- **Cảnh báo giả:** phải trả lời `inconclusive`, không nêu bảng.
+- **Cảnh báo giả:** phải trả lời `not_an_error`. Trả lời `inconclusive` là sai, vì bằng chứng có đủ. Lỡ kèm tên bảng thì không trừ điểm.
 
 ## Chấm tay chất lượng bằng chứng
 
@@ -79,6 +79,7 @@ Ghi điểm vào cột ghi chú khi duyệt, hoặc một bảng riêng. Với l
 ## Khi viết kết quả
 
 - Ghi tên model, phiên bản prompt, ngày chạy.
-- Báo cáo riêng nhóm holdout và bộ thử thách, không cộng chung.
+- Báo cáo riêng bộ chính và bộ khó, riêng nhóm holdout, không cộng chung.
+- Ở bộ khó, luôn ghi riêng số ca lỗi thật và số ca `not_an_error`. Một phương pháp luôn đổ lỗi cho dữ liệu vẫn đúng khoảng một nửa số ca.
 - Nói rõ `rules` đã đạt 30/30 ở bộ chính.
-- Mỗi loại chỉ có 6 ca, nên lệch một ca là 17 điểm phần trăm. Không kết luận mạnh từ chênh lệch nhỏ.
+- Ở bộ chính mỗi loại chỉ có 6 ca, nên lệch một ca là 17 điểm phần trăm. Không kết luận mạnh từ chênh lệch nhỏ.

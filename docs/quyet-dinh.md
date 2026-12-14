@@ -85,3 +85,15 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **Chấm lỗi kép:** đúng một trong hai lỗi là đạt, vì `Conclusion` chỉ chứa một loại lỗi. Có nhắc đủ hai lỗi hay không thì chấm tay.
 - **Cảnh báo giả có đáp án `inconclusive`,** theo định nghĩa đã ghi sẵn trong prompt từ giai đoạn 4 và 5. Prompt không được sửa khi thêm bộ này.
 - **Không thêm cột vào bảng `eval`.** Bộ kịch bản được ghi trong `params.suite`.
+
+## Bộ khó và kết luận "không phải lỗi" (14/12/2026)
+
+- **Bộ khó thay bộ thử thách 10 ca ở giai đoạn 9.** Hai bộ cùng mục đích, giữ cả hai chỉ gây rối. Kết quả cũ của `rules` (4/10) vẫn nằm trong database với `suite = 'challenge'` nhưng không hiện trên web. Đáp án cũ của cảnh báo giả là `inconclusive`, nay là `not_an_error`.
+- **Tên kết luận: `not_an_error`.** Trước đây `inconclusive` mang hai nghĩa, "chưa biết" và "dữ liệu đúng". Người duyệt cần phân biệt hai trường hợp này.
+- **`not_an_error` phải có bằng chứng** nhưng không cần nêu bảng.
+- **Prompt lên v2, chỉ đổi định nghĩa hai kết luận trên.** Không thêm gợi ý cách phân biệt khuyến mãi với lỗi đơn vị, vì như vậy là chép đáp án của bộ khó vào prompt. Agent và `llm_single` nhận định nghĩa giống hệt nhau.
+- **`rules` được làm mạnh thêm một luật:** số đơn tăng mà `unique_order_id` vẫn đạt thì là đơn thật. Nó suy ra từ chính cảnh báo `rules` đã nhận được. Không có luật này thì `rules` không bao giờ trả lời được `not_an_error`, so sánh sẽ bất lợi cho nó. Luật được viết và thử trên phần dev (s01, h33). Trước đó đã biết `rules` sai ca khuyến mãi của bộ thử thách cũ, và h33, h34 dùng lại dạng ca này, nên kết quả ở h34 không hoàn toàn là "chưa thấy bao giờ".
+- **Không cho `rules` đọc dữ liệu.** Nếu có thêm truy vấn so tổng đơn với dòng hàng thì nó sẽ giải được nhiều ca hơn. Đó là giới hạn của phép so sánh: `rules` đại diện cho người chỉ nhìn cảnh báo.
+- **Tham số kịch bản được chỉnh để cảnh báo chồng nhau,** không nhìn vào điểm của phương pháp nào. Bản nháp đầu bị test chặn vì đơn hủy không bị lỗi đơn vị, làm lệch tỉ lệ giữa hai cảnh báo và lộ đáp án.
+- **`eval run` có thêm `--suite main|hard`,** tách khỏi `--split`. Một lượt chạy chỉ thuộc một bộ.
+- **Database cũ nâng cấp bằng một file SQL** trong `sql/migrations/`. Chưa cần công cụ migration cho một thay đổi.
