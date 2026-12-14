@@ -9,8 +9,11 @@ from dagster import (
     Definitions,
     MaterializeResult,
     asset,
+    build_schedule_from_partitioned_job,
+    define_asset_job,
 )
 
+from datasteward.checks.runner import run_checks
 from datasteward.config import get_settings
 from datasteward.db import connect
 from datasteward.dbt_runner import build
@@ -50,4 +53,32 @@ def dbt_models(context: AssetExecutionContext) -> None:
     context.log.info(build())
 
 
-defs = Definitions(assets=[raw_tables, dbt_models])
+@asset(partitions_def=daily, group_name="pipeline", deps=[dbt_models])
+def quality_checks(context: AssetExecutionContext) -> MaterializeResult:
+    """Chạy luật kiểm tra và tạo sự cố. Dữ liệu lỗi không làm run thất bại."""
+    with connect() as conn:
+        check_run = run_checks(conn, date.fromisoformat(context.partition_key))
+    for outcome in check_run.failures:
+        context.log.warning("%s %s không đạt", outcome.check_name, outcome.table_name)
+    return MaterializeResult(
+        metadata={
+            "passed": len(check_run.outcomes) - len(check_run.failures),
+            "failed": len(check_run.failures),
+            "incident_id": check_run.incident_id or "không có",
+        }
+    )
+
+
+daily_pipeline = define_asset_job(
+    "daily_pipeline", selection=[raw_tables, dbt_models, quality_checks], partitions_def=daily
+)
+
+# Mỗi sáng chạy partition của ngày hôm trước. Mặc định tắt vì dữ liệu nguồn do lệnh
+# `datasteward generate` tạo ra; bật trong giao diện Dagster khi có file hằng ngày.
+daily_schedule = build_schedule_from_partitioned_job(daily_pipeline, hour_of_day=1)
+
+defs = Definitions(
+    assets=[raw_tables, dbt_models, quality_checks],
+    jobs=[daily_pipeline],
+    schedules=[daily_schedule],
+)

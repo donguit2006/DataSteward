@@ -1,0 +1,21 @@
+# Ngưỡng và phạm vi của các luật kiểm tra. Sửa ở đây, không sửa trong code.
+
+[not_null_keys]
+stg_customers = ["customer_id"]
+stg_products = ["product_id", "unit_price"]
+stg_orders = ["order_id", "customer_id", "total_amount"]
+stg_order_items = ["order_id", "line_no", "product_id", "unit_price"]
+stg_payments = ["payment_id", "order_id", "amount"]
+
+[row_count_daily]
+tables = ["orders", "order_items", "payments"]
+max_deviation = 0.4   # lệch tối đa so với trung vị
+window_days = 7       # số ngày có dữ liệu gần nhất dùng để tính trung vị
+min_history_days = 3  # ít hơn thì chưa đủ cơ sở để kết luận, coi là đạt
+
+[avg_amount_daily]
+columns = { stg_orders = "total_amount", stg_payments = "amount" }
+min_ratio = 0.2
+max_ratio = 5.0
+window_days = 7
+min_history_days = 3

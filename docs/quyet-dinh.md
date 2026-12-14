@@ -27,3 +27,13 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **Khử trùng lặp ở dimension,** lấy bản ghi của lần nạp mới nhất. Quy tắc "không khử trùng lặp" chỉ áp dụng cho staging.
 - **Gọi dbt bằng tiến trình con,** không dùng gói `dagster-dbt`. CLI, Dagster và bộ đánh giá cùng dùng một hàm, và ít một thư viện phải khớp phiên bản.
 - **Image Docker chạy sẵn `dbt parse`** để container API có `manifest.json` mà không phải chia sẻ thư mục `target` với Dagster.
+
+## Giai đoạn 3
+
+- **`avg_amount_daily` áp dụng thêm cho `stg_payments`.** Tài liệu chỉ ghi `stg_orders`, nhưng kịch bản `unit_error` cần đổi bảng gốc; nếu giữ nguyên thì lỗi ở `payments` không bị phát hiện.
+- **Số dòng đếm ở `raw` theo ngày của lần nạp,** vì `order_items` không có cột ngày.
+- **Chưa đủ 3 ngày lịch sử** thì luật so sánh coi là đạt.
+- **Cấy lỗi chỉ ở ngày cuối của lịch sử.** Biến thể "đổi ngày" là đổi ngày bắt đầu lịch sử.
+- **Nạp trùng `order_items` và `payments`** được phát hiện bằng `row_count_daily`, vì `unique_order_id` chỉ xét đơn hàng.
+- **Chạy lại một ngày:** sự cố giữ trạng thái, danh sách cảnh báo thay bằng lần chạy mới nhất. Nếu lần chạy lại đạt hết thì sự cố vẫn giữ nguyên để người phụ trách tự đóng.
+- **Lịch Dagster mặc định tắt,** vì không có hệ thống nguồn gửi file mỗi ngày.

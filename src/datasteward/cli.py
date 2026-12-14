@@ -6,9 +6,12 @@ from typing import Annotated
 
 import typer
 
+from datasteward.checks.runner import run_checks
 from datasteward.config import get_settings
 from datasteward.db import connect
 from datasteward.dbt_runner import build
+from datasteward.faults.inject import prepare_scenario
+from datasteward.faults.scenarios import get_scenario
 from datasteward.generator.sales import DEFAULT_START, HISTORY_DAYS, generate_days, write_day
 from datasteward.ingestion.loader import load_day
 
@@ -68,6 +71,35 @@ def ingest(
 def transform() -> None:
     """Chạy dbt build: staging, mart và dbt test."""
     typer.echo(build())
+
+
+@app.command()
+def check(start: DateOption = DEFAULT_START, days: DaysOption = HISTORY_DAYS) -> None:
+    """Chạy luật kiểm tra cho từng ngày, tạo sự cố nếu có luật không đạt."""
+    with connect() as conn:
+        for offset in range(days):
+            check_run = run_checks(conn, start + timedelta(days=offset))
+            total, failed = len(check_run.outcomes), check_run.failures
+            typer.echo(f"{check_run.business_date}: {total - len(failed)}/{total} luật đạt")
+            for outcome in failed:
+                typer.echo(
+                    f"  KHÔNG ĐẠT {outcome.check_name} {outcome.table_name}:"
+                    f" đo được {outcome.observed_value}, cần {outcome.expected}"
+                )
+
+
+@app.command()
+def inject(
+    scenario_id: Annotated[str, typer.Argument(help="Mã kịch bản, ví dụ s01")],
+    yes: Annotated[bool, typer.Option("--yes", help="Không hỏi lại trước khi xóa")] = False,
+) -> None:
+    """Thay dữ liệu vận hành hiện tại bằng một kịch bản có lỗi, sẵn sàng để điều tra."""
+    scenario = get_scenario(scenario_id)
+    if not yes:
+        typer.confirm("Lệnh này XÓA toàn bộ dữ liệu trong raw và ops. Tiếp tục?", abort=True)
+    with connect() as conn:
+        incident_id = prepare_scenario(conn, scenario, get_settings().incoming_dir)
+    typer.echo(f"Đã nạp {scenario_id}, ngày {scenario.business_date}, sự cố #{incident_id}")
 
 
 if __name__ == "__main__":
