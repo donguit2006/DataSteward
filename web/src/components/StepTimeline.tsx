@@ -1,0 +1,127 @@
+import type { Step } from '../api/client'
+import { formatNumber, toolLabels } from '../lib/labels'
+import { SqlBlock } from './SqlBlock'
+
+export function StepTimeline({ steps, running }: { steps: Step[]; running: boolean }) {
+  return (
+    <ol className="timeline">
+      {steps.map((step) => (
+        <StepItem key={step.step_no} step={step} />
+      ))}
+      {running && (
+        <li className="step step-pending" role="status">
+          <span className="step-number" aria-hidden="true">
+            …
+          </span>
+          <p>Agent đang suy nghĩ bước {steps.length + 1}</p>
+        </li>
+      )}
+    </ol>
+  )
+}
+
+function StepItem({ step }: { step: Step }) {
+  return (
+    <li id={`step-${step.step_no}`} className={step.error ? 'step step-error' : 'step'}>
+      <span className="step-number">{step.step_no}</span>
+      <div className="step-body">
+        <header>
+          <strong>{toolLabels[step.tool_name] ?? step.tool_name}</strong>
+          <code>{step.tool_name}</code>
+          {step.duration_ms !== null && <span className="muted">{formatNumber(step.duration_ms)} ms</span>}
+        </header>
+        {step.hypothesis && <p className="hypothesis">Giả thuyết: {step.hypothesis}</p>}
+        <StepArguments step={step} />
+        {step.error ? (
+          <p className="step-message">✕ {step.error}</p>
+        ) : (
+          step.tool_name !== 'submit_conclusion' && <StepResult result={step.tool_result ?? {}} />
+        )}
+      </div>
+    </li>
+  )
+}
+
+function StepArguments({ step }: { step: Step }) {
+  if (typeof step.tool_args.query === 'string') return <SqlBlock sql={step.tool_args.query} />
+  if (step.tool_name === 'submit_conclusion') return null
+  return (
+    <p className="arguments">
+      {Object.entries(step.tool_args).map(([name, value]) => (
+        <span key={name}>
+          {name}: <code>{cellText(value)}</code>
+        </span>
+      ))}
+    </p>
+  )
+}
+
+/** Kết quả dạng bảng thì hiện bảng, SQL của model thì tô màu, còn lại hiện JSON. */
+function StepResult({ result }: { result: Record<string, unknown> }) {
+  if (Array.isArray(result.rows) && Array.isArray(result.columns)) {
+    const rows = result.rows as unknown[][]
+    const suffix = result.truncated ? ' (còn nữa, chỉ lấy 100 dòng đầu)' : ''
+    return (
+      <details open={rows.length <= 10}>
+        <summary>
+          {rows.length} dòng{suffix}
+        </summary>
+        <ResultTable columns={result.columns as string[]} rows={rows} />
+      </details>
+    )
+  }
+  if (Array.isArray(result.loads)) {
+    const loads = result.loads as Record<string, unknown>[]
+    const columns = Object.keys(loads[0] ?? {})
+    return (
+      <details open={loads.length <= 10}>
+        <summary>{loads.length} lần nạp</summary>
+        <ResultTable columns={columns} rows={loads.map((load) => columns.map((column) => load[column]))} />
+      </details>
+    )
+  }
+  if (typeof result.sql === 'string') {
+    return (
+      <details>
+        <summary>SQL của {String(result.model)}</summary>
+        <SqlBlock sql={result.sql} />
+      </details>
+    )
+  }
+  return (
+    <details>
+      <summary>Kết quả</summary>
+      <pre className="json">{JSON.stringify(result, null, 2)}</pre>
+    </details>
+  )
+}
+
+function ResultTable({ columns, rows }: { columns: string[]; rows: unknown[][] }) {
+  return (
+    <div className="table-scroll">
+      <table className="compact">
+        <thead>
+          <tr>
+            {columns.map((column, index) => (
+              <th key={index}>{column}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={index}>
+              {row.map((cell, cellIndex) => (
+                <td key={cellIndex}>{cellText(cell)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function cellText(value: unknown): string {
+  if (value === null || value === undefined) return 'NULL'
+  return typeof value === 'object' ? JSON.stringify(value) : String(value)
+}

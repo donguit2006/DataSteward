@@ -1,0 +1,206 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useParams, useSearchParams } from 'react-router'
+import { api, unwrap, type Check, type Incident } from '../api/client'
+import { ConclusionCard } from '../components/ConclusionCard'
+import { Empty, QueryState } from '../components/QueryState'
+import { ReviewCard } from '../components/ReviewCard'
+import { StatusBadge } from '../components/StatusBadge'
+import { StepTimeline } from '../components/StepTimeline'
+import {
+  causeLabels,
+  formatDate,
+  formatNumber,
+  formatTime,
+  incidentStatusLabels,
+  investigationStatusLabels,
+} from '../lib/labels'
+
+export function IncidentDetailPage() {
+  const incidentId = Number(useParams().id)
+  const query = useQuery({
+    queryKey: ['incident', incidentId],
+    queryFn: () =>
+      unwrap(api.GET('/api/incidents/{incident_id}', { params: { path: { incident_id: incidentId } } })),
+  })
+  return (
+    <>
+      <p>
+        <Link to="/incidents">← Danh sách sự cố</Link>
+      </p>
+      <QueryState query={query}>{(incident) => <IncidentView incident={incident} />}</QueryState>
+    </>
+  )
+}
+
+function IncidentView({ incident }: { incident: Incident }) {
+  const [params, setParams] = useSearchParams()
+  const queryClient = useQueryClient()
+  const start = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/api/incidents/{incident_id}/investigations', {
+          params: { path: { incident_id: incident.incident_id } },
+        }),
+      ),
+    onSuccess: async () => {
+      setParams({}) // quay về lần điều tra mới nhất
+      await queryClient.invalidateQueries({ queryKey: ['incident', incident.incident_id] })
+    },
+  })
+
+  const { investigations } = incident
+  const selected = Number(params.get('investigation')) || investigations[0]?.investigation_id
+  const running = investigations.some((item) => item.status === 'running')
+  const closed = incident.status === 'confirmed'
+
+  return (
+    <>
+      <header className="page-header">
+        <div>
+          <h1>{incident.title}</h1>
+          <p className="muted">
+            Sự cố #{incident.incident_id}, dữ liệu ngày {formatDate(incident.business_date)}
+          </p>
+        </div>
+        <StatusBadge status={incident.status} label={incidentStatusLabels[incident.status]} />
+        {!closed && (
+          <button className="primary" disabled={running || start.isPending} onClick={() => start.mutate()}>
+            {running ? 'Đang điều tra…' : investigations.length > 0 ? 'Điều tra lại' : 'Điều tra'}
+          </button>
+        )}
+      </header>
+      {start.isError && (
+        <div className="notice notice-error" role="alert">
+          Không bắt đầu được: {start.error.message}
+        </div>
+      )}
+
+      <h2>Luật không đạt</h2>
+      <ChecksTable checks={incident.checks} />
+
+      <h2>Điều tra</h2>
+      {selected === undefined ? (
+        <Empty>Chưa có lần điều tra nào. Bấm “Điều tra” để agent bắt đầu tìm nguyên nhân.</Empty>
+      ) : (
+        <>
+          {investigations.length > 1 && (
+            <div className="filters">
+              <label>
+                Lần điều tra
+                <select value={selected} onChange={(event) => setParams({ investigation: event.target.value })}>
+                  {investigations.map((item) => (
+                    <option key={item.investigation_id} value={item.investigation_id}>
+                      #{item.investigation_id}, {formatTime(item.started_at)},{' '}
+                      {item.root_cause_type
+                        ? causeLabels[item.root_cause_type]
+                        : investigationStatusLabels[item.status]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+          <InvestigationView key={selected} investigationId={selected} />
+        </>
+      )}
+    </>
+  )
+}
+
+function ChecksTable({ checks }: { checks: Check[] }) {
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Luật</th>
+          <th>Bảng</th>
+          <th className="number">Đo được</th>
+          <th>Cần</th>
+          <th>Chi tiết</th>
+        </tr>
+      </thead>
+      <tbody>
+        {checks.map((check) => (
+          <tr key={check.check_id}>
+            <td>
+              <code>{check.check_name}</code>
+            </td>
+            <td>
+              <code>{check.table_name}</code>
+            </td>
+            <td className="number">
+              {check.observed_value === null ? 'không đo được' : formatNumber(check.observed_value)}
+            </td>
+            <td>{check.expected}</td>
+            <td>
+              {Object.keys(check.details).length > 0 && (
+                <details>
+                  <summary>Xem</summary>
+                  <pre className="json">{JSON.stringify(check.details, null, 2)}</pre>
+                </details>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+function InvestigationView({ investigationId }: { investigationId: number }) {
+  const query = useInvestigation(investigationId)
+  return (
+    <QueryState query={query}>
+      {(investigation) => (
+        <>
+          <p className="investigation-meta">
+            <StatusBadge status={investigation.status} label={investigationStatusLabels[investigation.status]} />
+            <span>Model {investigation.model}</span>
+            <span>{formatNumber(investigation.input_tokens + investigation.output_tokens)} token</span>
+            <span>Bắt đầu {formatTime(investigation.started_at)}</span>
+          </p>
+          {investigation.model === 'scripted-demo' && (
+            <div className="notice">
+              Lần chạy này dùng kịch bản viết sẵn để xem thử giao diện, không phải kết quả của LLM.
+            </div>
+          )}
+          {investigation.status === 'failed' && (
+            <div className="notice notice-error" role="alert">
+              Điều tra thất bại: {investigation.error}. Có thể bấm “Điều tra lại”.
+            </div>
+          )}
+          <div className="investigation">
+            <StepTimeline steps={investigation.steps} running={investigation.status === 'running'} />
+            {investigation.status === 'done' && (
+              <aside>
+                <ConclusionCard investigation={investigation} />
+                <ReviewCard investigation={investigation} />
+              </aside>
+            )}
+          </div>
+        </>
+      )}
+    </QueryState>
+  )
+}
+
+function useInvestigation(investigationId: number) {
+  const queryClient = useQueryClient()
+  return useQuery({
+    queryKey: ['investigation', investigationId],
+    queryFn: async () => {
+      const previous = queryClient.getQueryData<{ status: string }>(['investigation', investigationId])
+      const investigation = await unwrap(
+        api.GET('/api/investigations/{investigation_id}', {
+          params: { path: { investigation_id: investigationId } },
+        }),
+      )
+      // Vừa chạy xong: trạng thái sự cố cũng đã đổi theo.
+      if (previous?.status === 'running' && investigation.status !== 'running') {
+        void queryClient.invalidateQueries({ queryKey: ['incident', investigation.incident_id] })
+      }
+      return investigation
+    },
+    refetchInterval: ({ state }) => (state.data?.status === 'running' ? 1000 : false),
+  })
+}

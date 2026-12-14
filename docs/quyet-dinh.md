@@ -57,3 +57,10 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **Đúng bảng** nghĩa là đúng bảng `raw`. "orders" được hiểu là "raw.orders"; "staging.stg_orders" tính là sai.
 - **`llm_single` trả JSON trong văn bản,** không dùng structured output, để chạy được với mọi nhà cung cấp. Câu trả lời sai định dạng tính là sai.
 - **`eval run` từ chối client `scripted`** để kết quả không bị nhầm là của LLM.
+
+## Giai đoạn 6
+
+- **API trả 503 `llm_not_configured`** nếu chưa có API key, trước khi tạo bản ghi điều tra.
+- **Duyệt lại một lần điều tra cũ** không đổi trạng thái sự cố; trạng thái theo lần mới nhất.
+- **Khi API khởi động, mọi lần `running` bị đánh dấu `failed`.** Hệ quả: khởi động lại API trong lúc đang chạy `investigate` bằng CLI sẽ đóng cả lần đó. Chấp nhận vì chỉ có một người dùng.
+- **Màu theo chế độ sáng/tối của hệ điều hành.** Không có nút đổi.
