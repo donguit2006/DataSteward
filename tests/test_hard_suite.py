@@ -9,11 +9,11 @@ from datasteward.agent.scripted import ScriptedClient
 from datasteward.db import connect_agent
 from datasteward.dbt_runner import build
 from datasteward.evaluation.baselines import Prediction, diagnose_with_rules
-from datasteward.evaluation.report import list_runs, totals_by
+from datasteward.evaluation.report import list_runs, pair_totals, stability, totals_by
 from datasteward.evaluation.runner import create_run, run_evaluation, score
 from datasteward.faults.hard import HARD_SCENARIOS
 from datasteward.faults.inject import prepare_scenario
-from datasteward.faults.scenarios import get_scenario
+from datasteward.faults.scenarios import get_scenario, save_scenario
 
 UNPAIRED = ("volume_high", "compound")
 PAIRED_FAMILIES = sorted({s.family for s in HARD_SCENARIOS} - set(UNPAIRED))
@@ -213,6 +213,54 @@ def test_rules_blame_data_when_alerts_are_ambiguous(prepare):
     for fault_type in ("not_an_error", "unit_error"):
         checks = prepare(dev_scenario("amount_low", fault_type))
         assert diagnose_with_rules(checks).root_cause_type == "unit_error"
+
+
+def save_answer(conn, run_id, scenario, attempt, correct):
+    save_scenario(conn, scenario)
+    conn.execute(
+        """INSERT INTO eval.result (run_id, scenario_id, attempt, type_correct, table_correct)
+           VALUES (%s, %s, %s, %s, true)""",
+        (run_id, scenario.scenario_id, attempt, correct),
+    )
+
+
+def test_pairs_need_both_causes_right(conn):
+    run_id = create_run(conn, "rules", None)
+    fault = dev_scenario("amount_low", "unit_error")
+    normal = dev_scenario("amount_low", "not_an_error")
+    outcomes = [(True, True), (True, False), (False, True), (False, False), (True, False)]
+    for attempt, (fault_ok, normal_ok) in enumerate(outcomes, start=1):
+        save_answer(conn, run_id, fault, attempt, fault_ok)
+        save_answer(conn, run_id, normal, attempt, normal_ok)
+    # Không có vế kia nên không thành cặp: khuyến mãi, lỗi kép, và nhóm mới chạy một nửa.
+    save_answer(conn, run_id, dev_scenario("volume_high", "not_an_error"), 1, True)
+    save_answer(conn, run_id, dev_scenario("compound", "compound"), 1, True)
+    save_answer(conn, run_id, dev_scenario("volume_low", "missing_data"), 1, True)
+
+    assert pair_totals(conn, run_id) == [
+        {
+            "family": "amount_low",
+            "is_holdout": False,
+            "pairs": 5,
+            "both_correct": 1,
+            "only_fault_correct": 2,
+            "only_normal_correct": 1,
+            "none_correct": 1,
+        }
+    ]
+    assert stability(conn, run_id) == {"always_correct": 3, "sometimes_correct": 2}
+
+
+def test_blaming_data_every_time_wins_no_pair(conn):
+    """Đúng một nửa số ca nhưng không phân biệt được cặp nào."""
+    run_id = create_run(conn, "rules", None)
+    for scenario in HARD_SCENARIOS:
+        if scenario.family in PAIRED_FAMILIES:
+            save_answer(conn, run_id, scenario, 1, scenario.fault_type != "not_an_error")
+    rows = pair_totals(conn, run_id)
+    assert sum(row["pairs"] for row in rows) == 16
+    assert sum(row["both_correct"] for row in rows) == 0
+    assert sum(row["only_fault_correct"] for row in rows) == 16
 
 
 def test_not_an_error_goes_through_the_whole_loop(conn, monkeypatch):

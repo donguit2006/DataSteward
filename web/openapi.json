@@ -715,6 +715,10 @@
             "type": "string",
             "title": "Scenario Id"
           },
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt"
+          },
           "is_holdout": {
             "type": "boolean",
             "title": "Is Holdout"
@@ -801,6 +805,7 @@
         "type": "object",
         "required": [
           "scenario_id",
+          "attempt",
           "is_holdout",
           "fault_type",
           "root_cause_table",
@@ -820,6 +825,11 @@
           "scenarios": {
             "type": "integer",
             "title": "Scenarios"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts",
+            "description": "Số lần chạy; số câu đúng tính trên số này"
           },
           "type_correct": {
             "type": "integer",
@@ -905,6 +915,7 @@
         "type": "object",
         "required": [
           "scenarios",
+          "attempts",
           "type_correct",
           "table_correct",
           "both_correct",
@@ -925,6 +936,11 @@
           "scenarios": {
             "type": "integer",
             "title": "Scenarios"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts",
+            "description": "Số lần chạy; số câu đúng tính trên số này"
           },
           "type_correct": {
             "type": "integer",
@@ -1013,6 +1029,24 @@
             "type": "array",
             "title": "By Fault Type"
           },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/PairTotals"
+            },
+            "type": "array",
+            "title": "Pairs",
+            "description": "Rỗng ở bộ chính"
+          },
+          "always_correct": {
+            "type": "integer",
+            "title": "Always Correct",
+            "description": "Số kịch bản đúng ở mọi lần chạy"
+          },
+          "sometimes_correct": {
+            "type": "integer",
+            "title": "Sometimes Correct",
+            "description": "Số kịch bản lúc đúng lúc sai"
+          },
           "results": {
             "items": {
               "$ref": "#/components/schemas/EvalResult"
@@ -1024,6 +1058,7 @@
         "type": "object",
         "required": [
           "scenarios",
+          "attempts",
           "type_correct",
           "table_correct",
           "both_correct",
@@ -1037,6 +1072,9 @@
           "prompt_version",
           "created_at",
           "by_fault_type",
+          "pairs",
+          "always_correct",
+          "sometimes_correct",
           "results"
         ],
         "title": "EvalRunDetail"
@@ -1098,6 +1136,11 @@
             "type": "integer",
             "title": "Scenarios"
           },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts",
+            "description": "Số lần chạy; số câu đúng tính trên số này"
+          },
           "type_correct": {
             "type": "integer",
             "title": "Type Correct"
@@ -1137,6 +1180,7 @@
         "type": "object",
         "required": [
           "scenarios",
+          "attempts",
           "type_correct",
           "table_correct",
           "both_correct",
@@ -1703,6 +1747,52 @@
           "open_incidents"
         ],
         "title": "Overview"
+      },
+      "PairTotals": {
+        "properties": {
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "is_holdout": {
+            "type": "boolean",
+            "title": "Is Holdout"
+          },
+          "pairs": {
+            "type": "integer",
+            "title": "Pairs"
+          },
+          "both_correct": {
+            "type": "integer",
+            "title": "Both Correct"
+          },
+          "only_fault_correct": {
+            "type": "integer",
+            "title": "Only Fault Correct",
+            "description": "Chỉ đúng ca lỗi thật: đổ lỗi cho dữ liệu"
+          },
+          "only_normal_correct": {
+            "type": "integer",
+            "title": "Only Normal Correct",
+            "description": "Chỉ đúng ca không phải lỗi: bỏ sót lỗi"
+          },
+          "none_correct": {
+            "type": "integer",
+            "title": "None Correct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "family",
+          "is_holdout",
+          "pairs",
+          "both_correct",
+          "only_fault_correct",
+          "only_normal_correct",
+          "none_correct"
+        ],
+        "title": "PairTotals",
+        "description": "Hai ca cùng cảnh báo: một ca lỗi thật, một ca không phải lỗi."
       },
       "Review": {
         "properties": {

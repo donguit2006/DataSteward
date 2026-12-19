@@ -21,8 +21,14 @@ from datasteward.checks.runner import run_checks
 from datasteward.config import PROJECT_ROOT, get_settings
 from datasteward.db import DictConnection, connect
 from datasteward.dbt_runner import build
-from datasteward.evaluation.report import suites_in_run, totals_by
-from datasteward.evaluation.runner import Method, ScenarioResult, create_run, run_evaluation
+from datasteward.evaluation.report import pair_totals, stability, suites_in_run, totals_by
+from datasteward.evaluation.runner import (
+    Method,
+    ScenarioResult,
+    create_run,
+    current_prompt_version,
+    run_evaluation,
+)
 from datasteward.faults.demo import prepare_demo
 from datasteward.faults.hard import HARD_SCENARIOS
 from datasteward.faults.inject import prepare_scenario
@@ -202,10 +208,16 @@ def eval_run(
             help="dev: dùng khi chỉnh prompt; holdout: chỉ chạy ở lần đánh giá cuối; all: cả hai"
         ),
     ] = "dev",
+    repeat: Annotated[
+        int, typer.Option(min=1, help="Số lần chạy mỗi kịch bản; LLM không cho kết quả cố định")
+    ] = 1,
     resume: Annotated[int | None, typer.Option(help="Chạy tiếp lượt có mã này")] = None,
     yes: Annotated[bool, typer.Option("--yes", help="Không hỏi lại trước khi xóa")] = False,
 ) -> None:
     """Chạy bộ kịch bản. Dữ liệu trong raw và ops bị xóa trước mỗi kịch bản."""
+    if method == "rules" and repeat > 1:
+        typer.echo("Lỗi: rules luôn cho cùng kết quả, chạy lặp không có ích", err=True)
+        raise typer.Exit(1)
     if not yes:
         typer.confirm("Lệnh này XÓA toàn bộ dữ liệu trong raw và ops. Tiếp tục?", abort=True)
     scenarios = [
@@ -222,10 +234,15 @@ def eval_run(
             run = conn.execute("SELECT * FROM eval.run WHERE run_id = %s", (run_id,)).fetchone()
             if run is None or (run["method"], run["model"]) != (method, llm and llm.model):
                 raise LLMError(f"Lượt #{run_id} không tồn tại hoặc khác phương pháp, khác model")
+            if run["prompt_version"] != current_prompt_version(method):
+                raise LLMError(f"Lượt #{run_id} dùng prompt {run['prompt_version']}, đã đổi")
             if suites_in_run(conn, run_id) - {suite}:
                 raise LLMError(f"Lượt #{run_id} thuộc bộ kịch bản khác, không chạy tiếp được")
-            typer.echo(f"Lượt đánh giá #{run_id}, {method}, bộ {suite}, {len(scenarios)} kịch bản")
-            run_evaluation(conn, run_id, scenarios, llm, on_result=_print_result)
+            typer.echo(
+                f"Lượt đánh giá #{run_id}, {method}, bộ {suite},"
+                f" {len(scenarios)} kịch bản, mỗi kịch bản {repeat} lần"
+            )
+            run_evaluation(conn, run_id, scenarios, llm, _print_result, repeat)
             conn.commit()
             _print_report(conn, run_id)
     except LLMError as error:
@@ -244,7 +261,8 @@ def _print_result(result: ScenarioResult) -> None:
     mark = "đúng" if result.type_correct and result.table_correct else "SAI"
     guess = result.prediction
     typer.echo(
-        f"  {result.scenario_id}: {mark} ({guess.root_cause_type}, {guess.root_cause_table})"
+        f"  {result.scenario_id} lần {result.attempt}: {mark}"
+        f" ({guess.root_cause_type}, {guess.root_cause_table})"
     )
 
 
@@ -253,11 +271,28 @@ def _print_report(conn: DictConnection, run_id: int) -> None:
         typer.echo(f"\nTheo {column}:")
         for row in totals_by(conn, run_id, column):
             typer.echo(
-                f"  {row[column]!s:<16} đúng loại {row['type_correct']}/{row['scenarios']},"
-                f" đúng bảng {row['table_correct']}/{row['scenarios']},"
+                f"  {row[column]!s:<16} đúng loại {row['type_correct']}/{row['attempts']},"
+                f" đúng bảng {row['table_correct']}/{row['attempts']},"
                 f" {row['avg_steps']} bước, {row['avg_tokens']} token,"
                 f" {row['avg_duration_ms']} ms"
             )
+    if pairs := pair_totals(conn, run_id):
+        typer.echo("\nTheo cặp (cùng cảnh báo, một ca lỗi thật và một ca không phải lỗi):")
+        for label, group in (("dev", False), ("holdout", True)):
+            rows = [row for row in pairs if row["is_holdout"] == group]
+            if rows:
+                count = {key: sum(row[key] for row in rows) for key in rows[0] if key != "family"}
+                typer.echo(
+                    f"  {label:<8} đúng cả hai {count['both_correct']}/{count['pairs']},"
+                    f" chỉ đúng ca lỗi {count['only_fault_correct']},"
+                    f" chỉ đúng ca không phải lỗi {count['only_normal_correct']},"
+                    f" sai cả hai {count['none_correct']}"
+                )
+    stable = stability(conn, run_id)
+    typer.echo(
+        f"\nKịch bản đúng ở mọi lần chạy: {stable['always_correct']},"
+        f" lúc đúng lúc sai: {stable['sometimes_correct']}"
+    )
 
 
 if __name__ == "__main__":

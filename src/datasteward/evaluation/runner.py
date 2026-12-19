@@ -36,6 +36,7 @@ Method = Literal["agent", "rules", "llm_single"]
 @dataclass
 class ScenarioResult:
     scenario_id: str
+    attempt: int
     prediction: Prediction
     type_correct: bool
     table_correct: bool
@@ -44,11 +45,14 @@ class ScenarioResult:
     trace: dict[str, Any]
 
 
+def current_prompt_version(method: Method) -> str | None:
+    return {"agent": PROMPT_VERSION, "llm_single": SINGLE_PROMPT_VERSION}.get(method)
+
+
 def create_run(conn: DictConnection, method: Method, llm: LLMClient | None) -> int:
-    prompt_version = {"agent": PROMPT_VERSION, "llm_single": SINGLE_PROMPT_VERSION}.get(method)
     run_id = conn.execute(
         "INSERT INTO eval.run (method, model, prompt_version) VALUES (%s, %s, %s) RETURNING run_id",
-        (method, llm.model if llm else None, prompt_version),
+        (method, llm.model if llm else None, current_prompt_version(method)),
     ).fetchone()["run_id"]
     conn.commit()
     return run_id
@@ -60,35 +64,42 @@ def run_evaluation(
     scenarios: Sequence[Scenario | HardScenario],
     llm: LLMClient | None,
     on_result: Callable[[ScenarioResult], None] = lambda result: None,
+    repeat: int = 1,
 ) -> None:
-    """Chạy các kịch bản chưa có kết quả trong `run_id`, nên gọi lại sau khi bị ngắt được.
+    """Chạy mỗi kịch bản đủ `repeat` lần. Bỏ qua lần đã có kết quả trong `run_id`, nên gọi lại
+    sau khi bị ngắt được.
 
     Lỗi API LLM làm dừng cả lượt chạy thay vì bị chấm là "đoán sai".
     """
     method = conn.execute("SELECT method FROM eval.run WHERE run_id = %s", (run_id,)).fetchone()[
         "method"
     ]
-    rows = conn.execute("SELECT scenario_id FROM eval.result WHERE run_id = %s", (run_id,))
-    done = {row["scenario_id"] for row in rows}
+    rows = conn.execute("SELECT scenario_id, attempt FROM eval.result WHERE run_id = %s", (run_id,))
+    done = {(row["scenario_id"], row["attempt"]) for row in rows}
     with tempfile.TemporaryDirectory() as folder:
         for scenario in scenarios:
-            if scenario.scenario_id in done:
+            missing = [n for n in range(1, repeat + 1) if (scenario.scenario_id, n) not in done]
+            if not missing:
                 continue
-            result = _run_scenario(conn, method, scenario, llm, Path(folder))
-            _save_result(conn, run_id, result)
-            on_result(result)
+            # Chỉ chuẩn bị dữ liệu một lần: agent không ghi được gì vào dữ liệu, cũng không đọc
+            # được các lần điều tra trước, nên các lần lặp vẫn độc lập.
+            incident_id = prepare_scenario(conn, scenario, Path(folder) / scenario.scenario_id)
+            if incident_id is None:
+                raise RuntimeError(f"Kịch bản {scenario.scenario_id} không tạo ra sự cố nào")
+            for attempt in missing:
+                result = _run_attempt(conn, method, scenario, llm, incident_id, attempt)
+                _save_result(conn, run_id, result)
+                on_result(result)
 
 
-def _run_scenario(
+def _run_attempt(
     conn: DictConnection,
     method: Method,
     scenario: Scenario | HardScenario,
     llm: LLMClient | None,
-    folder: Path,
+    incident_id: int,
+    attempt: int,
 ) -> ScenarioResult:
-    incident_id = prepare_scenario(conn, scenario, folder / scenario.scenario_id)
-    if incident_id is None:
-        raise RuntimeError(f"Kịch bản {scenario.scenario_id} không tạo ra sự cố nào")
     checks = failed_checks(conn, incident_id)
     trace: dict[str, Any] = {"failed_checks": checks}
 
@@ -108,6 +119,7 @@ def _run_scenario(
     trace["prediction"] = asdict(prediction)
     return ScenarioResult(
         scenario_id=scenario.scenario_id,
+        attempt=attempt,
         prediction=prediction,
         type_correct=type_correct,
         table_correct=table_correct,
@@ -167,12 +179,13 @@ def normalize_table(name: str | None) -> str | None:
 def _save_result(conn: DictConnection, run_id: int, result: ScenarioResult) -> None:
     conn.execute(
         """INSERT INTO eval.result
-               (run_id, scenario_id, predicted_type, predicted_table, type_correct, table_correct,
-                steps, tokens, duration_ms, trace)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+               (run_id, scenario_id, attempt, predicted_type, predicted_table,
+                type_correct, table_correct, steps, tokens, duration_ms, trace)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
         (
             run_id,
             result.scenario_id,
+            result.attempt,
             result.prediction.root_cause_type,
             result.prediction.root_cause_table,
             result.type_correct,

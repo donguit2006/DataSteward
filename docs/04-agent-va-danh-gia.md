@@ -92,3 +92,5 @@ Mỗi nhóm có hai nguyên nhân gây ra **đúng một tập cảnh báo**, s�
 - Chỉ số: đúng loại, đúng bảng, số bước, token, thời gian. Chất lượng bằng chứng chấm tay.
 - Không sửa kịch bản để agent đạt điểm cao hơn. Không chỉnh prompt hay luật theo holdout.
 - Hai bộ kịch bản là hai lượt chạy riêng, báo cáo riêng.
+- Mỗi kịch bản có thể chạy nhiều lần trong một lượt (`--repeat`). Số câu đúng tính trên số lần chạy; báo cáo thêm số kịch bản đúng ở mọi lần và số kịch bản lúc đúng lúc sai.
+- Bộ khó được chấm thêm theo cặp: ca lỗi thật và ca không phải lỗi có cùng cảnh báo phải cùng đúng.

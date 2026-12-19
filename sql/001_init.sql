@@ -142,6 +142,7 @@ CREATE TABLE eval.run (
 CREATE TABLE eval.result (
     run_id          bigint  NOT NULL REFERENCES eval.run ON DELETE CASCADE,
     scenario_id     text    NOT NULL REFERENCES eval.scenario,
+    attempt         integer NOT NULL DEFAULT 1,  -- lan chay lap thu may
     predicted_type  text,
     predicted_table text,
     type_correct    boolean NOT NULL,
@@ -150,7 +151,7 @@ CREATE TABLE eval.result (
     tokens          integer NOT NULL DEFAULT 0,
     duration_ms     integer,
     trace           jsonb,
-    PRIMARY KEY (run_id, scenario_id)
+    PRIMARY KEY (run_id, scenario_id, attempt)
 );
 
 -- ---------- quyen chi doc cho agent ----------

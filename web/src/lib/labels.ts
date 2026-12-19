@@ -36,6 +36,18 @@ export const scenarioLabels: Record<string, string> = {
   compound: 'Hai lỗi cùng lúc',
 }
 
+/** Cảnh báo chung của mỗi cặp trong bộ khó. */
+export const familyLabels: Record<string, string> = {
+  amount_low: 'Tiền trung bình giảm, đơn và thanh toán',
+  amount_high: 'Tiền trung bình tăng, đơn và thanh toán',
+  order_amount_high: 'Tiền trung bình tăng, chỉ đơn hàng',
+  volume_low: 'Số dòng giảm ở cả ba bảng',
+  payment_count_low: 'Số dòng giảm, chỉ thanh toán',
+  line_count_low: 'Số dòng giảm, chỉ dòng hàng',
+  line_count_high: 'Số dòng tăng, chỉ dòng hàng',
+  payment_count_high: 'Số dòng tăng, chỉ thanh toán',
+}
+
 export const confidenceLabels: Record<string, string> = {
   low: 'thấp',
   medium: 'trung bình',

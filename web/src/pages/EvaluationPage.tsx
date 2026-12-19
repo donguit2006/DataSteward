@@ -1,10 +1,10 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { api, unwrap, type EvalResult, type EvalRun, type EvalRunDetail, type Method, type Step } from '../api/client'
+import { api, unwrap, type EvalResult, type EvalRun, type EvalRunDetail, type Step } from '../api/client'
 import { AccuracyChart } from '../components/charts'
 import { Empty, QueryState } from '../components/QueryState'
 import { StepTimeline } from '../components/StepTimeline'
-import { bestRuns, METHODS } from '../lib/evaluation'
-import { causeLabels, formatNumber, formatTime, methodLabels, scenarioLabels } from '../lib/labels'
+import { bestRuns, formatShare, METHODS } from '../lib/evaluation'
+import { causeLabels, familyLabels, formatNumber, formatTime, methodLabels, scenarioLabels } from '../lib/labels'
 
 export default function EvaluationPage() {
   const query = useQuery({ queryKey: ['eval-runs'], queryFn: () => unwrap(api.GET('/api/eval/runs')) })
@@ -64,7 +64,7 @@ function EvaluationView({ runs }: { runs: EvalRun[] }) {
               <td>{run.prompt_version}</td>
               <td>{formatTime(run.created_at)}</td>
               <td className="number">
-                {run.both_correct}/{run.scenarios}
+                {formatShare(run.both_correct, run.attempts)}
               </td>
             </tr>
           ))}
@@ -128,7 +128,7 @@ function Comparison({ details }: { details: EvalRunDetail[] }) {
     ...Object.fromEntries(
       details.flatMap((run) => {
         const totals = totalsOf(run, faultType)
-        return totals ? [[run.method, (100 * totals.both_correct) / totals.scenarios]] : []
+        return totals ? [[run.method, (100 * totals.both_correct) / totals.attempts]] : []
       }),
     ),
   }))
@@ -166,19 +166,38 @@ function Comparison({ details }: { details: EvalRunDetail[] }) {
                 const totals = totalsOf(run, faultType)
                 return (
                   <td className="number" key={run.run_id}>
-                    {totals ? `${totals.both_correct}/${totals.scenarios}` : 'chưa chạy'}
+                    {formatShare(totals?.both_correct ?? 0, totals?.attempts ?? 0)}
                   </td>
                 )
               })}
             </tr>
           ))}
-          <SummaryRow label="Tổng" details={details} value={(run) => `${run.both_correct}/${run.scenarios}`} />
+          <SummaryRow label="Tổng" details={details} value={(run) => formatShare(run.both_correct, run.attempts)} />
           {details.some((run) => holdout(run).length > 0) && (
             <SummaryRow
               label="Riêng nhóm giữ lại (holdout)"
               details={details}
-              value={(run) => `${correct(holdout(run))}/${holdout(run).length}`}
+              value={(run) => formatShare(correct(holdout(run)), holdout(run).length)}
             />
+          )}
+          {details.some((run) => run.attempts > run.scenarios) && (
+            <>
+              <SummaryRow
+                label="Số lần chạy mỗi kịch bản"
+                details={details}
+                value={(run) => formatNumber(run.attempts / run.scenarios)}
+              />
+              <SummaryRow
+                label="Kịch bản đúng ở mọi lần chạy"
+                details={details}
+                value={(run) => formatShare(run.always_correct, run.scenarios)}
+              />
+              <SummaryRow
+                label="Kịch bản lúc đúng lúc sai"
+                details={details}
+                value={(run) => formatShare(run.sometimes_correct, run.scenarios)}
+              />
+            </>
           )}
           <SummaryRow label="Số bước trung bình" details={details} value={(run) => formatNumber(run.avg_steps)} />
           <SummaryRow label="Token trung bình" details={details} value={(run) => formatNumber(run.avg_tokens)} />
@@ -190,14 +209,85 @@ function Comparison({ details }: { details: EvalRunDetail[] }) {
         </tbody>
       </table>
 
+      <PairTable details={details} />
+
       <h2>Các ca sai</h2>
       {wrong.length === 0 ? (
         <Empty>Không có ca sai trong các lượt đang so sánh.</Empty>
       ) : (
         wrong.map(({ run, result }) => (
-          <WrongCase key={`${run.run_id}-${result.scenario_id}`} method={run.method} result={result} />
+          <WrongCase key={`${run.run_id}-${result.scenario_id}-${result.attempt}`} run={run} result={result} />
         ))
       )}
+    </>
+  )
+}
+
+/** Chỉ bộ khó có cặp. Đúng một vế thì chưa chứng tỏ phân biệt được hai nguyên nhân. */
+function PairTable({ details }: { details: EvalRunDetail[] }) {
+  const families = [...new Set(details.flatMap((run) => run.pairs.map((pair) => pair.family)))]
+  if (families.length === 0) return null
+  type Count = 'both_correct' | 'only_fault_correct' | 'only_normal_correct' | 'none_correct'
+  const share = (pairs: EvalRunDetail['pairs'], key: Count) =>
+    formatShare(
+      pairs.reduce((sum, pair) => sum + pair[key], 0),
+      pairs.reduce((sum, pair) => sum + pair.pairs, 0),
+    )
+  return (
+    <>
+      <h2>Chấm theo cặp</h2>
+      <p className="muted">
+        Mỗi cặp gồm một ca lỗi thật và một ca không phải lỗi có cùng cảnh báo. Đúng cả hai mới là phân biệt được.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Cảnh báo chung</th>
+            {details.map((run) => (
+              <th className="number" key={run.run_id}>
+                {methodLabels[run.method]} (#{run.run_id})
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {families.map((family) => (
+            <tr key={family}>
+              <td>{familyLabels[family] ?? family}</td>
+              {details.map((run) => (
+                <td className="number" key={run.run_id}>
+                  {share(
+                    run.pairs.filter((pair) => pair.family === family),
+                    'both_correct',
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+          <SummaryRow label="Đúng cả hai ca" details={details} value={(run) => share(run.pairs, 'both_correct')} />
+          <SummaryRow
+            label="Riêng nhóm giữ lại (holdout)"
+            details={details}
+            value={(run) =>
+              share(
+                run.pairs.filter((pair) => pair.is_holdout),
+                'both_correct',
+              )
+            }
+          />
+          <SummaryRow
+            label="Chỉ đúng ca lỗi thật (đổ lỗi nhầm)"
+            details={details}
+            value={(run) => share(run.pairs, 'only_fault_correct')}
+          />
+          <SummaryRow
+            label="Chỉ đúng ca không phải lỗi (bỏ sót lỗi)"
+            details={details}
+            value={(run) => share(run.pairs, 'only_normal_correct')}
+          />
+          <SummaryRow label="Sai cả hai ca" details={details} value={(run) => share(run.pairs, 'none_correct')} />
+        </tbody>
+      </table>
     </>
   )
 }
@@ -225,13 +315,14 @@ function SummaryRow({
 
 type Trace = { steps?: Step[]; prediction?: { summary?: string | null } }
 
-function WrongCase({ method, result }: { method: Method; result: EvalResult }) {
+function WrongCase({ run, result }: { run: EvalRunDetail; result: EvalResult }) {
   const trace = (result.trace ?? {}) as Trace
   const name = (type: string | null) => (type ? (causeLabels[type] ?? type) : 'không trả lời được')
   return (
     <details className="card">
       <summary>
-        {result.scenario_id}, {methodLabels[method]}: đoán {name(result.predicted_type)} ở{' '}
+        {result.scenario_id}
+        {run.attempts > run.scenarios && ` lần ${result.attempt}`}, {methodLabels[run.method]}: đoán {name(result.predicted_type)} ở{' '}
         {result.predicted_table ?? 'không rõ bảng'}, đáp án là {scenarioLabels[result.fault_type] ?? result.fault_type}
         {result.root_cause_table && `, bảng gốc ${result.root_cause_table}`}
       </summary>

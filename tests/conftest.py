@@ -16,7 +16,10 @@ def _with_database(url: str, database: str) -> str:
 
 # Chạy khi pytest nạp conftest, trước khi bất kỳ test nào gọi get_settings().
 _base = Settings()
-_test_db = urlsplit(_base.database_url).path.lstrip("/") + "_test"
+# TEST_DB_SUFFIX cho phép chạy nhiều phần của bộ test cùng lúc, mỗi phần một database.
+_test_db = (
+    urlsplit(_base.database_url).path.lstrip("/") + "_test" + os.environ.get("TEST_DB_SUFFIX", "")
+)
 _admin_url = _base.database_url
 os.environ["DATABASE_URL"] = _with_database(_base.database_url, _test_db)
 os.environ["AGENT_DATABASE_URL"] = _with_database(_base.agent_database_url, _test_db)

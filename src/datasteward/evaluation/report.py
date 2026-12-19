@@ -4,7 +4,9 @@ from typing import Any
 
 from datasteward.db import DictConnection
 
-_TOTALS = """count(*)::int AS scenarios,
+# `scenarios` đếm kịch bản, `attempts` đếm lần chạy. Số câu đúng tính trên lần chạy.
+_TOTALS = """count(DISTINCT r.scenario_id)::int AS scenarios,
+    count(*)::int AS attempts,
     count(*) FILTER (WHERE r.type_correct)::int AS type_correct,
     count(*) FILTER (WHERE r.table_correct)::int AS table_correct,
     count(*) FILTER (WHERE r.type_correct AND r.table_correct)::int AS both_correct,
@@ -46,14 +48,54 @@ def totals_by(conn: DictConnection, run_id: int, column: str) -> list[dict[str, 
     ).fetchall()
 
 
-def list_results(conn: DictConnection, run_id: int) -> list[dict[str, Any]]:
-    """Từng kịch bản trong một lượt. Chỉ kèm `trace` ở ca sai cho nhẹ."""
+def stability(conn: DictConnection, run_id: int) -> dict[str, int]:
+    """Số kịch bản đúng ở mọi lần chạy, và số kịch bản lúc đúng lúc sai."""
     return conn.execute(
-        """SELECT r.scenario_id, s.is_holdout, s.fault_type, s.root_cause_table,
+        """SELECT count(*) FILTER (WHERE always)::int AS always_correct,
+                  count(*) FILTER (WHERE sometimes AND NOT always)::int AS sometimes_correct
+           FROM (SELECT bool_and(type_correct AND table_correct) AS always,
+                        bool_or(type_correct AND table_correct) AS sometimes
+                 FROM eval.result WHERE run_id = %s GROUP BY scenario_id) s""",
+        (run_id,),
+    ).fetchone()
+
+
+def pair_totals(conn: DictConnection, run_id: int) -> list[dict[str, Any]]:
+    """Chấm theo cặp: hai ca cùng cảnh báo, một ca lỗi thật và một ca không phải lỗi.
+
+    Lần chạy thứ n của ca này ghép với lần thứ n của ca kia. Nhóm không đủ hai vế (bộ chính,
+    lỗi kép, khuyến mãi, hoặc lượt chạy dở) không được tính.
+    """
+    return conn.execute(
+        """WITH pair AS (
+               SELECT s.params->>'family' AS family, s.is_holdout,
+                      bool_or(r.type_correct AND r.table_correct)
+                          FILTER (WHERE s.fault_type <> 'not_an_error') AS fault_ok,
+                      bool_or(r.type_correct AND r.table_correct)
+                          FILTER (WHERE s.fault_type = 'not_an_error') AS normal_ok
+               FROM eval.result r JOIN eval.scenario s USING (scenario_id)
+               WHERE r.run_id = %s AND s.suite = 'hard'
+               GROUP BY 1, 2, r.attempt
+           )
+           SELECT family, is_holdout, count(*)::int AS pairs,
+                  count(*) FILTER (WHERE fault_ok AND normal_ok)::int AS both_correct,
+                  count(*) FILTER (WHERE fault_ok AND NOT normal_ok)::int AS only_fault_correct,
+                  count(*) FILTER (WHERE normal_ok AND NOT fault_ok)::int AS only_normal_correct,
+                  count(*) FILTER (WHERE NOT fault_ok AND NOT normal_ok)::int AS none_correct
+           FROM pair WHERE fault_ok IS NOT NULL AND normal_ok IS NOT NULL
+           GROUP BY 1, 2 ORDER BY 1, 2""",
+        (run_id,),
+    ).fetchall()
+
+
+def list_results(conn: DictConnection, run_id: int) -> list[dict[str, Any]]:
+    """Từng lần chạy trong một lượt. Chỉ kèm `trace` ở ca sai cho nhẹ."""
+    return conn.execute(
+        """SELECT r.scenario_id, r.attempt, s.is_holdout, s.fault_type, s.root_cause_table,
                   r.predicted_type, r.predicted_table, r.type_correct, r.table_correct,
                   r.steps, r.tokens, r.duration_ms,
                   CASE WHEN NOT (r.type_correct AND r.table_correct) THEN r.trace END AS trace
            FROM eval.result r JOIN eval.scenario s USING (scenario_id)
-           WHERE run_id = %s ORDER BY scenario_id""",
+           WHERE run_id = %s ORDER BY scenario_id, attempt""",
         (run_id,),
     ).fetchall()

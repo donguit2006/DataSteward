@@ -252,6 +252,8 @@ export interface components {
         EvalResult: {
             /** Scenario Id */
             scenario_id: string;
+            /** Attempt */
+            attempt: number;
             /** Is Holdout */
             is_holdout: boolean;
             /** Fault Type */
@@ -287,6 +289,11 @@ export interface components {
         EvalRun: {
             /** Scenarios */
             scenarios: number;
+            /**
+             * Attempts
+             * @description Số lần chạy; số câu đúng tính trên số này
+             */
+            attempts: number;
             /** Type Correct */
             type_correct: number;
             /** Table Correct */
@@ -326,6 +333,11 @@ export interface components {
         EvalRunDetail: {
             /** Scenarios */
             scenarios: number;
+            /**
+             * Attempts
+             * @description Số lần chạy; số câu đúng tính trên số này
+             */
+            attempts: number;
             /** Type Correct */
             type_correct: number;
             /** Table Correct */
@@ -362,6 +374,21 @@ export interface components {
             created_at: string;
             /** By Fault Type */
             by_fault_type: components["schemas"]["FaultTypeTotals"][];
+            /**
+             * Pairs
+             * @description Rỗng ở bộ chính
+             */
+            pairs: components["schemas"]["PairTotals"][];
+            /**
+             * Always Correct
+             * @description Số kịch bản đúng ở mọi lần chạy
+             */
+            always_correct: number;
+            /**
+             * Sometimes Correct
+             * @description Số kịch bản lúc đúng lúc sai
+             */
+            sometimes_correct: number;
             /** Results */
             results: components["schemas"]["EvalResult"][];
         };
@@ -391,6 +418,11 @@ export interface components {
         FaultTypeTotals: {
             /** Scenarios */
             scenarios: number;
+            /**
+             * Attempts
+             * @description Số lần chạy; số câu đúng tính trên số này
+             */
+            attempts: number;
             /** Type Correct */
             type_correct: number;
             /** Table Correct */
@@ -592,6 +624,32 @@ export interface components {
             days: components["schemas"]["DayOverview"][];
             /** Open Incidents */
             open_incidents: components["schemas"]["IncidentSummary"][];
+        };
+        /**
+         * PairTotals
+         * @description Hai ca cùng cảnh báo: một ca lỗi thật, một ca không phải lỗi.
+         */
+        PairTotals: {
+            /** Family */
+            family: string;
+            /** Is Holdout */
+            is_holdout: boolean;
+            /** Pairs */
+            pairs: number;
+            /** Both Correct */
+            both_correct: number;
+            /**
+             * Only Fault Correct
+             * @description Chỉ đúng ca lỗi thật: đổ lỗi cho dữ liệu
+             */
+            only_fault_correct: number;
+            /**
+             * Only Normal Correct
+             * @description Chỉ đúng ca không phải lỗi: bỏ sót lỗi
+             */
+            only_normal_correct: number;
+            /** None Correct */
+            none_correct: number;
         };
         /** Review */
         Review: {

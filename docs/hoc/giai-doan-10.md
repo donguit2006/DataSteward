@@ -11,6 +11,11 @@
 3. Nạp, chạy dbt, chạy luật kiểm tra. Hai nguyên nhân cho ra cùng tập cảnh báo.
 4. Phương pháp trả lời. Đáp án của chuyện kinh doanh thật là `not_an_error`.
 
+## Chấm điểm
+
+- **Theo cặp:** `pair_totals` trong `src/datasteward/evaluation/report.py`. Chỉ đạt khi đúng cả ca lỗi thật lẫn ca không phải lỗi có cùng cảnh báo.
+- **Chạy lặp:** `--repeat N`. `run_evaluation` chuẩn bị dữ liệu một lần cho mỗi kịch bản rồi hỏi N lần. Các lần vẫn độc lập, vì agent không ghi được dữ liệu và không đọc được bảng `ops.investigation`.
+
 ## File nên đọc
 
 - `src/datasteward/faults/events.py`: hai nhóm biến đổi
@@ -45,5 +50,6 @@ uv run datasteward eval run --suite hard --method rules --split dev --yes
 1. **Vì sao `rules` làm kém ở bộ này?** Nó chỉ thấy cảnh báo, mà hai nguyên nhân cho cùng cảnh báo. Với mỗi cặp, một hàm chỉ đọc cảnh báo khó đúng cả hai ca.
 2. **Viết thêm truy vấn vào `rules` thì có giải được không?** Được nhiều ca, nếu biết trước cần so cái gì. Điều cần chứng minh là agent tự tìm ra phép so đó khi chưa được chỉ. Hiện chưa có số liệu để nói agent làm được.
 3. **Có phải đề được thiết kế để `rules` thua không?** Đề được thiết kế để cảnh báo không đủ thông tin, nên `rules` chắc chắn bị giới hạn. Vì thế phải báo cáo riêng, và đối chứng đáng xem hơn là `llm_single`, vốn cũng chỉ thấy cảnh báo.
-4. **Agent trả lời "không phải lỗi" cho mọi ca thì sao?** Nó đúng các ca cảnh báo giả và sai hết ca lỗi thật. Vì vậy phải đọc kết quả theo từng loại đáp án.
+4. **Agent trả lời "không phải lỗi" cho mọi ca thì sao?** Nó đúng các ca cảnh báo giả và sai hết ca lỗi thật. Chấm theo cặp thì nó được 0 điểm, giống như phương pháp luôn đổ lỗi cho dữ liệu.
 5. **Vì sao không đưa mẹo so tổng tiền vào prompt?** Bộ đề do mình viết nên mình biết mẹo. Chép nó vào prompt thì điểm cao lên nhưng không còn đo khả năng điều tra.
+6. **Chạy mỗi ca 3 lần thì có gấp ba số mẫu không?** Không. Ba lần của cùng một ca phụ thuộc nhau, nên chỉ cho biết phương pháp có ổn định không. Muốn kết luận chắc hơn thì phải thêm kịch bản.

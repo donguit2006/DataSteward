@@ -24,7 +24,7 @@ from datasteward.agent.loop import (
 from datasteward.api import models
 from datasteward.config import get_settings
 from datasteward.db import DictConnection, connect
-from datasteward.evaluation.report import list_results, list_runs, totals_by
+from datasteward.evaluation.report import list_results, list_runs, pair_totals, stability, totals_by
 from datasteward.lineage import ManifestMissingError, load_lineage
 
 
@@ -142,7 +142,9 @@ def get_eval_run(run_id: int) -> Any:
             raise ApiError(404, "not_found", f"Không có lượt đánh giá #{run_id}")
         results = list_results(conn, run_id)
         by_fault_type = totals_by(conn, run_id, "fault_type")
-    return run | {"results": results, "by_fault_type": by_fault_type}
+        pairs = pair_totals(conn, run_id)
+        stable = stability(conn, run_id)
+    return run | stable | {"results": results, "by_fault_type": by_fault_type, "pairs": pairs}
 
 
 @app.get("/api/incidents", response_model=models.IncidentPage)

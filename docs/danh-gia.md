@@ -10,7 +10,7 @@ Mọi lệnh `eval run` **xóa** dữ liệu trong `raw` và `ops` trước mỗ
 | `llm_single` | chưa chạy, cần API key | chưa chạy |
 | `agent` | chưa chạy, cần API key | chưa chạy |
 
-`rules` ở bộ khó đạt 11/19 trên dev và 11/19 trên holdout. Phần dev được chạy trước; luật, prompt và kịch bản đã commit rồi mới chạy holdout.
+`rules` ở bộ khó đạt 11/19 trên dev và 11/19 trên holdout. Chấm theo cặp: đúng cả hai ca ở **0/16** cặp. Phần dev được chạy trước; luật, prompt và kịch bản đã commit rồi mới chạy holdout.
 
 ## Thứ tự chạy
 
@@ -39,19 +39,21 @@ Khai báo LLM trong `.env` trước. Mỗi lượt gọi LLM đều tốn tiền
 3. Khi đã chốt prompt thì commit, rồi chạy lượt cuối với đủ ca của từng bộ, **một lần**. Xem kết quả holdout rồi mà còn sửa prompt thì holdout không còn giá trị.
 
    ```powershell
-   uv run datasteward eval run --suite main --method agent --split all
+   uv run datasteward eval run --suite main --method agent --split all --repeat 3
    ```
    ```powershell
-   uv run datasteward eval run --suite main --method llm_single --split all
+   uv run datasteward eval run --suite main --method llm_single --split all --repeat 3
    ```
    ```powershell
-   uv run datasteward eval run --suite hard --method agent --split all
+   uv run datasteward eval run --suite hard --method agent --split all --repeat 3
    ```
    ```powershell
-   uv run datasteward eval run --suite hard --method llm_single --split all
+   uv run datasteward eval run --suite hard --method llm_single --split all --repeat 3
    ```
 
-Bị ngắt giữa chừng (hết quota, mất mạng) thì thêm `--resume <mã lượt>` vào đúng lệnh đó. Lỗi API không bị tính là đoán sai.
+`--repeat 3` chạy mỗi kịch bản ba lần vì LLM không trả lời giống hệt nhau mỗi lần. Chi phí cũng gấp ba: một lượt `agent` đủ hai bộ là 204 cuộc điều tra. Muốn tiết kiệm thì chạy `--repeat 1` trước, sau đó thêm lần lặp vào đúng lượt đó bằng `--repeat 3 --resume <mã lượt>`. Khi chỉnh prompt trên dev thì một lần là đủ. `rules` không cần lặp.
+
+Bị ngắt giữa chừng (hết quota, mất mạng) thì thêm `--resume <mã lượt>` vào đúng lệnh đó. Lỗi API không bị tính là đoán sai. Lượt đã chạy với prompt cũ thì không chạy tiếp được bằng prompt mới.
 
 Xem kết quả ở trang Đánh giá trên web, hoặc:
 
@@ -65,6 +67,19 @@ uv run datasteward eval report 1
 - **Đúng bảng:** trùng bảng `raw` gốc. Trả lời bảng `staging` tính là sai.
 - **Lỗi kép:** nêu đúng một trong hai lỗi là đạt, nhưng loại và bảng phải thuộc cùng một lỗi.
 - **Cảnh báo giả:** phải trả lời `not_an_error`. Trả lời `inconclusive` là sai, vì bằng chứng có đủ. Lỡ kèm tên bảng thì không trừ điểm.
+
+### Chấm theo cặp (chỉ bộ khó)
+
+Một cặp gồm ca lỗi thật và ca không phải lỗi có cùng cảnh báo, cùng thuộc dev hoặc cùng thuộc holdout: 8 nhóm, 16 cặp.
+
+| Kết quả của cặp | Nghĩa là |
+| --- | --- |
+| đúng cả hai | phân biệt được hai nguyên nhân |
+| chỉ đúng ca lỗi thật | có xu hướng đổ lỗi cho dữ liệu |
+| chỉ đúng ca không phải lỗi | có xu hướng bỏ sót lỗi |
+| sai cả hai | không tìm ra gì |
+
+Khi chạy lặp, lần thứ n của ca này ghép với lần thứ n của ca kia. Ca khuyến mãi và ca hai lỗi không có cặp nên không tính ở đây.
 
 ## Chấm tay chất lượng bằng chứng
 
@@ -82,6 +97,7 @@ Ghi điểm vào cột ghi chú khi duyệt, hoặc một bảng riêng. Với l
 
 - Ghi tên model, phiên bản prompt, ngày chạy.
 - Báo cáo riêng bộ chính và bộ khó, riêng nhóm holdout, không cộng chung.
-- Ở bộ khó, luôn ghi riêng số ca lỗi thật và số ca `not_an_error`. Một phương pháp luôn đổ lỗi cho dữ liệu vẫn đúng khoảng một nửa số ca.
+- Ở bộ khó, luôn ghi riêng số ca lỗi thật và số ca `not_an_error`. Một phương pháp luôn đổ lỗi cho dữ liệu vẫn đúng khoảng một nửa số ca, nên con số chính của bộ khó là số cặp đúng cả hai.
+- Các lần lặp của cùng một kịch bản không phải là kịch bản mới. 38 ca chạy 3 lần vẫn chỉ là 38 ca, không phải 114 ca độc lập.
 - Nói rõ `rules` đã đạt 30/30 ở bộ chính.
 - Ở bộ chính mỗi loại chỉ có 6 ca, nên lệch một ca là 17 điểm phần trăm. Không kết luận mạnh từ chênh lệch nhỏ.

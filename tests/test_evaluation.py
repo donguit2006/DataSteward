@@ -5,7 +5,7 @@ from datasteward.agent.loop import describe_incident, failed_checks
 from datasteward.agent.scripted import ScriptedClient
 from datasteward.dbt_runner import build
 from datasteward.evaluation.baselines import diagnose_with_rules, diagnose_with_single_call
-from datasteward.evaluation.report import list_runs, totals_by
+from datasteward.evaluation.report import list_results, list_runs, stability, totals_by
 from datasteward.evaluation.runner import create_run, normalize_table, run_evaluation
 from datasteward.faults.inject import prepare_scenario
 from datasteward.faults.scenarios import SCENARIOS, get_scenario
@@ -101,6 +101,42 @@ def test_llm_failure_stops_run_and_can_resume(conn):
     run_evaluation(conn, run_id, scenarios, OneAnswer(good, good))
     run = list_runs(conn)[0]
     assert (run["scenarios"], run["type_correct"], run["table_correct"]) == (3, 3, 1)
+
+
+def test_repeat_runs_each_scenario_several_times_and_resumes(conn, monkeypatch):
+    prepared = []
+
+    def count_prepare(conn, scenario, *args):
+        prepared.append(scenario.scenario_id)
+        return prepare_scenario(conn, scenario, *args)
+
+    monkeypatch.setattr("datasteward.evaluation.runner.prepare_scenario", count_prepare)
+    scenarios = [get_scenario("s01"), get_scenario("s02")]
+    good = '{"root_cause_type": "duplicate_load", "root_cause_table": "orders", "summary": "x"}'
+    bad = good.replace("duplicate_load", "missing_data")
+    run_id = create_run(conn, "llm_single", OneAnswer())
+    with pytest.raises(LLMError):
+        run_evaluation(conn, run_id, scenarios, OneAnswer(good, bad, LLMError("x")), repeat=3)
+    run_evaluation(conn, run_id, scenarios, OneAnswer(good, bad, bad, bad), repeat=3)
+
+    run = list_runs(conn)[0]
+    assert (run["scenarios"], run["attempts"], run["type_correct"]) == (2, 6, 2)
+    assert prepared == ["s01", "s01", "s02"]  # một lần mỗi kịch bản, thêm một lần khi chạy tiếp
+    attempts = [(r["scenario_id"], r["attempt"]) for r in list_results(conn, run_id)]
+    assert attempts == [(s, n) for s in ("s01", "s02") for n in (1, 2, 3)]
+    # s02 sai bảng nên không tính là đúng; s01 đúng 2 trên 3 lần.
+    assert stability(conn, run_id) == {"always_correct": 0, "sometimes_correct": 1}
+
+
+def test_agent_can_repeat_on_the_same_incident(conn):
+    run_id = create_run(conn, "agent", ScriptedClient())
+    results = []
+    run_evaluation(conn, run_id, [get_scenario("s01")], ScriptedClient(), results.append, repeat=2)
+    assert [(r.attempt, r.type_correct and r.table_correct) for r in results] == [
+        (1, True),
+        (2, True),
+    ]
+    assert len(results[0].trace["steps"]) == len(results[1].trace["steps"])
 
 
 def test_context_does_not_contain_answer(conn, tmp_path):

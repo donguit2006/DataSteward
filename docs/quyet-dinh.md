@@ -97,3 +97,13 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **Tham số kịch bản được chỉnh để cảnh báo chồng nhau,** không nhìn vào điểm của phương pháp nào. Bản nháp đầu bị test chặn vì đơn hủy không bị lỗi đơn vị, làm lệch tỉ lệ giữa hai cảnh báo và lộ đáp án.
 - **`eval run` có thêm `--suite main|hard`,** tách khỏi `--split`. Một lượt chạy chỉ thuộc một bộ.
 - **Database cũ nâng cấp bằng một file SQL** trong `sql/migrations/`. Chưa cần công cụ migration cho một thay đổi.
+
+## Chạy lặp và chấm theo cặp (19/12/2026)
+
+- **Thêm trước khi có kết quả LLM nào,** nhưng sau khi đã biết `rules` đúng 22/38 ở bộ khó. Cách chấm theo cặp không làm thay đổi điểm cũ, chỉ là một con số thêm vào.
+- **Cặp tính cả loại lỗi và bảng gốc,** giống cột "đúng cả hai" ở nơi khác.
+- **Ghép lần n với lần n.** Các lần chạy độc lập nên ghép theo số thứ tự không thiên vị bên nào.
+- **Chuẩn bị dữ liệu một lần cho mọi lần lặp của một kịch bản,** để không phải nạp lại và chạy dbt. `docs/04` viết "mỗi kịch bản: reset", nên vẫn đúng.
+- **`rules` từ chối `--repeat`** vì luôn cho cùng kết quả.
+- **Không cho `--resume` khi prompt đã đổi phiên bản,** để một lượt không trộn hai prompt.
+- **Web so sánh bằng phần trăm kèm phân số,** vì `rules` chạy một lần còn LLM chạy nhiều lần.

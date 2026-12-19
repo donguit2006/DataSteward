@@ -156,6 +156,7 @@ class Overview(BaseModel):
 
 class EvalTotals(BaseModel):
     scenarios: int
+    attempts: int = Field(description="Số lần chạy; số câu đúng tính trên số này")
     type_correct: int
     table_correct: int
     both_correct: int
@@ -179,8 +180,21 @@ class FaultTypeTotals(EvalTotals):
     fault_type: str
 
 
+class PairTotals(BaseModel):
+    """Hai ca cùng cảnh báo: một ca lỗi thật, một ca không phải lỗi."""
+
+    family: str
+    is_holdout: bool
+    pairs: int
+    both_correct: int
+    only_fault_correct: int = Field(description="Chỉ đúng ca lỗi thật: đổ lỗi cho dữ liệu")
+    only_normal_correct: int = Field(description="Chỉ đúng ca không phải lỗi: bỏ sót lỗi")
+    none_correct: int
+
+
 class EvalResult(BaseModel):
     scenario_id: str
+    attempt: int
     is_holdout: bool
     fault_type: str
     root_cause_table: str | None = Field(description="null khi đáp án là not_an_error")
@@ -196,4 +210,7 @@ class EvalResult(BaseModel):
 
 class EvalRunDetail(EvalRun):
     by_fault_type: list[FaultTypeTotals]
+    pairs: list[PairTotals] = Field(description="Rỗng ở bộ chính")
+    always_correct: int = Field(description="Số kịch bản đúng ở mọi lần chạy")
+    sometimes_correct: int = Field(description="Số kịch bản lúc đúng lúc sai")
     results: list[EvalResult]

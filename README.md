@@ -39,12 +39,13 @@ Số ca đúng cả loại lỗi và bảng gốc. Hai bộ báo cáo riêng, kh
 | --- | --- | --- | --- |
 | Dev | 11/19 | chưa chạy | chưa chạy |
 | Holdout | 11/19 | chưa chạy | chưa chạy |
+| Đúng cả hai ca trong cặp cùng cảnh báo | 0/16 | chưa chạy | chưa chạy |
 | Chia theo đáp án: lỗi thật | 20/20 | chưa chạy | chưa chạy |
 | Chia theo đáp án: không phải lỗi | 2/18 | chưa chạy | chưa chạy |
 
 Hai cột LLM cần API key nên chưa có số liệu. Cách chạy ở [docs/danh-gia.md](docs/danh-gia.md).
 
-Bộ chính không phân biệt được các phương pháp vì luật if/else đã đúng hết. Ở bộ khó, luật tìm ra mọi lỗi thật nhưng đổ lỗi cho dữ liệu ở 16/18 cảnh báo giả, vì nó chỉ thấy cảnh báo. Agent có làm tốt hơn không thì **chưa biết** cho tới khi chạy với LLM thật.
+Bộ chính không phân biệt được các phương pháp vì luật if/else đã đúng hết. Ở bộ khó, luật tìm ra mọi lỗi thật nhưng đổ lỗi cho dữ liệu ở 16/18 cảnh báo giả, vì nó chỉ thấy cảnh báo. Trong 16 cặp "một ca lỗi thật, một ca không phải lỗi, cùng cảnh báo", nó không đúng trọn cặp nào. Agent có làm tốt hơn không thì **chưa biết** cho tới khi chạy với LLM thật.
 
 ## Chạy thử
 
@@ -102,6 +103,8 @@ npm --prefix web test
 ```
 
 Test Python dùng database riêng `datasteward_test`, không đụng dữ liệu đang có và không gọi LLM thật. Cần PostgreSQL của Docker Compose đang chạy.
+
+Muốn chạy nhiều phần của bộ test Python cùng lúc thì mỗi phần cần `TEST_DB_SUFFIX`, `DBT_DIR` (một bản sao của `dbt/`) và `--basetemp` riêng.
 
 Các lệnh của pipeline:
 

@@ -100,6 +100,8 @@ def test_eval_runs(client, conn):
     detail = client.get(f"/api/eval/runs/{run_id}").json()
     assert [row["fault_type"] for row in detail["by_fault_type"]] == ["duplicate_load"]
     right, wrong = detail["results"]
+    assert (right["attempt"], detail["attempts"], detail["pairs"]) == (1, 2, [])
+    assert (detail["always_correct"], detail["sometimes_correct"]) == (1, 0)
     assert right["trace"] is None and wrong["trace"] == {"steps": []}
     assert wrong["fault_type"] == "duplicate_load" and wrong["predicted_type"] == "missing_data"
 

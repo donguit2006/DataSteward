@@ -13,6 +13,7 @@ afterEach(() => {
 
 const totals = {
   scenarios: 2,
+  attempts: 2,
   type_correct: 1,
   table_correct: 1,
   both_correct: 1,
@@ -29,8 +30,10 @@ const run: EvalRun = {
   prompt_version: 'investigate_v1',
   created_at: '2026-10-17T01:00:00Z',
 }
+const extra = { pairs: [], always_correct: 1, sometimes_correct: 0 }
 const result = {
   scenario_id: 's01',
+  attempt: 1,
   is_holdout: false,
   fault_type: 'duplicate_load',
   root_cause_table: 'raw.orders',
@@ -56,13 +59,13 @@ it('so sánh theo loại lỗi, nói rõ phương pháp chưa chạy và cho xem
   mockApi({
     'GET /api/eval/runs': { body: [run] },
     'GET /api/eval/runs/1': {
-      body: { ...run, by_fault_type: [{ ...totals, fault_type: 'duplicate_load' }], results: [result, wrong] },
+      body: { ...run, ...extra, by_fault_type: [{ ...totals, fault_type: 'duplicate_load' }], results: [result, wrong] },
     },
   })
   renderApp('/evaluation')
   const row = await screen.findByRole('row', { name: /^Nạp trùng/ }, { timeout: 10_000 })
-  expect(within(row).getByText('1/2')).toBeTruthy()
-  expect(screen.getByRole('row', { name: /holdout/ }).textContent).toContain('0/1')
+  expect(within(row).getByText('1/2 (50%)')).toBeTruthy()
+  expect(screen.getByRole('row', { name: /holdout/ }).textContent).toContain('0/1 (0%)')
   expect(screen.getByText(/Chưa có kết quả của: LLM gọi một lần, Luật if\/else/)).toBeTruthy()
   expect(screen.getByText(/s02, Agent: đoán Thiếu dữ liệu/)).toBeTruthy()
   expect(screen.getByText('Tưởng là thiếu dữ liệu')).toBeTruthy()
@@ -83,10 +86,10 @@ it('báo cáo bộ khó riêng, kể cả ca không phải lỗi', async () => {
   mockApi({
     'GET /api/eval/runs': { body: [hard, run] },
     'GET /api/eval/runs/1': {
-      body: { ...run, by_fault_type: [{ ...totals, fault_type: 'duplicate_load' }], results: [] },
+      body: { ...run, ...extra, by_fault_type: [{ ...totals, fault_type: 'duplicate_load' }], results: [] },
     },
     'GET /api/eval/runs/2': {
-      body: { ...hard, by_fault_type: [{ ...totals, fault_type: 'not_an_error' }], results: [blamed] },
+      body: { ...hard, ...extra, by_fault_type: [{ ...totals, fault_type: 'not_an_error' }], results: [blamed] },
     },
   })
   renderApp('/evaluation')
@@ -102,7 +105,7 @@ it('báo cáo bộ khó riêng, kể cả ca không phải lỗi', async () => {
 it('bộ khó chưa chạy thì nói là chưa có kết quả', async () => {
   mockApi({
     'GET /api/eval/runs': { body: [run] },
-    'GET /api/eval/runs/1': { body: { ...run, by_fault_type: [], results: [] } },
+    'GET /api/eval/runs/1': { body: { ...run, ...extra, by_fault_type: [], results: [] } },
   })
   renderApp('/evaluation')
   expect(
@@ -110,11 +113,43 @@ it('bộ khó chưa chạy thì nói là chưa có kết quả', async () => {
   ).toBeTruthy()
 })
 
-it('chọn lượt nhiều kịch bản nhất, rồi mới đến lượt mới nhất', () => {
+it('chấm theo cặp và cho thấy kịch bản lúc đúng lúc sai khi chạy lặp', async () => {
+  const pair = { family: 'amount_low', pairs: 3, only_normal_correct: 0, none_correct: 0 }
+  const repeated = { ...run, suite: 'hard', scenarios: 4, attempts: 12, both_correct: 9 }
+  const wrong = { ...result, scenario_id: 'h01', attempt: 2, type_correct: false }
+  mockApi({
+    'GET /api/eval/runs': { body: [repeated] },
+    'GET /api/eval/runs/1': {
+      body: {
+        ...repeated,
+        always_correct: 2,
+        sometimes_correct: 1,
+        by_fault_type: [{ ...totals, fault_type: 'unit_error', scenarios: 2, attempts: 6, both_correct: 6 }],
+        pairs: [
+          { ...pair, is_holdout: false, both_correct: 2, only_fault_correct: 1 },
+          { ...pair, is_holdout: true, both_correct: 1, only_fault_correct: 2 },
+        ],
+        results: [wrong],
+      },
+    },
+  })
+  renderApp('/evaluation')
+  const row = (name: RegExp) => screen.getByRole('row', { name }).textContent
+  await screen.findByText('Chấm theo cặp')
+  expect(row(/^Tiền trung bình giảm/)).toContain('3/6 (50%)')
+  expect(row(/^Đúng cả hai ca/)).toContain('3/6 (50%)')
+  expect(row(/^Chỉ đúng ca lỗi thật/)).toContain('3/6 (50%)')
+  expect(row(/^Số lần chạy mỗi kịch bản/)).toContain('3')
+  expect(row(/^Kịch bản lúc đúng lúc sai/)).toContain('1/4 (25%)')
+  expect(screen.getByText(/h01 lần 2, Agent/)).toBeTruthy()
+})
+
+it('chọn lượt nhiều kịch bản nhất, rồi nhiều lần lặp nhất, rồi mới nhất', () => {
   const runs = [
-    { ...run, run_id: 4, scenarios: 5 },
-    { ...run, run_id: 3, scenarios: 30 },
-    { ...run, run_id: 2, scenarios: 30 },
+    { ...run, run_id: 5, scenarios: 5, attempts: 50 },
+    { ...run, run_id: 4, scenarios: 30, attempts: 30 },
+    { ...run, run_id: 3, scenarios: 30, attempts: 90 },
+    { ...run, run_id: 2, scenarios: 30, attempts: 90 },
     { ...run, run_id: 1, method: 'rules' as const },
   ]
   expect(bestRuns(runs).map((item) => item.run_id)).toEqual([3, 1])
