@@ -2,10 +2,10 @@
 
 ## Vòng lặp
 
-1. Nhận ngữ cảnh: sự cố, các luật lỗi, danh sách bảng.
+1. Nhận ngữ cảnh: sự cố, các luật lỗi, các luật đã đạt, danh sách bảng và cột.
 2. LLM nêu giả thuyết và chọn một công cụ.
 3. Code kiểm tra tham số, chạy công cụ, lưu `agent_step`.
-4. Lặp lại đến khi LLM gọi `submit_conclusion`, hoặc hết số bước hay token (kết luận `inconclusive`). Lượt cuối luôn được báo trước, và chỉ còn công cụ `submit_conclusion`. Kết luận bị từ chối ở lượt đó thì được sửa đúng một lần.
+4. Lặp lại đến khi LLM gọi `submit_conclusion`, hoặc hết số bước hay token (kết luận `inconclusive`). Lượt cuối luôn được báo trước, và chỉ còn công cụ `submit_conclusion`. Kết luận bị từ chối ở lượt đó, hoặc viết thành chữ thay vì gọi công cụ, thì được sửa đúng một lần. Ở lần sửa này, bằng chứng dẫn nhầm bước bị bỏ riêng; kết luận được giữ nếu còn bằng chứng thật, với độ tin cậy hạ xuống `low`.
 
 Trần token chỉ đếm token mới. Mỗi lượt gửi lại toàn bộ lịch sử, nên phần đọc lại từ cache được ghi riêng (`cache_read_tokens`) và không tính vào trần.
 
@@ -15,7 +15,7 @@ Trần token chỉ đếm token mới. Mỗi lượt gửi lại toàn bộ lị
 | --- | --- |
 | `run_sql(query)` | tối đa 100 dòng |
 | `get_lineage(table)` | bảng thượng nguồn từ `manifest.json` |
-| `get_load_history(table, days)` | các lần nạp, kèm lý do nếu file không dùng được |
+| `get_load_history(table, days)` | các lần nạp, kèm lý do nếu file không dùng được; bỏ trống `table` thì xem mọi bảng |
 | `diff_schema(table, business_date)` | cột thêm, bớt, đổi kiểu |
 | `get_model_sql(model)` | SQL của model dbt |
 | `submit_conclusion(...)` | kết thúc điều tra |
@@ -45,7 +45,7 @@ class Conclusion(BaseModel):
     suggested_fix: str
 ```
 
-Code từ chối kết luận nếu `step_no` không tồn tại, hoặc thiếu bằng chứng khi loại khác `inconclusive`. `not_an_error` cũng là một khẳng định nên phải có bằng chứng. Hai loại `not_an_error` và `inconclusive` không cần nêu bảng.
+Code từ chối kết luận nếu `step_no` không tồn tại, bảng gốc không phải bảng `raw`, hoặc thiếu bằng chứng khi loại khác `inconclusive`. `not_an_error` cũng là một khẳng định nên phải có bằng chứng. Hai loại `not_an_error` và `inconclusive` không cần nêu bảng.
 
 ## An toàn
 

@@ -40,7 +40,9 @@ class GetLineageArgs(ToolArgs):
 
 
 class GetLoadHistoryArgs(ToolArgs):
-    table: str = Field(description="Bảng raw, ví dụ raw.orders")
+    table: str | None = Field(
+        description="Bảng raw, ví dụ raw.orders. null để xem mọi bảng raw trong một lần gọi"
+    )
     days: int = Field(description="Số ngày tính lùi từ ngày xảy ra sự cố, từ 1 đến 30")
 
     @field_validator("days")

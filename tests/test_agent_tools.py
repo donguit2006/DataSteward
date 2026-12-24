@@ -6,6 +6,7 @@ from datasteward.agent.tools import TOOLS, ToolError, parse_args, run_tool
 from datasteward.dbt_runner import build
 from datasteward.faults.inject import prepare_scenario
 from datasteward.faults.scenarios import get_scenario
+from datasteward.generator.sales import TABLES
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -68,6 +69,11 @@ def test_get_load_history_shows_duplicate(call):
     assert len(loads) == 4
     assert loads[-1]["checksum"] == loads[-2]["checksum"]
     assert loads[-1]["load_id"] != loads[-2]["load_id"]
+
+
+def test_get_load_history_of_every_table(call):
+    loads = call("get_load_history", table=None, days=1)["loads"]
+    assert {load["table"] for load in loads} == {f"raw.{table}" for table in TABLES}
 
 
 def test_diff_schema(call):

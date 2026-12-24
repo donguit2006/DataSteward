@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     llm_reasoning_effort: str = ""  # chỉ dùng khi llm_provider = openai
     scripted_delay_seconds: float = 1.0  # chỉ dùng khi llm_provider = scripted
 
-    agent_max_steps: int = 10
+    agent_max_steps: int = 15
     agent_max_tokens: int = 100_000
 
     replay_mode: bool = False

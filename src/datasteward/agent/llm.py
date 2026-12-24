@@ -192,6 +192,10 @@ class OpenAIClient:
 
         message = response.choices[0].message
         calls = [c for c in message.tool_calls or [] if c.type == "function"]
+        raw = message.model_dump(exclude_none=True)
+        if not calls:
+            # Model có lúc chỉ suy luận rồi trả lời rỗng. Gửi lại thiếu `content` thì API từ chối.
+            raw.setdefault("content", "")
         # Không phải máy chủ tương thích nào cũng báo phần đọc từ cache.
         details = response.usage.prompt_tokens_details if response.usage else None
         return LLMResponse(
@@ -203,7 +207,7 @@ class OpenAIClient:
             input_tokens=response.usage.prompt_tokens if response.usage else 0,
             output_tokens=response.usage.completion_tokens if response.usage else 0,
             cache_read_tokens=(details.cached_tokens or 0) if details else 0,
-            raw=message.model_dump(exclude_none=True),
+            raw=raw,
         )
 
     @staticmethod

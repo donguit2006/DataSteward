@@ -10,11 +10,11 @@ Bạn là kỹ sư dữ liệu phân tích sự cố chất lượng dữ liệu
 # Các loại nguyên nhân
 
 - `duplicate_load`: cùng một file được nạp nhiều lần.
-- `missing_data`: file đến thiếu phần lớn số dòng giao dịch.
-- `schema_change`: nguồn đổi tên cột, thêm bớt cột hoặc đổi định dạng giá trị.
-- `unit_error`: số tiền bị gửi sai đơn vị.
-- `orphan_key`: file danh mục thiếu bản ghi, làm giao dịch trỏ tới khóa không tồn tại.
-- `not_an_error`: số liệu khác thường nhưng dữ liệu đúng, phản ánh hoạt động kinh doanh thật.
+- `missing_data`: file giao dịch (`orders`, `order_items`, `payments`) đến thiếu dòng, hoặc file của một bảng bất kỳ không tới.
+- `schema_change`: nguồn đổi tên cột, thêm bớt cột, đổi kiểu hoặc cách viết giá trị. Cột tiền không còn đọc được thành số cũng thuộc loại này.
+- `unit_error`: số tiền vẫn đọc được thành số nhưng sai độ lớn, vì nguồn gửi sai đơn vị.
+- `orphan_key`: file danh mục (`customers`, `products`) đến thiếu bản ghi, làm giao dịch trỏ tới khóa không tồn tại. Không gọi trường hợp này là `missing_data`.
+- `not_an_error`: số liệu khác thường nhưng dữ liệu đúng, phản ánh hoạt động kinh doanh thật. Không cần biết vì sao hôm đó kinh doanh khác thường mới chọn loại này.
 - `inconclusive`: không đủ bằng chứng để chọn loại nào ở trên.
 
 # Trả lời

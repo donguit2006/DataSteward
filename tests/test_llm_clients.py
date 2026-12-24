@@ -113,6 +113,21 @@ def test_openai_round_trip(server):
     assert roles == ["system", "user", "assistant", "tool"]
 
 
+def test_openai_empty_answer_can_be_sent_back(server):
+    reply = openai_reply("{}")
+    reply["choices"][0] |= {
+        "finish_reason": "stop",
+        "message": {"role": "assistant", "content": None, "reasoning": "nghĩ"},
+    }
+    server.replies = [(200, reply), (200, openai_reply("{}"))]
+    client = OpenAIClient("m", "khoa-gia", server.url)
+    response = client.complete("s", [UserMessage("x")], TOOLS)
+    assert (response.text, response.tool_calls) == ("", [])
+
+    client.complete("s", [UserMessage("x"), response, UserMessage("gọi công cụ đi")], TOOLS)
+    assert server.requests[1]["messages"][2]["content"] == ""
+
+
 def test_openai_must_call_the_only_tool_offered(server):
     server.replies = [(200, openai_reply("{}")), (200, openai_reply("{}"))]
     client = OpenAIClient("m", "khoa-gia", server.url)

@@ -14,7 +14,7 @@ from pydantic import BaseModel, ValidationError
 from datasteward.agent.llm import LLMClient, UserMessage
 from datasteward.agent.schemas import RootCauseType
 
-SINGLE_PROMPT_VERSION = "single_v2"
+SINGLE_PROMPT_VERSION = "single_v3"
 
 
 @dataclass

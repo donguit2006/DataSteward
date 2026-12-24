@@ -52,7 +52,7 @@ Khai báo LLM trong `.env` trước. Mức suy luận (`LLM_REASONING_EFFORT`) �
    uv run datasteward eval run --suite hard --method agent --split dev
    ```
 
-   Muốn chỉnh prompt thì tạo file mới (`investigate_v3.md`) và đổi `PROMPT_VERSION`, không sửa file cũ, vì kết quả đã lưu gắn với phiên bản prompt.
+   Muốn chỉnh prompt thì tạo file mới (ví dụ `investigate_v6.md`) và đổi `PROMPT_VERSION`, không sửa file cũ, vì kết quả đã lưu gắn với phiên bản prompt.
 
 3. Khi đã chốt prompt thì commit, rồi chạy lượt cuối với đủ ca của từng bộ, **một lần**. Xem kết quả holdout rồi mà còn sửa prompt thì holdout không còn giá trị.
 

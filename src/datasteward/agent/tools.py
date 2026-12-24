@@ -72,21 +72,22 @@ def get_lineage(args: GetLineageArgs, incident_date: date) -> dict[str, Any]:
 
 
 def get_load_history(args: GetLoadHistoryArgs, incident_date: date) -> dict[str, Any]:
-    table = _raw_table(args.table)
+    tables = list(TABLES) if args.table is None else [raw_table(args.table)]
     with connect_agent() as conn:
         rows = conn.execute(
-            """SELECT load_id, business_date, status, row_count, left(checksum, 12) AS checksum,
-                      file_name, error, loaded_at
+            """SELECT load_id, 'raw.' || source_table AS table, business_date, status, row_count,
+                      left(checksum, 12) AS checksum, file_name, error, loaded_at
                FROM ops.load_history
-               WHERE source_table = %s AND business_date <= %s AND business_date > %s::date - %s
+               WHERE source_table = ANY(%s)
+                 AND business_date <= %s AND business_date > %s::date - %s
                ORDER BY load_id""",
-            (table, incident_date, incident_date, args.days),
+            (tables, incident_date, incident_date, args.days),
         ).fetchall()
     return {"loads": [{key: _to_json(value) for key, value in row.items()} for row in rows]}
 
 
 def diff_schema(args: DiffSchemaArgs, incident_date: date) -> dict[str, Any]:
-    table = _raw_table(args.table)
+    table = raw_table(args.table)
     with connect_agent() as conn:
         current = schema_of_latest_load(conn, table, "=", args.business_date)
         previous = schema_of_latest_load(conn, table, "<", args.business_date)
@@ -123,7 +124,8 @@ TOOLS = {
         "Các bảng thượng nguồn mà một bảng phụ thuộc vào.", GetLineageArgs, get_lineage
     ),
     "get_load_history": Tool(
-        "Các lần nạp file của một bảng raw đến ngày sự cố: checksum, số dòng, trạng thái. "
+        "Các lần nạp file đến ngày sự cố, của một bảng raw hoặc mọi bảng raw: checksum, số dòng, "
+        "trạng thái. "
         "Lần nạp `replaced` đã bị lần nạp sau thay, không còn dòng nào trong raw.",
         GetLoadHistoryArgs,
         get_load_history,
@@ -157,7 +159,7 @@ def run_tool(tool_name: str, args: BaseModel, incident_date: date) -> dict[str, 
     return TOOLS[tool_name].run(args, incident_date)
 
 
-def _raw_table(name: str) -> str:
+def raw_table(name: str) -> str:
     table = name.removeprefix("raw.")
     if table not in TABLES:
         raise ToolError(f"{name} không phải bảng raw. Các bảng: raw.{', raw.'.join(TABLES)}")

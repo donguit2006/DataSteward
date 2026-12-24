@@ -60,6 +60,12 @@ def submit(steps=(1,), cause="duplicate_load", table="raw.orders"):
     )
 
 
+@pytest.fixture(autouse=True)
+def ten_steps(monkeypatch):
+    """Các test dưới đếm đúng 10 bước, không phụ thuộc giới hạn mặc định hay file .env."""
+    monkeypatch.setattr(get_settings(), "agent_max_steps", 10)
+
+
 @pytest.fixture
 def incident_id(conn):
     row = conn.execute(
@@ -119,6 +125,7 @@ def test_history_is_append_only(conn, incident_id):
         (submit(steps=(5,)), "không tồn tại"),
         (submit(steps=()), "ít nhất một bằng chứng"),
         (submit(table=None), "root_cause_table"),
+        (submit(table="mart.agg_daily_revenue"), "không phải bảng raw"),
         (submit(cause="khác"), "Tham số không hợp lệ"),
     ],
 )
@@ -195,6 +202,29 @@ def test_conclusion_is_fixed_only_once(conn, incident_id):
     conclusion, _, status, steps = investigate(conn, incident_id, llm)
     assert conclusion.root_cause_type == "inconclusive" and status["run"] == "done"
     assert len(steps) == 11
+
+
+def test_last_fix_keeps_only_the_valid_evidence(conn, incident_id):
+    turns = [[sql()] for _ in range(9)]
+    llm = FakeLLM(*turns, [submit(steps=(1, 99))], [submit(steps=(2, 99))])
+    conclusion, record, _, steps = investigate(conn, incident_id, llm)
+    assert conclusion.root_cause_type == "duplicate_load"
+    assert record["evidence"] == [{"step_no": 2, "finding": "thấy"}]
+    assert record["confidence"] == "low"  # LLM nói "high"
+    assert "không tồn tại" in steps[9]["error"]  # lần đầu vẫn bị từ chối để LLM tự sửa
+
+
+def test_conclusion_written_as_text_can_be_fixed_once(conn, incident_id):
+    llm = FakeLLM(*[[sql()] for _ in range(9)], [], [submit()])
+    conclusion, _, _, steps = investigate(conn, incident_id, llm)
+    assert conclusion.root_cause_type == "duplicate_load" and len(steps) == 11
+    assert "không gọi công cụ" in llm.seen[-1][-1].text
+
+    llm = FakeLLM(*[[sql()] for _ in range(9)], [], [], [submit()])
+    conn.execute("UPDATE ops.incident SET status = 'open'")
+    conn.commit()
+    conclusion, _, _, steps = investigate(conn, incident_id, llm)
+    assert conclusion.root_cause_type == "inconclusive" and len(steps) == 11
 
 
 def test_conclusion_can_be_fixed_when_out_of_tokens(conn, incident_id, monkeypatch):

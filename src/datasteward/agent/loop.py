@@ -22,13 +22,20 @@ from datasteward.agent.llm import (
     UserMessage,
 )
 from datasteward.agent.schemas import TYPES_WITHOUT_TABLE, Conclusion
-from datasteward.agent.tools import SUBMIT_TOOL, TOOLS, ToolError, parse_args, run_tool
+from datasteward.agent.tools import (
+    SUBMIT_TOOL,
+    TOOLS,
+    ToolError,
+    parse_args,
+    raw_table,
+    run_tool,
+)
 from datasteward.config import get_settings
 from datasteward.db import DictConnection, connect, connect_agent
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "investigate_v2"
+PROMPT_VERSION = "investigate_v5"
 
 
 class AlreadyRunningError(Exception):
@@ -142,18 +149,18 @@ class Investigation:
             turn_tokens = self._count_tokens(response)
 
             started = time.monotonic()
-            step = self._execute(response, last_turn)
+            step = self._execute(response, last_turn, fixing)
             self._save_step(step_no, step, round((time.monotonic() - started) * 1000))
             if step.conclusion:
                 return step.conclusion
             if fixing:
                 return _gave_up("Kết luận ở lượt cuối không hợp lệ, sửa một lần vẫn không được.")
             if last_turn:
-                if step.tool_name != SUBMIT_TOOL:
+                if response.tool_calls and step.tool_name != SUBMIT_TOOL:
                     limit = f"{self.new_tokens} token" if out_of_tokens else f"hết {max_steps} bước"
                     return _gave_up(f"Đã dùng {limit} mà chưa có kết luận.")
-                # Đã trả lời nhưng sai định dạng hoặc dẫn nhầm bước: cho sửa đúng một lần, vượt
-                # giới hạn một lượt, thay vì bỏ cả cuộc điều tra.
+                # Đã trả lời nhưng sai định dạng, dẫn nhầm bước hoặc viết kết luận thành chữ thường:
+                # cho sửa đúng một lần, vượt giới hạn một lượt, thay vì bỏ cả cuộc điều tra.
                 fixing = True
             else:
                 # Đoán lượt tới tốn bằng lượt này. Nếu sẽ chạm trần thì báo trước để LLM còn kịp
@@ -170,7 +177,7 @@ class Investigation:
                 note = _progress_note(step_no, max_steps - step_no, out_of_tokens)
             messages += self._reply(note, step, response)
 
-    def _execute(self, response: LLMResponse, last_turn: bool) -> _Step:
+    def _execute(self, response: LLMResponse, last_turn: bool, last_chance: bool) -> _Step:
         """Chạy lệnh gọi công cụ đầu tiên. Lỗi LLM có thể tự sửa được ghi vào bước."""
         if not response.tool_calls:
             return _Step("none", {"text": response.text[:2000]}, error="LLM không gọi công cụ nào")
@@ -181,6 +188,8 @@ class Investigation:
                 raise ToolError(f"Không chạy: lượt cuối chỉ nhận {SUBMIT_TOOL}.")
             args = parse_args(call.name, call.arguments)
             if isinstance(args, Conclusion):
+                if last_chance:
+                    args = keep_valid_evidence(args, self.valid_steps)
                 check_evidence(args, self.valid_steps)
                 step.conclusion = args
                 step.result = {"accepted": True}
@@ -192,7 +201,8 @@ class Investigation:
 
     def _reply(self, note: str, step: _Step, response: LLMResponse) -> list[Message]:
         if not response.tool_calls:
-            return [UserMessage(f"{note}\nHãy gọi một công cụ, hoặc {SUBMIT_TOOL} để kết thúc.")]
+            ask = f"Hãy gọi một công cụ, hoặc {SUBMIT_TOOL} để kết thúc."
+            return [UserMessage(f"{note}\n{step.error}. {ask}")]
         body = step.error or json.dumps(step.result, ensure_ascii=False)
         first, *extra = response.tool_calls
         replies: list[Message] = [
@@ -251,6 +261,7 @@ def describe_incident(conn: DictConnection, incident_id: int) -> str:
     context = {
         "business_date": incident_date(conn, incident_id).isoformat(),
         "failed_checks": failed_checks(conn, incident_id),
+        "passed_checks": passed_checks(conn, incident_id),
         "tables": readable_columns(),
     }
     data = json.dumps(context, ensure_ascii=False, indent=1)
@@ -273,6 +284,19 @@ def failed_checks(conn: DictConnection, incident_id: int) -> list[dict[str, Any]
     return rows.fetchall()
 
 
+def passed_checks(conn: DictConnection, incident_id: int) -> list[str]:
+    """Các luật đã đạt trong cùng lần kiểm tra, để LLM không mất bước kiểm tra lại."""
+    rows = conn.execute(
+        """SELECT check_name || ' ' || table_name AS name FROM ops.check_result
+           WHERE passed AND run_id IN (
+               SELECT run_id FROM ops.incident_check JOIN ops.check_result USING (check_id)
+               WHERE incident_id = %s
+           ) ORDER BY check_id""",
+        (incident_id,),
+    )
+    return [row["name"] for row in rows]
+
+
 def readable_columns() -> dict[str, str]:
     """Bảng và cột agent đọc được. Hỏi bằng chính user của agent nên không lộ bảng khác."""
     with connect_agent() as conn:
@@ -286,6 +310,18 @@ def readable_columns() -> dict[str, str]:
     return {row["name"]: row["columns"] for row in rows}
 
 
+def keep_valid_evidence(conclusion: Conclusion, valid_steps: set[int]) -> Conclusion:
+    """Lần sửa cuối: bỏ bằng chứng dẫn nhầm bước thay vì bỏ cả kết luận.
+
+    Mọi bằng chứng được lưu vẫn trỏ tới bước có thật. Kết luận mất một phần chỗ dựa nên độ tin cậy
+    hạ xuống mức thấp nhất, và nếu không còn bằng chứng nào thì `check_evidence` vẫn từ chối.
+    """
+    kept = [evidence for evidence in conclusion.evidence if evidence.step_no in valid_steps]
+    if len(kept) == len(conclusion.evidence):
+        return conclusion
+    return conclusion.model_copy(update={"evidence": kept, "confidence": "low"})
+
+
 def check_evidence(conclusion: Conclusion, valid_steps: set[int]) -> None:
     unknown = [e.step_no for e in conclusion.evidence if e.step_no not in valid_steps]
     if unknown:
@@ -297,8 +333,11 @@ def check_evidence(conclusion: Conclusion, valid_steps: set[int]) -> None:
     # "Không phải lỗi" cũng là một khẳng định nên phải có bằng chứng như mọi loại lỗi.
     if cause != "inconclusive" and not conclusion.evidence:
         raise ToolError("Kết luận khác inconclusive phải có ít nhất một bằng chứng")
-    if cause not in TYPES_WITHOUT_TABLE and not conclusion.root_cause_table:
+    if cause in TYPES_WITHOUT_TABLE:
+        return
+    if not conclusion.root_cause_table:
         raise ToolError(f"Kết luận {cause} phải có root_cause_table")
+    raw_table(conclusion.root_cause_table)
 
 
 def _progress_note(step_no: int, remaining: int, out_of_tokens: bool) -> str:

@@ -8,7 +8,7 @@ Với mỗi kịch bản: `prepare_scenario` (xóa, nạp, cấy lỗi, dbt, ki�
 | --- | --- | --- |
 | `rules` | các luật không đạt | if/else |
 | `llm_single` | các luật không đạt, danh sách cột | một lần gọi LLM |
-| `agent` | như `llm_single` | tự gọi công cụ, tối đa 10 bước |
+| `agent` | như `llm_single` | tự gọi công cụ, tối đa 15 bước |
 
 Đối chứng thứ tư, `playbook`, được thêm sau: `docs/hoc/giai-doan-11.md`.
 

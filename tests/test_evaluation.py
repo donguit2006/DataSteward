@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from datasteward.agent.llm import LLMError, LLMResponse
@@ -146,6 +148,10 @@ def test_context_does_not_contain_answer(conn, tmp_path):
         context = describe_incident(conn, incident_id)
         assert scenario.fault_type not in context
         assert scenario_id not in context and "eval." not in context
+        incident = json.loads(context.split("<incident>")[1].split("</incident>")[0])
+        failed = {f"{c['check_name']} {c['table_name']}" for c in incident["failed_checks"]}
+        assert len(failed) + len(incident["passed_checks"]) == 22
+        assert failed.isdisjoint(incident["passed_checks"])
 
 
 @pytest.mark.parametrize(
