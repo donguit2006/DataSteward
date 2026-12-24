@@ -17,6 +17,7 @@ class CheckRun:
     outcomes: list[CheckOutcome]
     incident_id: int | None  # None khi mọi luật đều đạt
     resolved_incident_id: int | None = None  # sự cố cũ vừa được đóng vì mọi luật đã đạt lại
+    alerts_changed: bool = False  # sự cố mới, hoặc cảnh báo khác lần kiểm tra trước
 
     @property
     def failures(self) -> list[CheckOutcome]:
@@ -48,11 +49,12 @@ def run_checks(conn: DictConnection, business_date: date) -> CheckRun:
             if not outcome.passed:
                 failed_ids.append(check_id)
         incident_id = resolved_id = None
+        alerts_changed = False
         if failed_ids:
-            incident_id = _record_incident(conn, business_date, run_id, failed_ids)
+            incident_id, alerts_changed = _record_incident(conn, business_date, run_id, failed_ids)
         else:
             resolved_id = _resolve_incident(conn, business_date)
-    return CheckRun(run_id, business_date, outcomes, incident_id, resolved_id)
+    return CheckRun(run_id, business_date, outcomes, incident_id, resolved_id, alerts_changed)
 
 
 def _resolve_incident(conn: DictConnection, business_date: date) -> int | None:
@@ -67,8 +69,8 @@ def _resolve_incident(conn: DictConnection, business_date: date) -> int | None:
 
 def _record_incident(
     conn: DictConnection, business_date: date, run_id: str, failed_ids: list[int]
-) -> int:
-    """Mỗi ngày tối đa một sự cố.
+) -> tuple[int, bool]:
+    """Mỗi ngày tối đa một sự cố. Trả về mã sự cố và cảnh báo có khác lần trước không.
 
     Cảnh báo y như lần kiểm tra trước thì giữ trạng thái. Cảnh báo khác đi (kể cả lần trước đã đạt)
     nghĩa là dữ liệu đã đổi, kết luận cũ có thể không còn đúng, nên sự cố mở lại.
@@ -96,7 +98,7 @@ def _record_incident(
     conn.execute(
         "INSERT INTO ops.incident_check SELECT %s, unnest(%s::bigint[])", (incident_id, failed_ids)
     )
-    return incident_id
+    return incident_id, changed
 
 
 def _alerts(conn: DictConnection, run_id: str) -> set[tuple]:

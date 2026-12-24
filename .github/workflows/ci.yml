@@ -1,0 +1,113 @@
+# Chạy mọi kiểm tra khi đẩy lên main hoặc mở pull request. Không gọi LLM, không cần secret nào.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Có commit mới trên cùng nhánh thì bỏ lượt đang chạy của commit cũ.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.12.17" # cùng bản với docker/python.Dockerfile
+
+jobs:
+  python:
+    name: Python (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Chia theo file để chạy song song, mỗi phần một máy và một PostgreSQL riêng.
+        # Phần cuối nhận mọi file chưa được kể tên, nên file test mới không bị bỏ sót.
+        include:
+          - part: đánh giá
+            tests: tests/test_evaluation.py
+          - part: bộ khó
+            tests: tests/test_hard_suite.py
+          - part: SQL viết sẵn
+            tests: tests/test_playbook.py
+          - part: luật kiểm tra
+            tests: tests/test_checks.py
+          - part: còn lại
+            tests: >-
+              --ignore=tests/test_evaluation.py
+              --ignore=tests/test_hard_suite.py
+              --ignore=tests/test_playbook.py
+              --ignore=tests/test_checks.py
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Cài thư viện
+        run: uv sync --locked
+      - name: Dùng cấu hình mẫu
+        run: cp .env.example .env
+      # Dùng chính docker-compose.yml, để CI cũng thử luôn file SQL và user chỉ đọc của agent.
+      - name: Bật PostgreSQL
+        run: docker compose up --detach --wait postgres
+      - name: Chạy test
+        run: uv run pytest ${{ matrix.tests }}
+
+  lint:
+    name: Định dạng Python
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Cài thư viện
+        run: uv sync --locked
+      - name: Lỗi thường gặp
+        run: uv run ruff check src tests benchmarks
+      - name: Định dạng
+        run: uv run ruff format --check src tests benchmarks
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Cài thư viện
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm test
+      - name: Kiểm tra kiểu và build
+        run: npm run build
+      # Sinh lại kiểu dữ liệu từ API. Khác bản đã commit nghĩa là quên chạy `npm run api`.
+      - name: Kiểu dữ liệu khớp với API
+        run: |
+          cp ../.env.example ../.env
+          npm run api
+          git diff --exit-code -- openapi.json src/api/schema.d.ts

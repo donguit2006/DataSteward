@@ -18,7 +18,7 @@ flowchart LR
 ## Điểm chính
 
 - **Nạp dữ liệu chạy lại được:** file cùng checksum không bị nạp hai lần, file đã sửa thay hẳn bản cũ của ngày đó. Nguồn đổi cột vẫn nạp được, lỗi lộ ra ở bước kiểm tra.
-- **Khép kín vòng xử lý:** phát hiện, điều tra, duyệt, nạp lại, kiểm tra lại. Sự cố tự đóng khi mọi luật đạt và mở lại nếu lỗi quay lại.
+- **Khép kín vòng xử lý:** phát hiện, báo tin, điều tra, duyệt, nạp lại, kiểm tra lại. Sự cố tự đóng khi mọi luật đạt và mở lại nếu lỗi quay lại.
 - **Build theo ngày và backfill:** hai bảng fact chỉ tính lại các ngày vừa nạp. Với 4,4 triệu dòng, thêm một ngày mất 3,2 giây chạy model và test thay vì 15,2 giây; tính cả khởi động dbt là 13,6 giây thay vì 23,5 giây. [Cách đo và cái giá](docs/hoc/giai-doan-13.md#kết-quả-đo).
 - **Agent tự viết, không dùng framework:** sáu công cụ, tối đa 10 bước, mọi kết luận phải dẫn tới bước có thật.
 - **Giới hạn quyền ở nhiều lớp:** SQL được phân tích cú pháp và chỉ nhận `SELECT`; agent dùng user PostgreSQL chỉ đọc; đáp án đánh giá nằm ở schema mà user đó không đọc được.
@@ -99,6 +99,16 @@ Chưa có khóa thì đặt `LLM_PROVIDER=scripted` để xem giao diện. Chế
 
 Sau khi sửa `.env`, chạy lại `docker compose up -d`. Muốn đổi cổng hay mật khẩu database thì phải sửa trước lần chạy đầu tiên, vì PostgreSQL chỉ tạo user khi volume còn trống.
 
+### Nhận cảnh báo
+
+Tạo một webhook ở Slack, đặt địa chỉ vào `ALERT_WEBHOOK_URL` trong `.env`, chạy lại `docker compose up -d`, rồi gửi tin thử:
+
+```powershell
+docker compose exec api datasteward test-alert
+```
+
+Discord thì thêm `/slack` vào cuối địa chỉ webhook. Tin chỉ gửi khi pipeline thấy sự cố mới hoặc cảnh báo đã đổi. `demo`, `inject` và phần đánh giá cố ý cấy lỗi nên không gửi.
+
 ## Phát triển
 
 Cần thêm `uv` và Node 24.
@@ -122,6 +132,8 @@ npm --prefix web test
 Test Python dùng database riêng `datasteward_test`, không đụng dữ liệu đang có và không gọi LLM thật. Cần PostgreSQL của Docker Compose đang chạy.
 
 Muốn chạy nhiều phần của bộ test Python cùng lúc thì mỗi phần cần `TEST_DB_SUFFIX`, `DBT_DIR` (một bản sao của `dbt/`) và `--basetemp` riêng.
+
+GitHub Actions chạy các kiểm tra này khi đẩy lên `main` hoặc mở pull request: test Python chia năm phần song song, định dạng code, test và build web, kiểu dữ liệu web khớp với API. Xem [ci.yml](.github/workflows/ci.yml).
 
 Các lệnh của pipeline:
 

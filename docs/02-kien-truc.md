@@ -19,7 +19,7 @@ flowchart LR
 | --- | --- |
 | Dagster | lịch chạy, thứ tự nạp, dbt, kiểm tra |
 | dbt | staging, mart (build hết hoặc theo khoảng ngày), test, `manifest.json` cho lineage |
-| `checks` | luật Python/SQL, ghi `check_result`, mở và đóng `incident` |
+| `checks` | luật Python/SQL, ghi `check_result`, mở và đóng `incident`, báo tin qua webhook |
 | `agent` | vòng lặp, công cụ, gọi LLM |
 | `api` | REST và SSE |
 | `web` | giao diện |
@@ -31,6 +31,7 @@ datasteward/
 ├── CLAUDE.md
 ├── docker-compose.yml
 ├── .env.example
+├── .github/workflows/ # CI
 ├── sql/001_init.sql
 ├── docs/
 ├── src/datasteward/
@@ -64,6 +65,8 @@ datasteward/
 | `AGENT_MAX_STEPS` | mặc định 10 |
 | `AGENT_MAX_TOKENS` | trần token mỗi lần điều tra, không tính phần đọc lại từ cache |
 | `REPLAY_MODE` | `true` thì API chỉ đọc, không gọi LLM |
+| `ALERT_WEBHOOK_URL` | webhook kiểu Slack nhận tin khi có sự cố mới; để trống thì không gửi |
+| `WEB_URL` | địa chỉ web, để đặt đường dẫn vào tin |
 
 ## Quyết định chính
 

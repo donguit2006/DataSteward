@@ -149,3 +149,19 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **`row_count_daily` và `avg_amount_daily` hỏi nhật ký nạp trước** để chỉ đọc 8 ngày cần so, không gom nhóm cả lịch sử. Kết quả không đổi.
 - **Lineage không hiện `ops.load_history`.** Fact đọc bảng này để biết ngày của file, nhưng nó không phải dữ liệu bán hàng.
 - **Database có mart từ bản cũ phải chạy `datasteward transform` một lần,** vì hai bảng fact cũ chưa có `business_date`. Không cần file SQL nâng cấp: mart luôn dựng lại được từ `raw`.
+
+## Cảnh báo và CI (25/12/2026)
+
+- **Gửi tin qua webhook kiểu Slack, bằng thư viện chuẩn của Python.** Một dạng tin `{"text": "..."}` là đủ, không cần thêm thư viện hay viết riêng cho từng dịch vụ.
+- **Chỉ báo khi sự cố mới hoặc cảnh báo khác lần trước.** Đây cũng là điều kiện để sự cố mở lại, nên tin nhắn và trạng thái trên web không lệch nhau. Báo lại mỗi lần chạy thì người nhận sẽ sớm bỏ qua mọi tin.
+- **Một lần chạy gửi một tin,** kể cả khi backfill nhiều ngày. Tin rút gọn còn 4 sự cố, mỗi sự cố 3 cảnh báo; phần còn lại xem trên web.
+- **Gửi sau khi commit.** Gửi trước mà commit hỏng thì tin nói về một sự cố không tồn tại.
+- **Không gửi được thì ghi log, không làm hỏng pipeline.** Thử tối đa 3 lần. Vẫn hỏng thì tin đó mất: lần chạy sau thấy cảnh báo như cũ nên không gửi lại. Sự cố vẫn nằm trên web. Muốn chắc chắn hơn thì phải lưu trạng thái đã gửi vào database, dự án chưa làm.
+- **Địa chỉ webhook là bí mật.** Thông báo lỗi không bao giờ chứa địa chỉ này; có test cho từng loại lỗi.
+- **Nơi gọi quyết định có báo hay không,** không phải `run_checks`. Nhờ vậy `demo`, `inject` và phần đánh giá không gửi tin về lỗi giả.
+- **Chưa báo khi chính pipeline hỏng,** ví dụ dbt không chạy được. Khi đó không có sự cố nào được tạo; phải xem trong Dagster.
+- **CI bật PostgreSQL bằng `docker-compose.yml`,** không dùng `services` của GitHub Actions. `services` khởi động trước khi có code nên không chạy được file SQL tạo bảng và user chỉ đọc.
+- **Chia test theo file, phần cuối nhận mọi file chưa kể tên.** Thêm file test mới thì nó tự chạy, không cần sửa CI.
+- **CI không cần secret nào** và chỉ có quyền đọc code. Test dùng client LLM giả.
+- **Ghim `setup-uv` theo mã commit.** Nhà phát hành không có tag rút gọn `v10`, và mã commit không đổi nội dung được như tag.
+- **CI chưa build image Docker.** Cần thì thêm sau; hiện phải tự chạy `docker compose up --build` để biết.

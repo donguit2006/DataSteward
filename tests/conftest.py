@@ -1,6 +1,9 @@
 """Test chạy trên database riêng `<tên>_test`, không đụng dữ liệu đang dùng."""
 
+import json
 import os
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlsplit, urlunsplit
 
 import psycopg
@@ -29,6 +32,9 @@ os.environ["LLM_MODEL"] = ""
 os.environ["LLM_API_KEY"] = ""
 os.environ["SCRIPTED_DELAY_SECONDS"] = "0"
 os.environ["REPLAY_MODE"] = "false"
+# Cũng không để test gửi tin tới webhook thật.
+os.environ["ALERT_WEBHOOK_URL"] = ""
+os.environ["WEB_URL"] = "http://localhost:18080"
 os.environ["AGENT_MAX_STEPS"] = "10"
 os.environ["AGENT_MAX_TOKENS"] = "100000"
 get_settings.cache_clear()
@@ -63,3 +69,30 @@ def conn():
                 connection.execute(f"TRUNCATE {table}")
         connection.commit()
         yield connection
+
+
+@pytest.fixture
+def server():
+    """Máy chủ trả lần lượt các JSON trong `replies` và giữ lại request nhận được."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            httpd.requests.append(json.loads(body))
+            status, reply = httpd.replies.pop(0)
+            content = json.dumps(reply).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+
+        def log_message(self, *args):
+            pass
+
+    httpd = HTTPServer(("127.0.0.1", 0), Handler)
+    httpd.requests, httpd.replies = [], []
+    httpd.url = f"http://127.0.0.1:{httpd.server_port}"
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield httpd
+    httpd.shutdown()

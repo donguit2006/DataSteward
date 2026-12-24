@@ -15,6 +15,7 @@ from dagster import (
     define_asset_job,
 )
 
+from datasteward.checks.alert import AlertError, send_alerts
 from datasteward.checks.runner import run_checks
 from datasteward.config import get_settings
 from datasteward.db import connect
@@ -80,11 +81,18 @@ def quality_checks(context: AssetExecutionContext) -> MaterializeResult:
             context.log.warning(
                 "%s %s %s không đạt", run.business_date, outcome.check_name, outcome.table_name
             )
+    alerted = 0
+    try:
+        alerted = send_alerts(check_runs)
+    except AlertError as error:
+        # Sự cố đã nằm trong database và trên web, nên không làm hỏng run vì chuyện gửi tin.
+        context.log.warning("Không gửi được cảnh báo: %s", error)
     failed = sum(len(run.failures) for run in check_runs)
     return MaterializeResult(
         metadata={
             "passed": sum(len(run.outcomes) for run in check_runs) - failed,
             "failed": failed,
+            "alerted_incidents": alerted,
             "open_incidents": [run.incident_id for run in check_runs if run.incident_id],
             "resolved_incidents": [
                 run.resolved_incident_id for run in check_runs if run.resolved_incident_id

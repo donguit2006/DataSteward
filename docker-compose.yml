@@ -16,6 +16,8 @@ x-python: &python
     AGENT_MAX_STEPS: ${AGENT_MAX_STEPS:-10}
     AGENT_MAX_TOKENS: ${AGENT_MAX_TOKENS:-100000}
     REPLAY_MODE: ${REPLAY_MODE:-false}
+    ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+    WEB_URL: ${WEB_URL:-http://localhost:${WEB_PORT:-18080}}
     DAGSTER_HOME: /dagster
   volumes:
     - ./data:/app/data

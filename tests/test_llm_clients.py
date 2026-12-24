@@ -1,9 +1,5 @@
 """Hai client thật, nói chuyện với một máy chủ HTTP giả chạy trong test."""
 
-import json
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
-
 import pytest
 
 from datasteward.agent.llm import (
@@ -20,33 +16,6 @@ from datasteward.config import get_settings
 TOOLS = [
     ToolSpec("run_sql", "chạy SQL", {"type": "object", "properties": {}, "required": []}),
 ]
-
-
-@pytest.fixture
-def server():
-    """Máy chủ trả lần lượt các JSON trong `replies` và giữ lại request nhận được."""
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_POST(self):
-            body = self.rfile.read(int(self.headers["Content-Length"]))
-            httpd.requests.append(json.loads(body))
-            status, reply = httpd.replies.pop(0)
-            content = json.dumps(reply).encode()
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(content)))
-            self.end_headers()
-            self.wfile.write(content)
-
-        def log_message(self, *args):
-            pass
-
-    httpd = HTTPServer(("127.0.0.1", 0), Handler)
-    httpd.requests, httpd.replies = [], []
-    httpd.url = f"http://127.0.0.1:{httpd.server_port}"
-    threading.Thread(target=httpd.serve_forever, daemon=True).start()
-    yield httpd
-    httpd.shutdown()
 
 
 def anthropic_reply(stop_reason="tool_use"):

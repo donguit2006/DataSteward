@@ -17,6 +17,7 @@ from datasteward.agent.loop import (
 )
 from datasteward.agent.scripted import SCRIPTED_MODEL
 from datasteward.api.main import app as api
+from datasteward.checks.alert import AlertError, post_message, send_alerts
 from datasteward.checks.runner import run_checks
 from datasteward.config import PROJECT_ROOT, get_settings
 from datasteward.db import DictConnection, connect
@@ -129,9 +130,11 @@ def backfill(start: DateOption, days: DaysOption = 1) -> None:
 @app.command()
 def check(start: DateOption = DEFAULT_START, days: DaysOption = HISTORY_DAYS) -> None:
     """Chạy luật kiểm tra cho từng ngày, mở sự cố nếu có luật không đạt, đóng nếu đã đạt lại."""
+    check_runs = []
     with connect() as conn:
         for offset in range(days):
             check_run = run_checks(conn, start + timedelta(days=offset))
+            check_runs.append(check_run)
             total, failed = len(check_run.outcomes), check_run.failures
             typer.echo(f"{check_run.business_date}: {total - len(failed)}/{total} luật đạt")
             if check_run.resolved_incident_id:
@@ -141,6 +144,25 @@ def check(start: DateOption = DEFAULT_START, days: DaysOption = HISTORY_DAYS) ->
                     f"  KHÔNG ĐẠT {outcome.check_name} {outcome.table_name}:"
                     f" đo được {outcome.observed_value}, cần {outcome.expected}"
                 )
+    try:
+        if sent := send_alerts(check_runs):
+            typer.echo(f"Đã gửi cảnh báo cho {sent} sự cố mới")
+    except AlertError as error:
+        typer.echo(f"Không gửi được cảnh báo: {error}", err=True)
+
+
+@app.command("test-alert")
+def send_test_alert() -> None:
+    """Gửi một tin thử tới ALERT_WEBHOOK_URL để biết đã khai báo đúng."""
+    if not get_settings().alert_webhook_url:
+        typer.echo("Lỗi: chưa khai báo ALERT_WEBHOOK_URL trong .env", err=True)
+        raise typer.Exit(1)
+    try:
+        post_message("Tin thử từ DataSteward. Khi có sự cố mới, cảnh báo sẽ hiện ở đây.")
+    except AlertError as error:
+        typer.echo(f"Lỗi: không gửi được, {error}", err=True)
+        raise typer.Exit(1) from None
+    typer.echo("Đã gửi tin thử")
 
 
 @app.command()

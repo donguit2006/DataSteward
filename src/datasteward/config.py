@@ -26,6 +26,9 @@ class Settings(BaseSettings):
 
     replay_mode: bool = False
 
+    alert_webhook_url: str = ""  # để trống thì không gửi cảnh báo
+    web_url: str = "http://localhost:18080"  # để đặt đường dẫn vào tin cảnh báo
+
     incoming_dir: Path = PROJECT_ROOT / "data" / "incoming"
     dbt_dir: Path = PROJECT_ROOT / "dbt"
 

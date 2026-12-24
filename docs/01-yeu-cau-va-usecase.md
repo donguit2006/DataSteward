@@ -44,6 +44,7 @@ flowchart LR
 ### UC2. Biến đổi và kiểm tra
 - **Luồng chính:** dbt build staging và mart, chạy các luật kiểm tra, ghi `ops.check_result`. Luật không đạt thì tạo `ops.incident`.
 - **Quy tắc:** các cảnh báo cùng `business_date` gộp vào một sự cố. Chạy lại không tạo sự cố trùng: cảnh báo như cũ thì giữ trạng thái, khác đi thì mở lại, đạt hết thì đóng (UC11).
+- **Báo tin:** sự cố mới hoặc cảnh báo khác lần trước thì gửi một tin tới webhook, nếu đã khai báo. Gửi không được thì ghi cảnh báo vào log, pipeline vẫn chạy xong.
 - **Chấp nhận:** dữ liệu sạch thì không có sự cố nào.
 
 ### UC3. Cấy lỗi
