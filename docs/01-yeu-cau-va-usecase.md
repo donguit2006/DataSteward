@@ -17,7 +17,7 @@ MVP không có đăng nhập. Web chạy local hoặc ở chế độ phát lạ
 ```mermaid
 flowchart LR
   DE((DE)) --> UC3 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11
-  DA((DA)) --> UC4 & UC5
+  DA((DA)) --> UC4 & UC5 & UC12
   S((Scheduler)) --> UC1 & UC2
   UC1[UC1 Nạp dữ liệu]
   UC2[UC2 Biến đổi và kiểm tra]
@@ -30,6 +30,7 @@ flowchart LR
   UC9[UC9 Xem lineage]
   UC10[UC10 Đánh giá]
   UC11[UC11 Xử lý xong sự cố]
+  UC12[UC12 Xem doanh thu]
 ```
 
 ## Đặc tả
@@ -83,10 +84,15 @@ flowchart LR
 - **Quy tắc:** `confirmed` chỉ là đã biết nguyên nhân, sự cố vẫn đang mở. Lỗi quay lại thì sự cố mở lại.
 - **Chấp nhận:** sau khi nạp lại file đúng, không còn dòng trùng ở `raw`, `staging`, `mart` và sự cố của ngày đó đã đóng.
 
+### UC12. Xem doanh thu
+- DA xem doanh thu và tiền đã thu theo ngày. Mỗi ngày ghi rõ: tin được, chưa tin được, hoặc chưa kiểm tra.
+- **Quy tắc:** ngày còn sự cố chưa `resolved` là chưa tin được, không cộng vào tổng, và có đường dẫn tới sự cố.
+- **Chấp nhận:** ngày mới nhất không có file đơn hàng vẫn hiện ra và bị đánh dấu.
+
 ## Yêu cầu phi chức năng
 
 - `docker compose up` là chạy được trên máy mới.
-- Tối đa 10 bước mỗi lần điều tra, 10 giây mỗi truy vấn, 100 dòng mỗi kết quả.
+- Tối đa 10 bước mỗi lần điều tra (thêm một lượt nếu kết luận ở lượt cuối bị từ chối), 10 giây mỗi truy vấn, 100 dòng mỗi kết quả.
 - Mọi bước của agent đều được lưu.
 
 ## Ngoài phạm vi

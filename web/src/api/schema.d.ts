@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/revenue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Revenue */
+        get: operations["get_revenue_api_revenue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eval/runs": {
         parameters: {
             query?: never;
@@ -712,6 +729,41 @@ export interface components {
             /** Note */
             note: string;
         };
+        /** Revenue */
+        Revenue: {
+            /**
+             * Days
+             * @description Các ngày gần nhất, cũ trước mới sau
+             */
+            days: components["schemas"]["RevenueDay"][];
+        };
+        /** RevenueDay */
+        RevenueDay: {
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Completed Orders */
+            completed_orders: number;
+            /**
+             * Revenue
+             * @description Tổng dòng hàng của đơn hoàn thành, VND
+             */
+            revenue: number;
+            /**
+             * Paid Amount
+             * @description Tiền đã thu, VND. Dữ liệu sạch thì bằng doanh thu
+             */
+            paid_amount: number;
+            /**
+             * Trust
+             * @description suspect: có sự cố chưa xử lý xong; unchecked: chưa kiểm tra lần nào
+             * @enum {string}
+             */
+            trust: "ok" | "suspect" | "unchecked";
+            incident: components["schemas"]["IncidentSummary"] | null;
+        };
         /** Review */
         Review: {
             /**
@@ -835,6 +887,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Overview"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_revenue_api_revenue_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Revenue"];
                 };
             };
             /** @description Client Error */

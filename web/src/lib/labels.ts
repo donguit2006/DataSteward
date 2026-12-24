@@ -1,4 +1,4 @@
-import type { IncidentStatus, Investigation, Method } from '../api/client'
+import type { IncidentStatus, Investigation, Method, RevenueDay } from '../api/client'
 
 export const incidentStatusLabels: Record<IncidentStatus, string> = {
   open: 'Đang mở',
@@ -13,6 +13,12 @@ export const investigationStatusLabels: Record<Investigation['status'], string> 
   running: 'Đang chạy',
   done: 'Đã xong',
   failed: 'Thất bại',
+}
+
+export const trustLabels: Record<RevenueDay['trust'], string> = {
+  ok: 'Tin được',
+  suspect: 'Chưa tin được',
+  unchecked: 'Chưa kiểm tra',
 }
 
 export const causeLabels: Record<string, string> = {
@@ -68,6 +74,14 @@ export const toolLabels: Record<string, string> = {
 
 const number = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
 export const formatNumber = (value: number) => number.format(value)
+
+/** Tiền VND rút gọn cho ô số lớn và trục biểu đồ: "596 triệu", "1,19 tỷ". */
+export const formatMoney = (value: number) => {
+  if (value === 0) return '0'
+  return Math.abs(value) >= 1_000_000_000
+    ? `${formatNumber(value / 1_000_000_000)} tỷ`
+    : `${formatNumber(Math.round(value / 1_000_000))} triệu`
+}
 
 /** Ngày nghiệp vụ dạng YYYY-MM-DD, không qua Date để khỏi lệch múi giờ. */
 export const formatDate = (value: string) => value.split('-').reverse().join('/')

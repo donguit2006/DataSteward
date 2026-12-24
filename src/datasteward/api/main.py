@@ -129,6 +129,37 @@ def get_overview(days: Annotated[int, Query(ge=1, le=90)] = 30) -> Any:
     return {"days": rows, "open_incidents": incidents}
 
 
+@app.get("/api/revenue", response_model=models.Revenue)
+def get_revenue(days: Annotated[int, Query(ge=1, le=90)] = 30) -> Any:
+    with connect() as conn:
+        # Bảng do dbt tạo nên chưa có cho tới lần build đầu tiên.
+        exists = conn.execute("SELECT to_regclass('mart.agg_daily_revenue') AS t").fetchone()["t"]
+        if exists is None:
+            return {"days": []}
+        rows = conn.execute(
+            # Xét theo sự cố, không theo luật: số liệu lạ mà người phụ trách đã đóng với lý do
+            # "không phải lỗi" thì luật vẫn không đạt, nhưng số đó tin được.
+            # FULL JOIN vì bảng doanh thu chỉ có tới ngày của đơn cuối cùng: file đơn hàng mới nhất
+            # không tới thì ngày đó chỉ còn dấu vết là sự cố, và vẫn phải hiện ra.
+            """SELECT * FROM (
+                   SELECT coalesce(r.order_date, i.business_date) AS order_date,
+                          coalesce(r.completed_orders, 0) AS completed_orders,
+                          coalesce(r.revenue, 0) AS revenue,
+                          coalesce(r.paid_amount, 0) AS paid_amount, to_jsonb(i) AS incident,
+                          CASE WHEN i.status <> 'resolved' THEN 'suspect'
+                               WHEN i.status IS NULL AND NOT EXISTS (
+                                   SELECT FROM ops.check_result c
+                                   WHERE c.business_date = r.order_date) THEN 'unchecked'
+                               ELSE 'ok' END AS trust
+                   FROM mart.agg_daily_revenue r
+                   FULL JOIN ops.incident i ON i.business_date = r.order_date
+                   ORDER BY 1 DESC LIMIT %s
+               ) AS latest ORDER BY order_date""",
+            (days,),
+        ).fetchall()
+    return {"days": rows}
+
+
 @app.get("/api/eval/runs", response_model=list[models.EvalRun])
 def list_eval_runs() -> Any:
     with connect() as conn:

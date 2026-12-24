@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | GET | `/api/health` | API còn sống |
 | GET | `/api/overview` | trạng thái ngày mới nhất, số dòng theo ngày |
+| GET | `/api/revenue?days=` | doanh thu và tiền đã thu theo ngày, mỗi ngày kèm độ tin cậy và sự cố |
 | GET | `/api/incidents?status=&date=` | danh sách, có phân trang |
 | GET | `/api/incidents/{id}` | chi tiết, luật lỗi, các lần điều tra |
 | POST | `/api/incidents/{id}/investigations` | bắt đầu điều tra, trả 202; 409 nếu đang chạy, đã xác nhận hoặc đã xử lý |
@@ -25,6 +26,7 @@ Lỗi trả về dạng `{"error": {"code": "...", "message": "..."}}`.
 | Đường dẫn | Nội dung |
 | --- | --- |
 | `/` | thẻ trạng thái, biểu đồ số dòng và kết quả kiểm tra theo ngày, mọi sự cố chưa `resolved` |
+| `/revenue` | doanh thu theo ngày, đánh dấu ngày chưa tin được, đường dẫn tới sự cố |
 | `/incidents` | bảng có lọc |
 | `/incidents/:id` | luật lỗi, cách xử lý hoặc lý do đã đóng, nút Điều tra, dòng thời gian các bước, SQL có tô màu, kết luận, nút duyệt |
 | `/lineage` | đồ thị React Flow, bảng lỗi tô đỏ, bấm để xem chi tiết |

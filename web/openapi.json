@@ -95,6 +95,58 @@
         }
       }
     },
+    "/api/revenue": {
+      "get": {
+        "summary": "Get Revenue",
+        "operationId": "get_revenue_api_revenue_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revenue"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
     "/api/eval/runs": {
       "get": {
         "summary": "List Eval Runs",
@@ -1949,6 +2001,76 @@
           "note"
         ],
         "title": "ResolutionRequest"
+      },
+      "Revenue": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/RevenueDay"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Các ngày gần nhất, cũ trước mới sau"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "title": "Revenue"
+      },
+      "RevenueDay": {
+        "properties": {
+          "order_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Order Date"
+          },
+          "completed_orders": {
+            "type": "integer",
+            "title": "Completed Orders"
+          },
+          "revenue": {
+            "type": "integer",
+            "title": "Revenue",
+            "description": "Tổng dòng hàng của đơn hoàn thành, VND"
+          },
+          "paid_amount": {
+            "type": "integer",
+            "title": "Paid Amount",
+            "description": "Tiền đã thu, VND. Dữ liệu sạch thì bằng doanh thu"
+          },
+          "trust": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "suspect",
+              "unchecked"
+            ],
+            "title": "Trust",
+            "description": "suspect: có sự cố chưa xử lý xong; unchecked: chưa kiểm tra lần nào"
+          },
+          "incident": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IncidentSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_date",
+          "completed_orders",
+          "revenue",
+          "paid_amount",
+          "trust",
+          "incident"
+        ],
+        "title": "RevenueDay"
       },
       "Review": {
         "properties": {

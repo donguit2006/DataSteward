@@ -167,6 +167,21 @@ class Overview(BaseModel):
     open_incidents: list[IncidentSummary]
 
 
+class RevenueDay(BaseModel):
+    order_date: date
+    completed_orders: int
+    revenue: int = Field(description="Tổng dòng hàng của đơn hoàn thành, VND")
+    paid_amount: int = Field(description="Tiền đã thu, VND. Dữ liệu sạch thì bằng doanh thu")
+    trust: Literal["ok", "suspect", "unchecked"] = Field(
+        description="suspect: có sự cố chưa xử lý xong; unchecked: chưa kiểm tra lần nào"
+    )
+    incident: IncidentSummary | None
+
+
+class Revenue(BaseModel):
+    days: list[RevenueDay] = Field(description="Các ngày gần nhất, cũ trước mới sau")
+
+
 class EvalTotals(BaseModel):
     scenarios: int
     attempts: int = Field(description="Số lần chạy; số câu đúng tính trên số này")

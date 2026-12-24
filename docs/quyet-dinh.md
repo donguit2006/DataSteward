@@ -183,3 +183,14 @@ Rút ra từ lần đầu chạy với LLM thật (`solar-pro-4`), trên các ca
 - **`LLM_REASONING_EFFORT` để trống theo mặc định.** Có model mặc định tắt suy luận, có model không nhận tham số này. Đặt cùng `anthropic` thì báo lỗi, không lặng lẽ bỏ qua.
 - **Mức suy luận ghi vào tên model đã lưu,** ví dụ `solar-pro-4 (suy luận: medium)`. Nhờ vậy không trộn hai cấu hình vào một lượt chấm khi dùng `--resume`.
 - **Kết luận bị từ chối ở lượt cuối thì được sửa một lần,** nên một cuộc điều tra có thể dài 11 bước. Đã gặp hai lần khi chạy thử: gửi `evidence` dưới dạng chuỗi, và dẫn tới một bước đã lỗi. Trước đây cả hai đều bị ghi là "chưa có kết luận", dù agent đã có câu trả lời. Chỉ một lần, để model hỏng định dạng không chạy mãi.
+
+## Trang doanh thu (25/12/2026)
+
+- **Độ tin cậy xét theo sự cố, không theo luật.** Ngày còn sự cố chưa `resolved` là chưa tin được. Nếu xét theo luật thì ngày xả kho thật sẽ bị đánh dấu mãi, dù người phụ trách đã đóng với lý do "không phải lỗi".
+- **`confirmed` vẫn là chưa tin được.** Biết nguyên nhân nhưng chưa sửa thì con số vẫn sai.
+- **Tách "chưa kiểm tra" khỏi "tin được".** Không có sự cố có thể chỉ vì chưa ai kiểm tra ngày đó.
+- **Vẫn hiện con số của ngày chưa tin được,** kèm nhãn và cột gạch chéo. Giấu đi thì người xem không biết số nào đang sai, sai bao nhiêu. Tổng ở đầu trang chỉ cộng các ngày tin được.
+- **Không dùng chênh lệch giữa doanh thu và tiền đã thu để kết luận.** Hai số lệch thì chắc chắn có chuyện, nhưng bằng nhau chưa chắc đúng: hai file cùng thiếu thì hai số cùng thấp.
+- **Độ tin cậy tính lúc đọc, không lưu vào `mart`.** Sự cố đổi trạng thái thì trang đổi theo ngay, không phải chạy lại dbt.
+- **Ngày có sự cố luôn hiện ra, kể cả khi chưa có doanh thu.** `agg_daily_revenue` chỉ có tới ngày của đơn cuối cùng. Nếu file đơn hàng mới nhất không tới mà bỏ qua ngày đó, trang sẽ lấy ngày hôm trước làm "mới nhất, tin được".
+- **Giới hạn:** chỉ xét sự cố của chính ngày đó.

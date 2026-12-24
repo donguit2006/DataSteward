@@ -44,6 +44,10 @@ Câu trả lời cũng có thể là **"không phải lỗi"**, ví dụ số li
 
 ![Trang chi tiết sự cố](docs/images/su-co.png)
 
+**Trang doanh thu** cho biết số nào dùng được. Cột gạch chéo là ngày còn sự cố chưa xử lý xong; ngày 16/10 cao gấp đôi đường tiền đã thu.
+
+![Trang doanh thu](docs/images/doanh-thu.png)
+
 | Dữ liệu chảy từ đâu tới đâu | So sánh các phương pháp điều tra |
 | --- | --- |
 | ![Trang lineage](docs/images/lineage.png) | ![Trang đánh giá](docs/images/danh-gia.png) |
@@ -94,7 +98,7 @@ Dữ liệu đi qua ba tầng, mỗi tầng một việc:
 
 ### Agent điều tra thế nào?
 
-Agent có sáu công cụ: chạy SQL, xem bảng này lấy dữ liệu từ bảng nào (*lineage*), xem nhật ký nạp file, so cấu trúc hai file, đọc công thức của một bảng, và nộp kết luận. Nó đi tối đa 10 bước.
+Agent có sáu công cụ: chạy SQL, xem bảng này lấy dữ liệu từ bảng nào (*lineage*), xem nhật ký nạp file, so cấu trúc hai file, đọc công thức của một bảng, và nộp kết luận. Nó đi tối đa 10 bước, cộng một lượt để sửa nếu kết luận cuối bị từ chối.
 
 Ba điều giữ cho agent đáng tin hơn:
 
