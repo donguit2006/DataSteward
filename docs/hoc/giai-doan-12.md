@@ -44,16 +44,10 @@ Sau khi chạy `datasteward demo` (bốn sự cố), giả làm bên cung cấp 
 docker compose exec api datasteward generate --days 30
 ```
 ```powershell
-docker compose exec api datasteward ingest --days 30
-```
-```powershell
-docker compose exec api datasteward transform
-```
-```powershell
-docker compose exec api datasteward check --days 30
+docker compose exec api datasteward backfill --start 2026-10-01 --days 30
 ```
 
-Lệnh `ingest` báo 4 file được thay, còn lại `skipped`. Lệnh `check` báo cả bốn sự cố đã xử lý xong. Với một ngày thì có thể chạy lại partition đó của `daily_pipeline` trong Dagster.
+Lệnh `backfill` gộp ba bước nạp, build và kiểm tra. Nó báo 4 file được thay, còn lại `skipped`, rồi báo cả bốn sự cố đã xử lý xong. Với một ngày thì có thể chạy lại partition đó của `daily_pipeline` trong Dagster.
 
 ## Câu hỏi phỏng vấn
 

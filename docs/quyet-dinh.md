@@ -132,3 +132,20 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **Đang điều tra mà dữ liệu được sửa** thì sự cố thành `resolved`, lần điều tra vẫn chạy nốt nhưng không ghi đè trạng thái.
 - **Kiểm tra đọc `staging` (view), nên đạt được cả khi `mart` chưa build lại.** Chạy bằng CLI phải theo thứ tự `ingest`, `transform`, `check`. Dagster luôn chạy đúng thứ tự này.
 - **Web không có nút nạp lại.** Hệ thống không tự sửa dữ liệu; đưa file đúng vào là việc của người vận hành.
+
+## Build theo khoảng ngày và backfill (25/12/2026)
+
+- **Người gọi nói rõ build ngày nào,** dbt không tự dò lần nạp mới. Dò theo `load_id` thì không thấy dòng của file cũ đã bị xóa, và sai hẳn khi `demo` đánh số `load_id` lại từ 1. Pipeline vốn đã biết mình vừa nạp ngày nào.
+- **Quên truyền ngày thì báo lỗi.** `dbt build` không có biến và không có `--full-refresh` sẽ dừng, dữ liệu giữ nguyên. Tự đoán có thể làm mart thiếu dữ liệu mà không ai biết.
+- **Mặc định vẫn là build toàn bộ.** `transform`, `demo` và phần đánh giá dùng cách này vì luôn đúng. Chỉ Dagster, `backfill` và `transform --start` build theo khoảng ngày.
+- **Tự viết lệnh xóa trong `pre_hook`, không dùng `unique_key` của dbt.** Với `unique_key`, dbt chỉ xóa những ngày có mặt trong dữ liệu mới. File sửa lại mà không còn dòng nào thì dòng cũ của ngày đó ở lại mãi. `pre_hook` chạy cùng transaction với lệnh chèn, nên chèn lỗi thì dòng cũ còn nguyên.
+- **Không dùng khóa nghiệp vụ để ghi đè.** Dòng trùng do nạp hai lần phải hiện ra ở mart, ghi đè theo khóa sẽ che mất lỗi đó.
+- **`fct_order_line` chỉ nối đơn với dòng hàng của cùng ngày.** Nhờ vậy một ngày của fact chỉ phụ thuộc file của ngày đó. Nguồn hiện tại luôn gửi hai loại này cùng ngày. Nếu sau này dòng hàng đến muộn hơn đơn thì `order_date` sẽ là NULL, và phải đổi cách nối.
+- **Chỉ hai bảng fact là incremental.** Dimension, `dim_date` và bảng tổng hợp vẫn build lại hết: bảng nhỏ, cách làm đơn giản hơn.
+- **dbt test chỉ xét các ngày vừa build.** Nếu không, mỗi ngày vẫn phải quét cả lịch sử. Build toàn bộ thì test vẫn xét toàn bộ.
+- **Dimension chọn bản ghi theo ngày của file, rồi mới tới `load_id`.** Trước đây chỉ xếp theo `load_id`, nên nạp lại một ngày cũ sẽ đưa thông tin cũ của khách đè lên thông tin mới.
+- **Backfill nhiều ngày trong Dagster gộp thành một lần chạy.** Phần lớn thời gian của một lần build nhỏ là khởi động dbt, chạy riêng từng ngày sẽ trả giá đó nhiều lần. Đổi lại, một bước lỗi thì cả khoảng ngày phải chạy lại; nạp lại không sinh dòng trùng nên chạy lại an toàn.
+- **Vẫn chỉ cho một run cùng lúc,** vì mọi lần build đều tạo lại dimension và bảng tổng hợp.
+- **`row_count_daily` và `avg_amount_daily` hỏi nhật ký nạp trước** để chỉ đọc 8 ngày cần so, không gom nhóm cả lịch sử. Kết quả không đổi.
+- **Lineage không hiện `ops.load_history`.** Fact đọc bảng này để biết ngày của file, nhưng nó không phải dữ liệu bán hàng.
+- **Database có mart từ bản cũ phải chạy `datasteward transform` một lần,** vì hai bảng fact cũ chưa có `business_date`. Không cần file SQL nâng cấp: mart luôn dựng lại được từ `raw`.

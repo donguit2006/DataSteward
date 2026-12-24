@@ -19,6 +19,7 @@ flowchart LR
 
 - **Nạp dữ liệu chạy lại được:** file cùng checksum không bị nạp hai lần, file đã sửa thay hẳn bản cũ của ngày đó. Nguồn đổi cột vẫn nạp được, lỗi lộ ra ở bước kiểm tra.
 - **Khép kín vòng xử lý:** phát hiện, điều tra, duyệt, nạp lại, kiểm tra lại. Sự cố tự đóng khi mọi luật đạt và mở lại nếu lỗi quay lại.
+- **Build theo ngày và backfill:** hai bảng fact chỉ tính lại các ngày vừa nạp. Với 4,4 triệu dòng, thêm một ngày mất 3,2 giây chạy model và test thay vì 15,2 giây; tính cả khởi động dbt là 13,6 giây thay vì 23,5 giây. [Cách đo và cái giá](docs/hoc/giai-doan-13.md#kết-quả-đo).
 - **Agent tự viết, không dùng framework:** sáu công cụ, tối đa 10 bước, mọi kết luận phải dẫn tới bước có thật.
 - **Giới hạn quyền ở nhiều lớp:** SQL được phân tích cú pháp và chỉ nhận `SELECT`; agent dùng user PostgreSQL chỉ đọc; đáp án đánh giá nằm ở schema mà user đó không đọc được.
 - **Đánh giá có đối chứng:** agent so với luật if/else, SQL viết sẵn và một lần gọi LLM không công cụ, trên hai bộ kịch bản báo cáo riêng. Ở bộ khó, cùng một cảnh báo có thể do lỗi dữ liệu hoặc do kinh doanh thật.
@@ -79,16 +80,10 @@ Giả làm bên cung cấp gửi lại file đúng, rồi nạp lại. Lệnh đ
 docker compose exec api datasteward generate --days 30
 ```
 ```powershell
-docker compose exec api datasteward ingest --days 30
-```
-```powershell
-docker compose exec api datasteward transform
-```
-```powershell
-docker compose exec api datasteward check --days 30
+docker compose exec api datasteward backfill --start 2026-10-01 --days 30
 ```
 
-Cả bốn sự cố chuyển sang "Đã xử lý". Chạy lại `datasteward demo` để có lại bốn sự cố.
+`backfill` nạp các file đã đổi, build lại đúng khoảng ngày đó rồi kiểm tra từng ngày. Cả bốn sự cố chuyển sang "Đã xử lý". Chạy lại `datasteward demo` để có lại bốn sự cố.
 
 ### Bật agent
 
@@ -132,6 +127,12 @@ Các lệnh của pipeline:
 
 ```powershell
 uv run datasteward --help
+```
+
+Đo thời gian build với hàng triệu dòng, trên một database tạm tự tạo và tự xóa:
+
+```powershell
+uv run python benchmarks/run.py
 ```
 
 ## Tài liệu

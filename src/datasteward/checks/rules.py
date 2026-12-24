@@ -106,6 +106,15 @@ def fk_order_customer(conn: DictConnection, day: date) -> list[CheckOutcome]:
     ]
 
 
+# Các ngày gần nhất có dữ liệu, tính cả ngày đang xét. Hỏi nhật ký nạp trước thì PostgreSQL chỉ đọc
+# dòng của vài ngày đó, không phải đọc cả lịch sử trong raw.
+RECENT_DAYS = """
+    SELECT DISTINCT business_date FROM ops.load_history
+    WHERE source_table = %s AND status = 'success' AND row_count > 0 AND business_date <= %s
+    ORDER BY business_date DESC LIMIT %s
+"""
+
+
 def row_count_daily(conn: DictConnection, day: date) -> list[CheckOutcome]:
     config = rules_config()["row_count_daily"]
     limit = config["max_deviation"]
@@ -114,9 +123,9 @@ def row_count_daily(conn: DictConnection, day: date) -> list[CheckOutcome]:
         query = sql.SQL(
             """SELECT h.business_date, count(*) AS value
                FROM raw.{} JOIN ops.load_history h USING (load_id)
-               WHERE h.business_date <= %s GROUP BY 1 ORDER BY 1 DESC LIMIT %s"""
-        ).format(sql.Identifier(table))
-        rows = conn.execute(query, (day, config["window_days"] + 1)).fetchall()
+               WHERE h.business_date IN ({}) GROUP BY 1 ORDER BY 1 DESC"""
+        ).format(sql.Identifier(table), sql.SQL(RECENT_DAYS))
+        rows = conn.execute(query, (table, day, config["window_days"] + 1)).fetchall()
         today, history = _split_history(rows, day, config["window_days"])
         today = today or 0
         if len(history) < config["min_history_days"]:
@@ -140,9 +149,10 @@ def avg_amount_daily(conn: DictConnection, day: date) -> list[CheckOutcome]:
         query = sql.SQL(
             """SELECT h.business_date, avg({}) AS value
                FROM staging.{} JOIN ops.load_history h USING (load_id)
-               WHERE h.business_date <= %s GROUP BY 1 ORDER BY 1 DESC LIMIT %s"""
-        ).format(sql.Identifier(column), sql.Identifier(table))
-        rows = conn.execute(query, (day, config["window_days"] + 1)).fetchall()
+               WHERE h.business_date IN ({}) GROUP BY 1 ORDER BY 1 DESC"""
+        ).format(sql.Identifier(column), sql.Identifier(table), sql.SQL(RECENT_DAYS))
+        source_table = table.removeprefix("stg_")
+        rows = conn.execute(query, (source_table, day, config["window_days"] + 1)).fetchall()
         today, history = _split_history(rows, day, config["window_days"])
         if len(history) < config["min_history_days"]:
             expected, passed, details = "chưa đủ lịch sử để so sánh", True, {}

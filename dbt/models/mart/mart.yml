@@ -16,7 +16,7 @@ models:
       - name: date_key
         data_tests: [unique, not_null]
   - name: fct_order_line
-    description: Grain là một dòng hàng.
+    description: Grain là một dòng hàng. Build được theo khoảng ngày.
     columns:
       - name: order_date
         data_tests: [not_null]
@@ -27,7 +27,7 @@ models:
                 to: ref('dim_product')
                 field: product_id
   - name: fct_payment
-    description: Grain là một lần thanh toán.
+    description: Grain là một lần thanh toán. Build được theo khoảng ngày.
     columns:
       - name: payment_id
         data_tests: [unique, not_null]

@@ -1,8 +1,10 @@
 """Gọi dbt bằng tiến trình con, dùng cùng database với ứng dụng."""
 
+import json
 import os
 import subprocess
 import sys
+from datetime import date
 
 from psycopg.conninfo import conninfo_to_dict
 
@@ -39,6 +41,13 @@ def run_dbt(*args: str) -> str:
     return result.stdout
 
 
-def build() -> str:
-    """Build staging, mart và chạy dbt test. Test không đạt chỉ là cảnh báo."""
-    return run_dbt("build")
+def build(start: date | None = None, end: date | None = None) -> str:
+    """Build staging, mart và chạy dbt test. Test không đạt chỉ là cảnh báo.
+
+    Không truyền ngày: tính lại toàn bộ, luôn đúng. Có khoảng ngày: bảng fact chỉ tính lại các ngày
+    đó, nên người gọi phải truyền đủ những ngày vừa nạp.
+    """
+    if start is None or end is None:
+        return run_dbt("build", "--full-refresh")
+    days = {"start_date": start.isoformat(), "end_date": end.isoformat()}
+    return run_dbt("build", "--vars", json.dumps(days))

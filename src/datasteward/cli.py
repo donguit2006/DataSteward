@@ -76,6 +76,12 @@ def ingest(
     ] = False,
 ) -> None:
     """Nạp CSV vào schema raw. File đã sửa thay cho lần nạp cũ của cùng ngày."""
+    if _ingest(start, days, table, force):
+        raise typer.Exit(1)
+
+
+def _ingest(start: date, days: int, table: list[str] | None = None, force: bool = False) -> bool:
+    """Trả về True nếu có file nạp thất bại."""
     failed = False
     with connect() as conn:
         for offset in range(days):
@@ -89,14 +95,35 @@ def ingest(
                     f"{day} {result.source_table}: {result.status}, {result.row_count} dòng{detail}"
                 )
                 failed |= result.status == "failed"
-    if failed:
-        raise typer.Exit(1)
+    return failed
 
 
 @app.command()
-def transform() -> None:
-    """Chạy dbt build: staging, mart và dbt test."""
-    typer.echo(build())
+def transform(
+    start: Annotated[
+        str | None,
+        typer.Option(metavar="YYYY-MM-DD", help="Chỉ build từ ngày này; bỏ trống thì build hết"),
+    ] = None,
+    days: DaysOption = 1,
+) -> None:
+    """Chạy dbt build: staging, mart và dbt test. Mặc định tính lại toàn bộ."""
+    if start is None:
+        typer.echo(build())
+    else:
+        first = parse_date(start)
+        typer.echo(build(first, first + timedelta(days=days - 1)))
+
+
+@app.command()
+def backfill(start: DateOption, days: DaysOption = 1) -> None:
+    """Chạy lại cả pipeline cho một khoảng ngày: nạp, build đúng các ngày đó, rồi kiểm tra."""
+    failed = _ingest(start, days)
+    end = start + timedelta(days=days - 1)
+    typer.echo(f"Đang build dbt từ {start} đến {end}")
+    build(start, end)
+    check(start, days)
+    if failed:
+        raise typer.Exit(1)
 
 
 @app.command()

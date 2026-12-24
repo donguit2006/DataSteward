@@ -91,6 +91,7 @@ erDiagram
 
 - `staging`: `stg_customers`, `stg_products`, `stg_orders`, `stg_order_items`, `stg_payments`. Giữ cột `load_id` để truy vết. Ép kiểu bằng macro an toàn.
 - `mart`: `dim_customer`, `dim_product`, `dim_date`, `fct_order_line` (grain: một dòng hàng), `fct_payment`, `agg_daily_revenue`.
+- Hai bảng fact có cột `business_date` (ngày của file) và build được theo khoảng ngày: xóa các ngày đó rồi chèn lại, trong một transaction. Các bảng mart còn lại nhỏ nên luôn build lại hết.
 
 ## Luật kiểm tra
 

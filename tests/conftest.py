@@ -56,5 +56,10 @@ def conn():
             "TRUNCATE ops.load_history, ops.incident, ops.check_result, eval.scenario, eval.run"
             " RESTART IDENTITY CASCADE"
         )
+        # Build theo khoảng ngày giữ nguyên các ngày khác, nên dòng của test trước cũng phải dọn.
+        for table in ("mart.fct_order_line", "mart.fct_payment"):
+            found = connection.execute("SELECT to_regclass(%s) AS name", (table,)).fetchone()
+            if found["name"]:
+                connection.execute(f"TRUNCATE {table}")
         connection.commit()
         yield connection

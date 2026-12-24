@@ -29,7 +29,9 @@ def load_lineage() -> dict[str, TableNode]:
         raise ManifestMissingError("Chưa có manifest.json, hãy chạy dbt trước") from error
 
     models = {k: n for k, n in manifest["nodes"].items() if n["resource_type"] == "model"}
-    tables: dict[str, dict[str, Any]] = manifest["sources"] | models
+    # Bảng fact đọc ops.load_history để biết ngày của file, nhưng đó không phải dữ liệu bán hàng.
+    sources = {k: n for k, n in manifest["sources"].items() if n["schema"] != "ops"}
+    tables: dict[str, dict[str, Any]] = sources | models
     full_names = {key: f"{node['schema']}.{node['name']}" for key, node in tables.items()}
     return {
         full_names[key]: TableNode(

@@ -9,3 +9,8 @@ sources:
       - name: orders
       - name: order_items
       - name: payments
+  - name: ops
+    schema: ops
+    description: Nhật ký nạp, dùng để biết một dòng thuộc ngày nào.
+    tables:
+      - name: load_history

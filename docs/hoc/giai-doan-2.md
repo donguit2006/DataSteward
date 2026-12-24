@@ -33,4 +33,4 @@ uv run datasteward transform
 2. **`ref()` hơn viết thẳng tên bảng ở điểm nào?** dbt biết phụ thuộc để sắp thứ tự, vẽ lineage, và đổi schema theo môi trường.
 3. **Nạp trùng `orders` vì sao làm doanh thu gấp đôi?** Join `order_items` với hai bản của cùng đơn nhân đôi số dòng (fan-out). Test `test_duplicate_load_is_visible_in_mart` chứng minh.
 4. **Vì sao cần cả regex lẫn `pg_input_is_valid`?** PostgreSQL chấp nhận `'now'` là ngày và `'NaN'` là số. Regex chặn chúng, còn `pg_input_is_valid` chặn giá trị đúng dạng nhưng sai như `2026-02-30`.
-5. **Khi nào chuyển sang incremental model?** Khi build lại toàn bộ quá lâu. Đổi lại phải xử lý dữ liệu đến muộn và sửa dữ liệu cũ; với vài nghìn dòng thì chưa cần.
+5. **Khi nào chuyển sang incremental model?** Khi build lại toàn bộ quá lâu. Đổi lại phải xử lý dữ liệu đến muộn và sửa dữ liệu cũ. Hai bảng fact sau này đã chuyển sang build theo ngày, xem [giai-doan-13.md](giai-doan-13.md).
