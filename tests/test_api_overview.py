@@ -12,6 +12,7 @@ from datasteward.evaluation.runner import create_run
 from datasteward.faults.demo import DEMO_FAULTS, prepare_demo
 from datasteward.faults.inject import prepare_scenario
 from datasteward.faults.scenarios import get_scenario, save_scenario
+from datasteward.ingestion.loader import load_file
 
 
 @pytest.fixture(scope="module")
@@ -47,9 +48,37 @@ def test_overview_uses_latest_run_of_each_day(client, conn, tmp_path):
     assert rows["orders"] == loaded  # gồm cả lần nạp trùng
     assert [incident["incident_id"] for incident in body["open_incidents"]] == [incident_id]
 
-    conn.execute("UPDATE ops.incident SET status = 'confirmed'")
+
+@pytest.mark.parametrize("status", ["open", "awaiting_review", "confirmed", "rejected"])
+def test_overview_lists_incidents_until_they_are_resolved(client, conn, status):
+    """Đã xác nhận chỉ là biết nguyên nhân. Dữ liệu chưa sửa thì sự cố vẫn phải hiện ra."""
+    conn.execute(
+        "INSERT INTO ops.incident (business_date, title, status) VALUES ('2026-10-01', 'x', %s)",
+        (status,),
+    )
+    conn.commit()
+    [incident] = client.get("/api/overview").json()["open_incidents"]
+    assert incident["status"] == status
+    conn.execute("UPDATE ops.incident SET status = 'resolved', resolved_at = now()")
     conn.commit()
     assert client.get("/api/overview").json()["open_incidents"] == []
+
+
+def test_overview_counts_only_rows_still_in_raw(client, conn, tmp_path):
+    scenario = get_scenario("s01")
+    prepare_scenario(conn, scenario, tmp_path, build_models=False)
+    load_file(conn, tmp_path, "orders", scenario.business_date)
+    run_checks(conn, scenario.business_date)
+    conn.commit()
+    body = client.get("/api/overview", params={"days": 1}).json()
+    in_raw = conn.execute(
+        "SELECT count(*) AS n FROM raw.orders JOIN ops.load_history USING (load_id)"
+        " WHERE business_date = %s",
+        (scenario.business_date,),
+    ).fetchone()["n"]
+    [day] = body["days"]
+    assert {item["table"]: item["rows"] for item in day["tables"]}["orders"] == in_raw
+    assert day["failed"] == 0 and body["open_incidents"] == []
 
 
 def test_replay_mode_blocks_writes(client, conn, monkeypatch):
@@ -59,6 +88,7 @@ def test_replay_mode_blocks_writes(client, conn, monkeypatch):
     for response in (
         client.post("/api/incidents/1/investigations"),
         client.put("/api/investigations/1/review", json={"verdict": "confirmed"}),
+        client.put("/api/incidents/1/resolution", json={"note": "x"}),
     ):
         assert response.status_code == 403
         assert response.json()["error"]["code"] == "replay_mode"

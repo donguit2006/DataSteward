@@ -19,7 +19,7 @@ flowchart LR
 | --- | --- |
 | Dagster | lịch chạy, thứ tự nạp, dbt, kiểm tra |
 | dbt | staging, mart, test, `manifest.json` cho lineage |
-| `checks` | luật Python/SQL, ghi `check_result`, tạo `incident` |
+| `checks` | luật Python/SQL, ghi `check_result`, mở và đóng `incident` |
 | `agent` | vòng lặp, công cụ, gọi LLM |
 | `api` | REST và SSE |
 | `web` | giao diện |

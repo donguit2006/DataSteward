@@ -17,7 +17,8 @@ flowchart LR
 
 ## Điểm chính
 
-- **Nạp dữ liệu chạy lại được:** file cùng checksum không bị nạp hai lần. Nguồn đổi cột vẫn nạp được, lỗi lộ ra ở bước kiểm tra.
+- **Nạp dữ liệu chạy lại được:** file cùng checksum không bị nạp hai lần, file đã sửa thay hẳn bản cũ của ngày đó. Nguồn đổi cột vẫn nạp được, lỗi lộ ra ở bước kiểm tra.
+- **Khép kín vòng xử lý:** phát hiện, điều tra, duyệt, nạp lại, kiểm tra lại. Sự cố tự đóng khi mọi luật đạt và mở lại nếu lỗi quay lại.
 - **Agent tự viết, không dùng framework:** sáu công cụ, tối đa 10 bước, mọi kết luận phải dẫn tới bước có thật.
 - **Giới hạn quyền ở nhiều lớp:** SQL được phân tích cú pháp và chỉ nhận `SELECT`; agent dùng user PostgreSQL chỉ đọc; đáp án đánh giá nằm ở schema mà user đó không đọc được.
 - **Đánh giá có đối chứng:** agent so với luật if/else, SQL viết sẵn và một lần gọi LLM không công cụ, trên hai bộ kịch bản báo cáo riêng. Ở bộ khó, cùng một cảnh báo có thể do lỗi dữ liệu hoặc do kinh doanh thật.
@@ -69,6 +70,25 @@ docker compose exec api datasteward demo --yes
 | API | http://localhost:18000/docs |
 | Dagster | http://localhost:13000 |
 | PostgreSQL | `127.0.0.1:15432` |
+
+### Sửa sự cố
+
+Giả làm bên cung cấp gửi lại file đúng, rồi nạp lại. Lệnh đầu ghi đè file CSV trong `data/incoming`.
+
+```powershell
+docker compose exec api datasteward generate --days 30
+```
+```powershell
+docker compose exec api datasteward ingest --days 30
+```
+```powershell
+docker compose exec api datasteward transform
+```
+```powershell
+docker compose exec api datasteward check --days 30
+```
+
+Cả bốn sự cố chuyển sang "Đã xử lý". Chạy lại `datasteward demo` để có lại bốn sự cố.
 
 ### Bật agent
 

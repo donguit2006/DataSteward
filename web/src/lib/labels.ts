@@ -6,6 +6,7 @@ export const incidentStatusLabels: Record<IncidentStatus, string> = {
   awaiting_review: 'Chờ duyệt',
   confirmed: 'Đã xác nhận',
   rejected: 'Đã bác bỏ',
+  resolved: 'Đã xử lý',
 }
 
 export const investigationStatusLabels: Record<Investigation['status'], string> = {

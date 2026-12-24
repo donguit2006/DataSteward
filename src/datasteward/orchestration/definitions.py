@@ -43,7 +43,10 @@ def raw_tables(context: AssetExecutionContext, config: IngestConfig) -> Material
         if result.status == "failed":
             context.log.warning("%s nạp thất bại: %s", result.source_table, result.error)
     return MaterializeResult(
-        metadata={r.source_table: f"{r.status}, {r.row_count} dòng" for r in results}
+        metadata={
+            r.source_table: f"{r.status}, {r.row_count} dòng, thay {r.replaced} lần nạp cũ"
+            for r in results
+        }
     )
 
 
@@ -55,7 +58,7 @@ def dbt_models(context: AssetExecutionContext) -> None:
 
 @asset(partitions_def=daily, group_name="pipeline", deps=[dbt_models])
 def quality_checks(context: AssetExecutionContext) -> MaterializeResult:
-    """Chạy luật kiểm tra và tạo sự cố. Dữ liệu lỗi không làm run thất bại."""
+    """Chạy luật kiểm tra, mở hoặc đóng sự cố. Dữ liệu lỗi không làm run thất bại."""
     with connect() as conn:
         check_run = run_checks(conn, date.fromisoformat(context.partition_key))
     for outcome in check_run.failures:
@@ -65,6 +68,7 @@ def quality_checks(context: AssetExecutionContext) -> MaterializeResult:
             "passed": len(check_run.outcomes) - len(check_run.failures),
             "failed": len(check_run.failures),
             "incident_id": check_run.incident_id or "không có",
+            "resolved_incident_id": check_run.resolved_incident_id or "không có",
         }
     )
 

@@ -1,14 +1,16 @@
 """Dữ liệu vào và ra của API. OpenAPI và type TypeScript của web đều sinh từ đây."""
 
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from datasteward.agent.schemas import Evidence, RootCauseType
 from datasteward.evaluation.runner import Method
 
-IncidentStatus = Literal["open", "investigating", "awaiting_review", "confirmed", "rejected"]
+IncidentStatus = Literal[
+    "open", "investigating", "awaiting_review", "confirmed", "rejected", "resolved"
+]
 InvestigationStatus = Literal["running", "done", "failed"]
 Verdict = Literal["confirmed", "rejected"]
 
@@ -33,6 +35,10 @@ class IncidentSummary(BaseModel):
     title: str
     status: IncidentStatus
     created_at: datetime
+    resolved_at: datetime | None
+    resolution_note: str | None = Field(
+        description="Lý do người dùng tự đóng; null khi đóng vì mọi luật đã đạt lại"
+    )
 
 
 class IncidentPage(BaseModel):
@@ -112,6 +118,10 @@ class ReviewRequest(BaseModel):
     note: str | None = Field(default=None, max_length=2000)
 
 
+class ResolutionRequest(BaseModel):
+    note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
 class FailingCheck(BaseModel):
     check_name: str
     table_name: str
@@ -147,7 +157,9 @@ class DayOverview(BaseModel):
     business_date: date
     passed: int
     failed: int
-    tables: list[TableRows] = Field(description="Số dòng nạp thành công, tính cả các lần nạp lại")
+    tables: list[TableRows] = Field(
+        description="Số dòng đang có trong raw, tính cả các lần nạp trùng"
+    )
 
 
 class Overview(BaseModel):

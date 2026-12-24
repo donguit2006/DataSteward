@@ -123,7 +123,8 @@ TOOLS = {
         "Các bảng thượng nguồn mà một bảng phụ thuộc vào.", GetLineageArgs, get_lineage
     ),
     "get_load_history": Tool(
-        "Các lần nạp file của một bảng raw đến ngày sự cố: checksum, số dòng, trạng thái.",
+        "Các lần nạp file của một bảng raw đến ngày sự cố: checksum, số dòng, trạng thái. "
+        "Lần nạp `replaced` đã bị lần nạp sau thay, không còn dòng nào trong raw.",
         GetLoadHistoryArgs,
         get_load_history,
     ),

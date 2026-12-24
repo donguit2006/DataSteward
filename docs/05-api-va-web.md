@@ -8,7 +8,8 @@
 | GET | `/api/overview` | trạng thái ngày mới nhất, số dòng theo ngày |
 | GET | `/api/incidents?status=&date=` | danh sách, có phân trang |
 | GET | `/api/incidents/{id}` | chi tiết, luật lỗi, các lần điều tra |
-| POST | `/api/incidents/{id}/investigations` | bắt đầu điều tra, trả 202; 409 nếu đang chạy |
+| POST | `/api/incidents/{id}/investigations` | bắt đầu điều tra, trả 202; 409 nếu đang chạy, đã xác nhận hoặc đã xử lý |
+| PUT | `/api/incidents/{id}/resolution` | tự đóng sự cố không cần sửa dữ liệu, bắt buộc có lý do |
 | GET | `/api/investigations/{id}` | kết luận và các bước |
 | GET | `/api/investigations/{id}/events` | SSE: `step`, `done`, `failed` |
 | PUT | `/api/investigations/{id}/review` | duyệt kết luận |
@@ -23,9 +24,9 @@ Lỗi trả về dạng `{"error": {"code": "...", "message": "..."}}`.
 
 | Đường dẫn | Nội dung |
 | --- | --- |
-| `/` | thẻ trạng thái, biểu đồ số dòng và kết quả kiểm tra theo ngày, sự cố đang mở |
+| `/` | thẻ trạng thái, biểu đồ số dòng và kết quả kiểm tra theo ngày, mọi sự cố chưa `resolved` |
 | `/incidents` | bảng có lọc |
-| `/incidents/:id` | luật lỗi, nút Điều tra, dòng thời gian các bước, SQL có tô màu, kết luận, nút duyệt |
+| `/incidents/:id` | luật lỗi, cách xử lý hoặc lý do đã đóng, nút Điều tra, dòng thời gian các bước, SQL có tô màu, kết luận, nút duyệt |
 | `/lineage` | đồ thị React Flow, bảng lỗi tô đỏ, bấm để xem chi tiết |
 | `/evaluation` | so sánh bốn phương pháp, bộ chính và bộ khó tách riêng, xem lại từng ca sai |
 

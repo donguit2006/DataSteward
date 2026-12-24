@@ -60,6 +60,8 @@ export const incident = {
   title: '2 cảnh báo chất lượng ngày 16/10/2026',
   status: 'open',
   created_at: '2026-10-17T01:00:00Z',
+  resolved_at: null,
+  resolution_note: null,
   checks: [
     {
       check_id: 1,

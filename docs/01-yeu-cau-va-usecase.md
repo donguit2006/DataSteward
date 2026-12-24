@@ -16,7 +16,7 @@ MVP không có đăng nhập. Web chạy local hoặc ở chế độ phát lạ
 
 ```mermaid
 flowchart LR
-  DE((DE)) --> UC3 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10
+  DE((DE)) --> UC3 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11
   DA((DA)) --> UC4 & UC5
   S((Scheduler)) --> UC1 & UC2
   UC1[UC1 Nạp dữ liệu]
@@ -29,6 +29,7 @@ flowchart LR
   UC8[UC8 Duyệt kết luận]
   UC9[UC9 Xem lineage]
   UC10[UC10 Đánh giá]
+  UC11[UC11 Xử lý xong sự cố]
 ```
 
 ## Đặc tả
@@ -36,12 +37,13 @@ flowchart LR
 ### UC1. Nạp dữ liệu
 - **Đầu vào:** `data/incoming/YYYY-MM-DD/{customers,products,orders,order_items,payments}.csv`
 - **Luồng chính:** tính checksum, ghi `ops.load_history`, nạp vào `raw`, chụp `ops.schema_snapshot`.
-- **Ngoại lệ:** checksum đã nạp thì bỏ qua và ghi trạng thái `skipped`. File có cột lạ hoặc thiếu cột vẫn nạp được. File hỏng thì trạng thái `failed`.
+- **File đã sửa:** mỗi bảng, mỗi ngày chỉ có một lần nạp còn hiệu lực. File khác nội dung thì thay lần nạp cũ, lần cũ chuyển sang `replaced`. Ngày bị nạp trùng thì nạp lại cũng thay hết các bản thừa.
+- **Ngoại lệ:** checksum đã nạp thì bỏ qua và ghi trạng thái `skipped`. File có cột lạ hoặc thiếu cột vẫn nạp được. File hỏng thì trạng thái `failed`, dữ liệu đang có giữ nguyên.
 - **Chấp nhận:** nạp cùng một file hai lần (không `--force`) không tăng số dòng.
 
 ### UC2. Biến đổi và kiểm tra
 - **Luồng chính:** dbt build staging và mart, chạy các luật kiểm tra, ghi `ops.check_result`. Luật không đạt thì tạo `ops.incident`.
-- **Quy tắc:** các cảnh báo cùng `business_date` gộp vào một sự cố. Chạy lại không tạo sự cố trùng.
+- **Quy tắc:** các cảnh báo cùng `business_date` gộp vào một sự cố. Chạy lại không tạo sự cố trùng: cảnh báo như cũ thì giữ trạng thái, khác đi thì mở lại, đạt hết thì đóng (UC11).
 - **Chấp nhận:** dữ liệu sạch thì không có sự cố nào.
 
 ### UC3. Cấy lỗi
@@ -73,6 +75,12 @@ flowchart LR
 ### UC10. Đánh giá
 - DE chạy bộ kịch bản cho bốn phương pháp: `agent`, `llm_single`, `rules`, `playbook`. Web hiện bảng so sánh.
 - Hai bộ kịch bản: `main` (30 ca, mỗi ca một lỗi) và `hard` (38 ca, cùng cảnh báo nhưng khác nguyên nhân). Báo cáo riêng, không cộng chung.
+
+### UC11. Xử lý xong sự cố
+- **Dữ liệu hỏng:** DE đặt file đúng vào `data/incoming` rồi chạy lại ngày đó. Mọi luật đạt thì sự cố tự chuyển sang `resolved`.
+- **Dữ liệu đúng:** cảnh báo sẽ không bao giờ hết, nên DE tự đóng trên web và phải ghi lý do.
+- **Quy tắc:** `confirmed` chỉ là đã biết nguyên nhân, sự cố vẫn đang mở. Lỗi quay lại thì sự cố mở lại.
+- **Chấp nhận:** sau khi nạp lại file đúng, không còn dòng trùng ở `raw`, `staging`, `mart` và sự cố của ngày đó đã đóng.
 
 ## Yêu cầu phi chức năng
 

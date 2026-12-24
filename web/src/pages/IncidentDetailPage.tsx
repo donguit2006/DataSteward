@@ -6,6 +6,7 @@ import { useReplayMode } from '../api/useReplayMode'
 import { useInvestigation } from '../api/useInvestigation'
 import { ConclusionCard } from '../components/ConclusionCard'
 import { Empty, QueryState } from '../components/QueryState'
+import { ResolutionCard } from '../components/ResolutionCard'
 import { ReviewCard } from '../components/ReviewCard'
 import { StatusBadge } from '../components/StatusBadge'
 import { StepTimeline } from '../components/StepTimeline'
@@ -54,7 +55,8 @@ function IncidentView({ incident }: { incident: Incident }) {
   const { investigations } = incident
   const selected = Number(params.get('investigation')) || investigations[0]?.investigation_id
   const running = investigations.some((item) => item.status === 'running')
-  const canInvestigate = !useReplayMode() && incident.status !== 'confirmed'
+  const closed = incident.status === 'confirmed' || incident.status === 'resolved'
+  const canInvestigate = !useReplayMode() && !closed
 
   return (
     <>
@@ -80,6 +82,9 @@ function IncidentView({ incident }: { incident: Incident }) {
 
       <h2>Luật không đạt</h2>
       <ChecksTable checks={incident.checks} />
+
+      <h2>Xử lý</h2>
+      <ResolutionCard incident={incident} />
 
       <h2>Điều tra</h2>
       {selected === undefined ? (

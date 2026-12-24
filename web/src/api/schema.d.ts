@@ -123,6 +123,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_id}/resolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Resolve Incident
+         * @description Người dùng tự đóng một sự cố không cần sửa dữ liệu, ví dụ doanh số giảm thật.
+         *
+         *     Sự cố do dữ liệu hỏng thì không cần gọi: sửa dữ liệu xong, bước kiểm tra tự đóng nó.
+         */
+        put: operations["resolve_incident_api_incidents__incident_id__resolution_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/investigations/{investigation_id}": {
         parameters: {
             query?: never;
@@ -233,7 +255,7 @@ export interface components {
             failed: number;
             /**
              * Tables
-             * @description Số dòng nạp thành công, tính cả các lần nạp lại
+             * @description Số dòng đang có trong raw, tính cả các lần nạp trùng
              */
             tables: components["schemas"]["TableRows"][];
         };
@@ -481,12 +503,19 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "open" | "investigating" | "awaiting_review" | "confirmed" | "rejected";
+            status: "open" | "investigating" | "awaiting_review" | "confirmed" | "rejected" | "resolved";
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Resolution Note
+             * @description Lý do người dùng tự đóng; null khi đóng vì mọi luật đã đạt lại
+             */
+            resolution_note: string | null;
             /** Checks */
             checks: components["schemas"]["Check"][];
             /** Investigations */
@@ -514,12 +543,19 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "open" | "investigating" | "awaiting_review" | "confirmed" | "rejected";
+            status: "open" | "investigating" | "awaiting_review" | "confirmed" | "rejected" | "resolved";
             /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Resolution Note
+             * @description Lý do người dùng tự đóng; null khi đóng vì mọi luật đã đạt lại
+             */
+            resolution_note: string | null;
         };
         /** InvestigationDetail */
         InvestigationDetail: {
@@ -670,6 +706,11 @@ export interface components {
             only_normal_correct: number;
             /** None Correct */
             none_correct: number;
+        };
+        /** ResolutionRequest */
+        ResolutionRequest: {
+            /** Note */
+            note: string;
         };
         /** Review */
         Review: {
@@ -897,7 +938,7 @@ export interface operations {
     list_incidents_api_incidents_get: {
         parameters: {
             query?: {
-                status?: ("open" | "investigating" | "awaiting_review" | "confirmed" | "rejected") | null;
+                status?: ("open" | "investigating" | "awaiting_review" | "confirmed" | "rejected" | "resolved") | null;
                 date?: string | null;
                 limit?: number;
                 offset?: number;
@@ -995,6 +1036,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvestigationStarted"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resolve_incident_api_incidents__incident_id__resolution_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolutionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentSummary"];
                 };
             };
             /** @description Client Error */

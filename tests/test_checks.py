@@ -6,9 +6,10 @@ import pytest
 from datasteward.checks.rules import compare_schemas
 from datasteward.checks.runner import run_checks
 from datasteward.dbt_runner import build
+from datasteward.faults.hard import HARD_SCENARIOS
 from datasteward.faults.inject import prepare_scenario
 from datasteward.faults.scenarios import SCENARIOS, get_scenario
-from datasteward.generator.sales import generate_days, write_day
+from datasteward.generator.sales import HISTORY_DAYS, generate_days, write_day
 from datasteward.ingestion.loader import load_day, load_file
 
 START = date(2026, 10, 1)
@@ -101,6 +102,102 @@ def test_rerun_does_not_create_second_incident(conn, tmp_path):
         "SELECT DISTINCT run_id FROM ops.incident_check JOIN ops.check_result USING (check_id)"
     ).fetchall()
     assert linked == [{"run_id": second.run_id}]
+
+
+def reload_clean_day(conn, tmp_path, scenario, tables=None):
+    """Bên cung cấp gửi lại file đúng: ghi đè file lỗi rồi nạp như bình thường."""
+    *_, day = generate_days(scenario.seed, scenario.start, HISTORY_DAYS + 1)
+    write_day(day, tmp_path)
+    load_day(conn, tmp_path, scenario.business_date, tables=tables)
+
+
+def set_status(conn, status, note=None):
+    conn.execute(
+        "UPDATE ops.incident SET status = %s, resolution_note = %s,"
+        " resolved_at = CASE WHEN %s = 'resolved' THEN now() END",
+        (status, note, status),
+    )
+
+
+@pytest.mark.parametrize("scenario_id", ["s01", "s07", "s13", "s19", "s25"])
+def test_reloading_the_correct_file_resolves_the_incident(conn, tmp_path, scenario_id):
+    scenario = get_scenario(scenario_id)
+    incident_id = prepare_scenario(conn, scenario, tmp_path, build_models=False)
+    alerts = conn.execute("SELECT * FROM ops.incident_check").fetchall()
+    set_status(conn, "confirmed")
+
+    reload_clean_day(conn, tmp_path, scenario)
+    check_run = run_checks(conn, scenario.business_date)
+
+    assert (check_run.failures, check_run.incident_id) == ([], None)
+    assert check_run.resolved_incident_id == incident_id
+    [incident] = incidents(conn)
+    assert incident["status"] == "resolved" and incident["resolved_at"] is not None
+    assert incident["resolution_note"] is None
+    # Cảnh báo cũ còn nguyên để xem lại, và kiểm tra lần nữa không đóng lại lần hai.
+    assert conn.execute("SELECT * FROM ops.incident_check").fetchall() == alerts
+    assert run_checks(conn, scenario.business_date).resolved_incident_id is None
+
+
+def test_fixing_one_of_two_faults_reopens_the_incident(conn, tmp_path):
+    scenario = next(s for s in HARD_SCENARIOS if len(s.faults) > 1)
+    prepare_scenario(conn, scenario, tmp_path, build_models=False)
+    set_status(conn, "confirmed")
+    first, second = (fault.table for fault in scenario.faults)
+
+    reload_clean_day(conn, tmp_path, scenario, [first])
+    assert run_checks(conn, scenario.business_date).failures
+    assert incidents(conn)[0]["status"] == "open"  # còn lỗi thứ hai, phải điều tra lại được
+    reload_clean_day(conn, tmp_path, scenario, [second])
+    run_checks(conn, scenario.business_date)
+    assert incidents(conn)[0]["status"] == "resolved"
+
+
+@pytest.mark.parametrize("status", ["open", "awaiting_review", "confirmed", "rejected"])
+def test_same_alerts_keep_the_status(conn, tmp_path, status):
+    scenario = get_scenario("s01")
+    prepare_scenario(conn, scenario, tmp_path, build_models=False)
+    set_status(conn, status)
+    run_checks(conn, scenario.business_date)
+    assert incidents(conn)[0]["status"] == status
+
+
+@pytest.mark.parametrize("closing_note", [None, "tưởng là dữ liệu đúng"])
+def test_fault_that_comes_back_reopens_the_incident(conn, tmp_path, closing_note):
+    scenario = get_scenario("s01")
+    prepare_scenario(conn, scenario, tmp_path, build_models=False)
+    if closing_note:
+        set_status(conn, "resolved", closing_note)
+    reload_clean_day(conn, tmp_path, scenario)
+    run_checks(conn, scenario.business_date)
+    load_file(conn, tmp_path, "orders", scenario.business_date, force=True)
+    run_checks(conn, scenario.business_date)
+    [incident] = incidents(conn)
+    assert (incident["status"], incident["resolved_at"]) == ("open", None)
+
+
+def test_incident_closed_by_hand_stays_closed_until_alerts_change(conn, tmp_path):
+    scenario = get_scenario("s07")
+    prepare_scenario(conn, scenario, tmp_path, build_models=False)
+    set_status(conn, "resolved", "xả kho, doanh số thật")
+    run_checks(conn, scenario.business_date)
+    [incident] = incidents(conn)
+    assert incident["status"] == "resolved"
+    assert incident["resolution_note"] == "xả kho, doanh số thật"
+
+    load_file(conn, tmp_path, "payments", scenario.business_date, force=True)
+    run_checks(conn, scenario.business_date)
+    [incident] = incidents(conn)
+    assert (incident["status"], incident["resolution_note"]) == ("open", None)
+
+
+def test_changed_alerts_do_not_interrupt_a_running_investigation(conn, tmp_path):
+    scenario = get_scenario("s01")
+    prepare_scenario(conn, scenario, tmp_path, build_models=False)
+    set_status(conn, "investigating")
+    load_file(conn, tmp_path, "orders", scenario.business_date, force=True)
+    run_checks(conn, scenario.business_date)
+    assert incidents(conn)[0]["status"] == "investigating"
 
 
 def test_yesterday_fault_does_not_flag_today(conn, tmp_path):

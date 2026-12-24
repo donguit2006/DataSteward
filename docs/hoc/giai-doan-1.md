@@ -17,7 +17,7 @@
 
 ## Lý do thiết kế
 
-- **Idempotent nhờ checksum.** Chạy lại cùng file không tăng dòng. Checksum tính trên nội dung nên đổi tên file không đánh lừa được.
+- **Idempotent nhờ checksum.** Chạy lại cùng file không tăng dòng. Checksum tính trên nội dung nên đổi tên file không đánh lừa được. File đã sửa thì thay bản cũ của cùng ngày, xem `giai-doan-12.md`.
 - **Không đặt UNIQUE trên checksum,** vì `--force` phải mô phỏng được loader nạp trùng. Do đó cần `pg_advisory_xact_lock`: hai tiến trình cùng kiểm tra rồi cùng nạp là lỗi race condition.
 - **Nhật ký và dữ liệu cùng transaction.** Không thể có "ghi success nhưng thiếu dòng".
 - **JSONB ở `raw`.** Nguồn đổi tên cột thì vẫn nạp được, lỗi lộ ra ở bước kiểm tra với đầy đủ bằng chứng gốc.

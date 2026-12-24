@@ -6,8 +6,9 @@ const TONES: Record<string, Tone> = {
   open: 'critical',
   investigating: 'active',
   awaiting_review: 'warning',
-  confirmed: 'good',
+  confirmed: 'active', // biết nguyên nhân, dữ liệu chưa sửa
   rejected: 'neutral',
+  resolved: 'good',
   running: 'active',
   done: 'good',
   failed: 'critical',

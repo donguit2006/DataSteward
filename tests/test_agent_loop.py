@@ -248,6 +248,25 @@ def test_start_rejects_missing_and_confirmed_incident(conn, incident_id):
         start_investigation(conn, incident_id, "fake")
 
 
+def test_start_rejects_resolved_incident(conn, incident_id):
+    conn.execute("UPDATE ops.incident SET status = 'resolved', resolved_at = now()")
+    with pytest.raises(IncidentClosedError, match="xử lý xong"):
+        start_investigation(conn, incident_id, "fake")
+
+
+@pytest.mark.parametrize("last_turn", [[submit()], LLMError("hết quota")])
+def test_incident_resolved_during_investigation_stays_resolved(conn, incident_id, last_turn):
+    class DataFixedMeanwhile(FakeLLM):
+        def complete(self, system, messages, tools):
+            conn.execute("UPDATE ops.incident SET status = 'resolved', resolved_at = now()")
+            conn.commit()
+            return super().complete(system, messages, tools)
+
+    _, _, status, _ = investigate(conn, incident_id, DataFixedMeanwhile([sql()], last_turn))
+    assert status["run"] in ("done", "failed")
+    assert status["incident"] == "resolved"
+
+
 def test_duplicate_load_end_to_end(conn, tmp_path):
     """Dữ liệu thật, công cụ thật, chỉ LLM là giả."""
     build()

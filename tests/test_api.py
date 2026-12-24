@@ -108,6 +108,41 @@ def test_rejected_incident_can_be_investigated_again(client, incident_id):
     assert client.get(f"/api/incidents/{incident_id}").json()["status"] == "awaiting_review"
 
 
+def test_close_an_incident_by_hand(client, conn):
+    add_incidents(conn, (1, "rejected"))
+    url = "/api/incidents/1/resolution"
+    for body in ({}, {"note": ""}, {"note": "   "}):
+        assert client.put(url, json=body).status_code == 422
+    assert client.get("/api/incidents/1").json()["status"] == "rejected"
+
+    response = client.put(url, json={"note": "  xả kho, doanh số thật "})
+    assert response.status_code == 200
+    body = client.get("/api/incidents/1").json()
+    assert (body["status"], body["resolution_note"]) == ("resolved", "xả kho, doanh số thật")
+    assert body["resolved_at"] == response.json()["resolved_at"] is not None
+
+    again = client.put(url, json={"note": "lần hai"})
+    assert again.status_code == 409 and error_code(again) == "incident_resolved"
+    start = client.post("/api/incidents/1/investigations")
+    assert start.status_code == 409 and error_code(start) == "incident_resolved"
+    assert error_code(client.put("/api/incidents/99/resolution", json={"note": "x"})) == "not_found"
+
+
+@pytest.mark.parametrize("status", ["resolved", "open"])
+def test_late_review_does_not_change_the_incident(client, conn, incident_id, status):
+    """Dữ liệu đã sửa hoặc đã đổi: vẫn ghi được ý kiến, nhưng trạng thái sự cố giữ nguyên."""
+    started = client.post(f"/api/incidents/{incident_id}/investigations").json()
+    conn.execute(
+        "UPDATE ops.incident SET status = %s,"
+        " resolved_at = CASE WHEN %s = 'resolved' THEN now() END",
+        (status, status),
+    )
+    conn.commit()
+    url = f"/api/investigations/{started['investigation_id']}/review"
+    assert client.put(url, json={"verdict": "confirmed"}).json()["verdict"] == "confirmed"
+    assert client.get(f"/api/incidents/{incident_id}").json()["status"] == status
+
+
 def running_investigation(conn, incident_id):
     row = conn.execute(
         "INSERT INTO ops.investigation (incident_id, status, model, prompt_version)"
@@ -128,6 +163,8 @@ def test_conflicts_while_running(client, conn):
         f"/api/investigations/{investigation_id}/review", json={"verdict": "confirmed"}
     )
     assert response.status_code == 409 and error_code(response) == "not_finished"
+    response = client.put("/api/incidents/1/resolution", json={"note": "x"})
+    assert response.status_code == 409 and error_code(response) == "already_running"
 
 
 def test_restart_closes_interrupted_investigations(client, conn):

@@ -203,7 +203,8 @@
                     "investigating",
                     "awaiting_review",
                     "confirmed",
-                    "rejected"
+                    "rejected",
+                    "resolved"
                   ],
                   "type": "string"
                 },
@@ -360,6 +361,66 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InvestigationStarted"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/api/incidents/{incident_id}/resolution": {
+      "put": {
+        "summary": "Resolve Incident",
+        "description": "Người dùng tự đóng một sự cố không cần sửa dữ liệu, ví dụ doanh số giảm thật.\n\nSự cố do dữ liệu hỏng thì không cần gọi: sửa dữ liệu xong, bước kiểm tra tự đóng nó.",
+        "operationId": "resolve_incident_api_incidents__incident_id__resolution_put",
+        "parameters": [
+          {
+            "name": "incident_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Incident Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolutionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentSummary"
                 }
               }
             }
@@ -667,7 +728,7 @@
             },
             "type": "array",
             "title": "Tables",
-            "description": "Số dòng nạp thành công, tính cả các lần nạp lại"
+            "description": "Số dòng đang có trong raw, tính cả các lần nạp trùng"
           }
         },
         "type": "object",
@@ -1253,7 +1314,8 @@
               "investigating",
               "awaiting_review",
               "confirmed",
-              "rejected"
+              "rejected",
+              "resolved"
             ],
             "title": "Status"
           },
@@ -1261,6 +1323,30 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note",
+            "description": "Lý do người dùng tự đóng; null khi đóng vì mọi luật đã đạt lại"
           },
           "checks": {
             "items": {
@@ -1284,6 +1370,8 @@
           "title",
           "status",
           "created_at",
+          "resolved_at",
+          "resolution_note",
           "checks",
           "investigations"
         ],
@@ -1332,7 +1420,8 @@
               "investigating",
               "awaiting_review",
               "confirmed",
-              "rejected"
+              "rejected",
+              "resolved"
             ],
             "title": "Status"
           },
@@ -1340,6 +1429,30 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note",
+            "description": "Lý do người dùng tự đóng; null khi đóng vì mọi luật đã đạt lại"
           }
         },
         "type": "object",
@@ -1348,7 +1461,9 @@
           "business_date",
           "title",
           "status",
-          "created_at"
+          "created_at",
+          "resolved_at",
+          "resolution_note"
         ],
         "title": "IncidentSummary"
       },
@@ -1819,6 +1934,21 @@
         ],
         "title": "PairTotals",
         "description": "Hai ca cùng cảnh báo: một ca lỗi thật, một ca không phải lỗi."
+      },
+      "ResolutionRequest": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "title": "ResolutionRequest"
       },
       "Review": {
         "properties": {

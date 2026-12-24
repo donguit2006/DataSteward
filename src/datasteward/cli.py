@@ -71,9 +71,11 @@ def ingest(
     start: DateOption = DEFAULT_START,
     days: DaysOption = HISTORY_DAYS,
     table: Annotated[list[str] | None, typer.Option(help="Chỉ nạp các bảng này")] = None,
-    force: Annotated[bool, typer.Option(help="Nạp cả khi file đã được nạp trước đó")] = False,
+    force: Annotated[
+        bool, typer.Option(help="Cố ý nạp thêm một bản nữa, để mô phỏng lỗi nạp trùng")
+    ] = False,
 ) -> None:
-    """Nạp CSV vào schema raw."""
+    """Nạp CSV vào schema raw. File đã sửa thay cho lần nạp cũ của cùng ngày."""
     failed = False
     with connect() as conn:
         for offset in range(days):
@@ -81,6 +83,8 @@ def ingest(
             results = load_day(conn, get_settings().incoming_dir, day, tables=table, force=force)
             for result in results:
                 detail = f" ({result.error})" if result.error else ""
+                if result.replaced:
+                    detail = f", thay {result.replaced} lần nạp cũ"
                 typer.echo(
                     f"{day} {result.source_table}: {result.status}, {result.row_count} dòng{detail}"
                 )
@@ -97,12 +101,14 @@ def transform() -> None:
 
 @app.command()
 def check(start: DateOption = DEFAULT_START, days: DaysOption = HISTORY_DAYS) -> None:
-    """Chạy luật kiểm tra cho từng ngày, tạo sự cố nếu có luật không đạt."""
+    """Chạy luật kiểm tra cho từng ngày, mở sự cố nếu có luật không đạt, đóng nếu đã đạt lại."""
     with connect() as conn:
         for offset in range(days):
             check_run = run_checks(conn, start + timedelta(days=offset))
             total, failed = len(check_run.outcomes), check_run.failures
             typer.echo(f"{check_run.business_date}: {total - len(failed)}/{total} luật đạt")
+            if check_run.resolved_incident_id:
+                typer.echo(f"  Sự cố #{check_run.resolved_incident_id} đã xử lý xong")
             for outcome in failed:
                 typer.echo(
                     f"  KHÔNG ĐẠT {outcome.check_name} {outcome.table_name}:"

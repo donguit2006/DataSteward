@@ -98,3 +98,43 @@ it('bản demo chỉ đọc thì không hiện nút ghi nào', async () => {
   expect(await screen.findByText('Bản phát lại, chỉ xem được')).toBeTruthy()
   expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Phát lại từng bước'])
 })
+
+it('đóng bằng tay một sự cố không cần sửa dữ liệu, phải có lý do', async () => {
+  let current: object = { ...incident, status: 'rejected' }
+  const requests = mockApi({
+    'GET /api/incidents/1': () => ({ body: current }),
+    'PUT /api/incidents/1/resolution': () => {
+      current = {
+        ...incident,
+        status: 'resolved',
+        resolved_at: '2026-10-17T03:00:00Z',
+        resolution_note: 'xả kho',
+      }
+      return { body: current }
+    },
+  })
+  renderApp('/incidents/1')
+  await userEvent.click(await screen.findByText('Dữ liệu đúng, không cần sửa'))
+  const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Đóng sự cố' })
+  await userEvent.type(screen.getByLabelText('Lý do đóng'), '   ')
+  expect(button.disabled).toBe(true)
+  await userEvent.type(screen.getByLabelText('Lý do đóng'), 'xả kho ')
+  await userEvent.click(button)
+
+  expect(await screen.findByText('Người dùng tự đóng: xả kho')).toBeTruthy()
+  expect(requests.find((r) => r.key.startsWith('PUT'))!.body).toEqual({ note: 'xả kho' })
+  expect(screen.getByText('Đã xử lý')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Điều tra|Đóng/ })).toBeNull()
+})
+
+it('sự cố tự đóng thì nói rõ vì mọi luật đã đạt', async () => {
+  mockApi({
+    'GET /api/incidents/1': {
+      body: { ...incident, status: 'resolved', resolved_at: '2026-10-17T03:00:00Z' },
+    },
+  })
+  renderApp('/incidents/1')
+  expect(await screen.findByText(/mọi luật đều đạt/)).toBeTruthy()
+  expect(screen.getByRole('cell', { name: 'unique_order_id' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Điều tra|Đóng/ })).toBeNull()
+})

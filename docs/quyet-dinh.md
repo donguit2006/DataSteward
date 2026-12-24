@@ -35,7 +35,7 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **Chưa đủ 3 ngày lịch sử** thì luật so sánh coi là đạt.
 - **Cấy lỗi chỉ ở ngày cuối của lịch sử.** Biến thể "đổi ngày" là đổi ngày bắt đầu lịch sử.
 - **Nạp trùng `order_items` và `payments`** được phát hiện bằng `row_count_daily`, vì `unique_order_id` chỉ xét đơn hàng.
-- **Chạy lại một ngày:** sự cố giữ trạng thái, danh sách cảnh báo thay bằng lần chạy mới nhất. Nếu lần chạy lại đạt hết thì sự cố vẫn giữ nguyên để người phụ trách tự đóng.
+- **Chạy lại một ngày:** sự cố giữ trạng thái, danh sách cảnh báo thay bằng lần chạy mới nhất. Nếu lần chạy lại đạt hết thì sự cố vẫn giữ nguyên để người phụ trách tự đóng. *(Đã thay ngày 24/12/2026, xem mục "Khép vòng sự cố".)*
 - **Lịch Dagster mặc định tắt,** vì không có hệ thống nguồn gửi file mỗi ngày.
 
 ## Giai đoạn 4
@@ -119,3 +119,16 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **`playbook` không phải so sánh ngang điều kiện.** Người viết đã đọc code cấy lỗi của cả hai bộ, kể cả tham số holdout. Test chỉ dùng dev, nhưng điểm holdout của nó không phải là "chưa thấy bao giờ".
 - **Kết quả: 30/30 và 38/38.** Hệ quả là trên hai bộ này agent không thể hơn `playbook` về độ chính xác. Giữ kết quả này trong README thay vì làm đề khó thêm cho `playbook` thua.
 - **`rules` giữ nguyên,** không gộp với `playbook`. Hai cái trả lời hai câu hỏi: chỉ nhìn cảnh báo thì được tới đâu, và biết trước phải so cái gì thì được tới đâu.
+
+## Khép vòng sự cố (24/12/2026)
+
+- **Nạp lại thì xóa dòng cũ trong `raw` và chèn dòng mới, trong một transaction.** Cách khác là giữ dòng cũ và đánh dấu hết hiệu lực. Khi đó mọi nơi đọc `raw` (luật kiểm tra, dbt, SQL của agent) đều phải nhớ lọc, quên một chỗ là sai số. Cái giá: dòng của file cũ không còn trong database. Nhật ký nạp, cấu trúc file cũ và các bước điều tra vẫn còn. Muốn giữ cả file cũ thì lưu file theo phiên bản ở nơi khác, dự án chưa làm.
+- **Thay tự động, không cần cờ.** Mỗi bảng mỗi ngày chỉ có một file, nên file mới của cùng ngày luôn là bản thay thế. `--force` giữ nghĩa cũ, cố ý chèn thêm một bản để mô phỏng lỗi nạp trùng, không dùng để sửa.
+- **File mới không đọc được thì giữ nguyên dữ liệu cũ.** Nhưng file đọc được mà thiếu dòng thì vẫn thay; bước kiểm tra sẽ báo.
+- **Sự cố chỉ tự đóng khi mọi luật của ngày đó đạt,** không đóng ngay lúc nạp. Nạp lại chưa chắc đã đúng.
+- **`confirmed` vẫn tính là đang mở.** Trước đây trang Tổng quan ẩn cả `confirmed` và `rejected`, dù dữ liệu chưa sửa. Test cũ khẳng định cách ẩn này nên đã được viết lại theo quy tắc mới.
+- **Cảnh báo khác lần kiểm tra trước thì mở lại sự cố.** Cần cho ngày có hai lỗi: sửa xong một lỗi mà sự cố vẫn `confirmed` thì không điều tra lỗi còn lại được. So cả số đo, nên lỗi khác nguyên nhân mà trùng tên luật vẫn bị phát hiện.
+- **Đóng bằng tay phải có lý do,** vì cảnh báo vẫn còn. Chưa có nút mở lại bằng tay.
+- **Đang điều tra mà dữ liệu được sửa** thì sự cố thành `resolved`, lần điều tra vẫn chạy nốt nhưng không ghi đè trạng thái.
+- **Kiểm tra đọc `staging` (view), nên đạt được cả khi `mart` chưa build lại.** Chạy bằng CLI phải theo thứ tự `ingest`, `transform`, `check`. Dagster luôn chạy đúng thứ tự này.
+- **Web không có nút nạp lại.** Hệ thống không tự sửa dữ liệu; đưa file đúng vào là việc của người vận hành.

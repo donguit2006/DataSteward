@@ -15,7 +15,8 @@ CREATE TABLE ops.load_history (
     checksum       text        NOT NULL,
     business_date  date        NOT NULL,
     row_count      integer     NOT NULL DEFAULT 0 CHECK (row_count >= 0),
-    status         text        NOT NULL CHECK (status IN ('success','skipped','failed')),
+    status         text        NOT NULL CHECK (status IN ('success','skipped','failed','replaced')),
+    -- replaced: tung thanh cong, da bi lan nap sau thay va khong con dong nao trong raw
     loaded_at      timestamptz NOT NULL DEFAULT now(),
     dagster_run_id text
 );
@@ -65,8 +66,12 @@ CREATE TABLE ops.incident (
     business_date date        NOT NULL UNIQUE,
     title         text        NOT NULL,
     status        text        NOT NULL DEFAULT 'open'
-                  CHECK (status IN ('open','investigating','awaiting_review','confirmed','rejected')),
-    created_at    timestamptz NOT NULL DEFAULT now()
+                  CHECK (status IN ('open','investigating','awaiting_review','confirmed','rejected',
+                                    'resolved')),
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    resolved_at   timestamptz,
+    resolution_note text,  -- ly do nguoi dung tu dong; NULL khi buoc kiem tra tu dong dong
+    CONSTRAINT incident_resolved_check CHECK ((status = 'resolved') = (resolved_at IS NOT NULL))
 );
 
 CREATE TABLE ops.incident_check (

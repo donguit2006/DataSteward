@@ -39,7 +39,12 @@ class IncidentNotFoundError(Exception):
 
 
 class IncidentClosedError(Exception):
-    """Sự cố đã được xác nhận, điều tra lại sẽ ghi đè trạng thái đó."""
+    """Sự cố đã xác nhận hoặc đã xử lý, điều tra lại sẽ ghi đè trạng thái đó."""
+
+    def __init__(self, incident_id: int, status: str) -> None:
+        label = "xác nhận" if status == "confirmed" else "xử lý xong"
+        super().__init__(f"Sự cố #{incident_id} đã được {label}")
+        self.status = status
 
 
 def load_prompt(version: str) -> str:
@@ -61,8 +66,8 @@ def start_investigation(conn: DictConnection, incident_id: int, model: str) -> i
         ).fetchone()
         if incident is None:
             raise IncidentNotFoundError(f"Không có sự cố #{incident_id}")
-        if incident["status"] == "confirmed":
-            raise IncidentClosedError(f"Sự cố #{incident_id} đã được xác nhận")
+        if incident["status"] in ("confirmed", "resolved"):
+            raise IncidentClosedError(incident_id, incident["status"])
         try:
             with conn.transaction():
                 row = conn.execute(
@@ -317,10 +322,7 @@ def _finish(conn: DictConnection, investigation_id: int, conclusion: Conclusion)
             ),
         ).fetchone()
         if row:
-            conn.execute(
-                "UPDATE ops.incident SET status = 'awaiting_review' WHERE incident_id = %s",
-                (row["incident_id"],),
-            )
+            _leave_investigating(conn, row["incident_id"], "awaiting_review")
 
 
 def fail_investigation(conn: DictConnection, investigation_id: int, error: str) -> None:
@@ -332,7 +334,12 @@ def fail_investigation(conn: DictConnection, investigation_id: int, error: str) 
             (error, investigation_id),
         ).fetchone()
         if row:
-            conn.execute(
-                "UPDATE ops.incident SET status = 'open' WHERE incident_id = %s",
-                (row["incident_id"],),
-            )
+            _leave_investigating(conn, row["incident_id"], "open")
+
+
+def _leave_investigating(conn: DictConnection, incident_id: int, status: str) -> None:
+    # Dữ liệu có thể được sửa trong lúc agent chạy. Khi đó sự cố đã `resolved`, không ghi đè.
+    conn.execute(
+        "UPDATE ops.incident SET status = %s WHERE incident_id = %s AND status = 'investigating'",
+        (status, incident_id),
+    )

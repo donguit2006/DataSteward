@@ -1,4 +1,8 @@
-"""Nạp CSV vào schema `raw` và ghi nhật ký vào `ops.load_history`."""
+"""Nạp CSV vào schema `raw` và ghi nhật ký vào `ops.load_history`.
+
+Mỗi bảng, mỗi ngày chỉ có một file, nên cũng chỉ có một lần nạp còn hiệu lực. File đã sửa được nạp
+lại thì thay hẳn lần nạp cũ: xóa dòng cũ và chèn dòng mới trong cùng một transaction.
+"""
 
 import csv
 import hashlib
@@ -26,6 +30,7 @@ class LoadResult:
     status: str  # success | skipped | failed
     row_count: int
     error: str | None = None
+    replaced: int = 0  # số lần nạp cũ của ngày này đã bị thay
 
 
 def load_day(
@@ -53,6 +58,7 @@ def load_file(
     force: bool = False,
     run_id: str | None = None,
 ) -> LoadResult:
+    """Nạp một file. `force` cố ý chèn thêm một bản nữa, để mô phỏng loader lỗi nạp trùng."""
     if table not in TABLES:
         raise ValueError(f"Bảng không hợp lệ: {table}")
     file_name = f"{business_date.isoformat()}/{table}.csv"
@@ -77,18 +83,33 @@ def load_file(
     with conn.transaction():
         # Khóa theo bảng để hai tiến trình không cùng thấy "chưa nạp" rồi cùng nạp.
         conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"load:{table}",))
-        already_loaded = conn.execute(
-            """SELECT 1 FROM ops.load_history
-               WHERE source_table = %s AND checksum = %s AND status = 'success' LIMIT 1""",
-            (table, checksum),
-        ).fetchone()
-        if already_loaded and not force:
+        active = conn.execute(
+            """SELECT load_id, business_date, checksum FROM ops.load_history
+               WHERE source_table = %s AND status = 'success'
+                 AND (business_date = %s OR checksum = %s)""",
+            (table, business_date, checksum),
+        ).fetchall()
+        same_day = [load for load in active if load["business_date"] == business_date]
+        # Ngày này đã có đúng một bản và chính là file này, hoặc file này là của ngày khác gửi lại.
+        # Nếu file bị nạp trùng (hai bản) thì không bỏ qua, để lần nạp này thay cả hai.
+        up_to_date = [load["checksum"] for load in same_day] == [checksum]
+        if not force and (up_to_date or len(active) > len(same_day)):
             return LoadResult(record("skipped", checksum), table, "skipped", 0)
 
         try:
             columns, rows = parse_csv(content)
         except BrokenFileError as error:
             return LoadResult(record("failed", checksum), table, "failed", 0, str(error))
+
+        # Chỉ xóa sau khi đã đọc được file mới: file hỏng không làm mất dữ liệu đang có.
+        replaced = [] if force else [load["load_id"] for load in same_day]
+        if replaced:
+            delete = sql.SQL("DELETE FROM raw.{} WHERE load_id = ANY(%s)")
+            conn.execute(delete.format(sql.Identifier(table)), (replaced,))
+            conn.execute(
+                "UPDATE ops.load_history SET status = 'replaced' WHERE load_id = ANY(%s)",
+                (replaced,),
+            )
 
         load_id = record("success", checksum, len(rows))
         copy = sql.SQL("COPY raw.{} (load_id, row_num, data) FROM STDIN")
@@ -103,7 +124,7 @@ def load_file(
                     for i, column in enumerate(columns)
                 ],
             )
-    return LoadResult(load_id, table, "success", len(rows))
+    return LoadResult(load_id, table, "success", len(rows), replaced=len(replaced))
 
 
 def parse_csv(content: bytes) -> tuple[list[str], list[list[str]]]:

@@ -117,8 +117,8 @@ def _row_count(table: str, day: str) -> Plan:
                 (2, f"{len(today)} lần nạp cùng checksum {today[0]['checksum']}"),
                 (3, f"Số dòng theo load_id: {count['rows']}"),
             ],
-            f"Xóa các dòng của load_id {[load['load_id'] for load in today[1:]]} trong {table}, "
-            "chạy lại dbt, và kiểm tra vì sao bước nạp bị chạy lại với --force.",
+            "Nạp lại ngày này bằng lệnh ingest, không dùng --force: bản mới thay cho cả "
+            f"{len(today)} lần nạp. Sau đó chạy lại dbt và kiểm tra vì sao file bị nạp lại.",
         )
     elif today and today[0]["row_count"] < usual * 0.6:
         others = yield _call(

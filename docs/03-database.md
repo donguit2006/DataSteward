@@ -25,7 +25,28 @@ Vòng lặp agent ghi log bằng kết nối của ứng dụng. Chỉ các côn
 
 `eval.result` có một dòng cho mỗi lần chạy: khóa là `(run_id, scenario_id, attempt)`.
 
-Database tạo trước ngày 24/12/2026 cần chạy lần lượt các file (chạy lại vẫn an toàn, không xóa dữ liệu):
+## Trạng thái lần nạp và sự cố
+
+`ops.load_history.status`: `success` là lần nạp đang có dòng trong `raw`. `replaced` là lần nạp từng thành công nhưng đã bị thay, không còn dòng nào trong `raw`; nhật ký và `schema_snapshot` của nó vẫn giữ. `skipped` và `failed` chưa từng ghi vào `raw`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> open: có luật không đạt
+  open --> investigating: bấm Điều tra
+  investigating --> awaiting_review: có kết luận
+  investigating --> open: điều tra thất bại
+  awaiting_review --> confirmed: xác nhận
+  awaiting_review --> rejected: bác bỏ
+  rejected --> investigating: điều tra lại
+  confirmed --> resolved: sửa dữ liệu, mọi luật đạt
+  resolved --> open: lỗi quay lại
+```
+
+Sơ đồ chỉ vẽ đường chính. Mọi trạng thái đều chuyển sang `resolved` khi kiểm tra lại đạt hết, và về `open` khi cảnh báo khác lần kiểm tra trước (trừ lúc đang điều tra). `resolution_note` là lý do người dùng tự đóng, NULL nếu bước kiểm tra tự đóng.
+
+## Nâng cấp database cũ
+
+Database có sẵn cần chạy lần lượt các file sau (chạy lại vẫn an toàn, không xóa dữ liệu):
 
 ```powershell
 Get-Content sql/migrations/2026-12-14_hard_suite.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U datasteward
@@ -35,6 +56,9 @@ Get-Content sql/migrations/2026-12-19_repeat.sql | docker compose exec -T postgr
 ```
 ```powershell
 Get-Content sql/migrations/2026-12-24_playbook.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U datasteward
+```
+```powershell
+Get-Content sql/migrations/2026-12-24_resolve.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U datasteward
 ```
 
 ## ERD phần ops

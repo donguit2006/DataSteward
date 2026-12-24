@@ -122,7 +122,8 @@ def get_overview(days: Annotated[int, Query(ge=1, le=90)] = 30) -> Any:
             (days,),
         ).fetchall()
         incidents = conn.execute(
-            """SELECT * FROM ops.incident WHERE status NOT IN ('confirmed', 'rejected')
+            # `confirmed` mới chỉ là biết nguyên nhân, dữ liệu vẫn chưa sửa nên vẫn đang mở.
+            """SELECT * FROM ops.incident WHERE status <> 'resolved'
                ORDER BY business_date DESC LIMIT 10"""
         ).fetchall()
     return {"days": rows, "open_incidents": incidents}
@@ -173,11 +174,7 @@ def list_incidents(
 @app.get("/api/incidents/{incident_id}", response_model=models.IncidentDetail)
 def get_incident(incident_id: int) -> Any:
     with connect() as conn:
-        incident = conn.execute(
-            "SELECT * FROM ops.incident WHERE incident_id = %s", (incident_id,)
-        ).fetchone()
-        if incident is None:
-            raise ApiError(404, "not_found", f"Không có sự cố #{incident_id}")
+        incident = _find_incident(conn, incident_id)
         checks = conn.execute(
             """SELECT c.* FROM ops.incident_check JOIN ops.check_result c USING (check_id)
                WHERE incident_id = %s ORDER BY check_id""",
@@ -209,10 +206,31 @@ def create_investigation(incident_id: int, background: BackgroundTasks) -> Any:
     except AlreadyRunningError as error:
         raise ApiError(409, "already_running", str(error)) from error
     except IncidentClosedError as error:
-        raise ApiError(409, "incident_confirmed", str(error)) from error
+        raise ApiError(409, f"incident_{error.status}", str(error)) from error
     # Chạy trong thread pool sau khi đã trả 202.
     background.add_task(run_investigation, investigation_id, llm)
     return {"investigation_id": investigation_id}
+
+
+@app.put("/api/incidents/{incident_id}/resolution", response_model=models.IncidentSummary)
+def resolve_incident(incident_id: int, body: models.ResolutionRequest) -> Any:
+    """Người dùng tự đóng một sự cố không cần sửa dữ liệu, ví dụ doanh số giảm thật.
+
+    Sự cố do dữ liệu hỏng thì không cần gọi: sửa dữ liệu xong, bước kiểm tra tự đóng nó.
+    """
+    with connect() as conn:
+        incident = conn.execute(
+            """UPDATE ops.incident
+               SET status = 'resolved', resolved_at = now(), resolution_note = %s
+               WHERE incident_id = %s AND status NOT IN ('investigating', 'resolved')
+               RETURNING *""",
+            (body.note, incident_id),
+        ).fetchone()
+        if incident is None:
+            if _find_incident(conn, incident_id)["status"] == "investigating":
+                raise ApiError(409, "already_running", "Sự cố đang được điều tra")
+            raise ApiError(409, "incident_resolved", f"Sự cố #{incident_id} đã được xử lý xong")
+    return incident
 
 
 @app.get("/api/investigations/{investigation_id}", response_model=models.InvestigationDetail)
@@ -244,9 +262,11 @@ def review_investigation(investigation_id: int, body: models.ReviewRequest) -> A
             (investigation_id, body.verdict, body.note),
         ).fetchone()
         # Trạng thái sự cố đi theo lần điều tra mới nhất, duyệt lại lần cũ thì không đổi.
+        # Sự cố đã xử lý, hoặc đã mở lại vì dữ liệu đổi, cũng không đổi theo ý kiến về kết luận cũ.
         conn.execute(
             """UPDATE ops.incident SET status = %s
-               WHERE incident_id = %s AND NOT EXISTS (
+               WHERE incident_id = %s AND status IN ('awaiting_review', 'confirmed', 'rejected')
+                 AND NOT EXISTS (
                    SELECT 1 FROM ops.investigation
                    WHERE incident_id = %s AND investigation_id > %s)""",
             (
@@ -358,6 +378,15 @@ def latest_check_run(conn: DictConnection) -> dict[str, Any] | None:
         """SELECT run_id, business_date FROM ops.check_result
            ORDER BY business_date DESC, check_id DESC LIMIT 1"""
     ).fetchone()
+
+
+def _find_incident(conn: DictConnection, incident_id: int) -> dict[str, Any]:
+    row = conn.execute(
+        "SELECT * FROM ops.incident WHERE incident_id = %s", (incident_id,)
+    ).fetchone()
+    if row is None:
+        raise ApiError(404, "not_found", f"Không có sự cố #{incident_id}")
+    return row
 
 
 def _find_investigation(conn: DictConnection, investigation_id: int) -> dict[str, Any]:
