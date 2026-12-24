@@ -5,6 +5,7 @@ import logging
 import time
 from dataclasses import dataclass
 from datetime import date
+from itertools import count
 from pathlib import Path
 from typing import Any
 
@@ -131,34 +132,53 @@ class Investigation:
             UserMessage(describe_incident(self.conn, self.incident["incident_id"]))
         ]
         max_steps, max_tokens = settings.agent_max_steps, settings.agent_max_tokens
-        out_of_tokens = False
-        for step_no in range(1, max_steps + 1):
-            response = self.llm.complete(system, messages, tools)
+        out_of_tokens = fixing = False
+        for step_no in count(1):
+            # Chỉ nhắc bằng lời thì LLM có thể bỏ qua và chạy thêm một truy vấn vô ích, nên lượt
+            # cuối chỉ còn đúng một công cụ để gọi.
+            last_turn = step_no >= max_steps or out_of_tokens
+            offered = [t for t in tools if t.name == SUBMIT_TOOL] if last_turn else tools
+            response = self.llm.complete(system, messages, offered)
             turn_tokens = self._count_tokens(response)
 
             started = time.monotonic()
-            step = self._execute(response)
+            step = self._execute(response, last_turn)
             self._save_step(step_no, step, round((time.monotonic() - started) * 1000))
             if step.conclusion:
                 return step.conclusion
-            if out_of_tokens:
-                return _gave_up(f"Đã dùng {self.new_tokens} token, hết giới hạn cho phép.")
-
-            # Đoán lượt tới tốn bằng lượt này. Nếu sẽ chạm trần thì báo trước để LLM còn kịp
-            # kết luận, giống như khi sắp hết bước.
-            out_of_tokens = self.new_tokens + turn_tokens >= max_tokens
+            if fixing:
+                return _gave_up("Kết luận ở lượt cuối không hợp lệ, sửa một lần vẫn không được.")
+            if last_turn:
+                if step.tool_name != SUBMIT_TOOL:
+                    limit = f"{self.new_tokens} token" if out_of_tokens else f"hết {max_steps} bước"
+                    return _gave_up(f"Đã dùng {limit} mà chưa có kết luận.")
+                # Đã trả lời nhưng sai định dạng hoặc dẫn nhầm bước: cho sửa đúng một lần, vượt
+                # giới hạn một lượt, thay vì bỏ cả cuộc điều tra.
+                fixing = True
+            else:
+                # Đoán lượt tới tốn bằng lượt này. Nếu sẽ chạm trần thì báo trước để LLM còn kịp
+                # kết luận, giống như khi sắp hết bước.
+                out_of_tokens = self.new_tokens + turn_tokens >= max_tokens
             # Lịch sử chỉ được nối thêm, không sửa phần đã gửi: giữ cache và khối suy luận.
             messages.append(response)
-            messages += self._reply(step_no, step, response, max_steps - step_no, out_of_tokens)
-        return _gave_up(f"Đã dùng hết {max_steps} bước mà chưa có kết luận.")
+            if fixing:
+                note = (
+                    f"[Bước {step_no}] Kết luận chưa được nhận. Sửa lỗi dưới đây rồi gọi lại"
+                    f" {SUBMIT_TOOL}, chỉ được sửa một lần."
+                )
+            else:
+                note = _progress_note(step_no, max_steps - step_no, out_of_tokens)
+            messages += self._reply(note, step, response)
 
-    def _execute(self, response: LLMResponse) -> _Step:
+    def _execute(self, response: LLMResponse, last_turn: bool) -> _Step:
         """Chạy lệnh gọi công cụ đầu tiên. Lỗi LLM có thể tự sửa được ghi vào bước."""
         if not response.tool_calls:
             return _Step("none", {"text": response.text[:2000]}, error="LLM không gọi công cụ nào")
         call = response.tool_calls[0]
         step = _Step(call.name, call.arguments)
         try:
+            if last_turn and call.name != SUBMIT_TOOL:
+                raise ToolError(f"Không chạy: lượt cuối chỉ nhận {SUBMIT_TOOL}.")
             args = parse_args(call.name, call.arguments)
             if isinstance(args, Conclusion):
                 check_evidence(args, self.valid_steps)
@@ -170,19 +190,7 @@ class Investigation:
             step.error = str(error)
         return step
 
-    def _reply(
-        self,
-        step_no: int,
-        step: _Step,
-        response: LLMResponse,
-        remaining: int,
-        out_of_tokens: bool,
-    ) -> list[Message]:
-        note = f"[Bước {step_no}, còn {remaining} bước]"
-        if out_of_tokens:
-            note += " Sắp hết token."
-        if out_of_tokens or remaining == 1:
-            note += f" Lượt tới là lượt cuối, hãy gọi {SUBMIT_TOOL}."
+    def _reply(self, note: str, step: _Step, response: LLMResponse) -> list[Message]:
         if not response.tool_calls:
             return [UserMessage(f"{note}\nHãy gọi một công cụ, hoặc {SUBMIT_TOOL} để kết thúc.")]
         body = step.error or json.dumps(step.result, ensure_ascii=False)
@@ -291,6 +299,15 @@ def check_evidence(conclusion: Conclusion, valid_steps: set[int]) -> None:
         raise ToolError("Kết luận khác inconclusive phải có ít nhất một bằng chứng")
     if cause not in TYPES_WITHOUT_TABLE and not conclusion.root_cause_table:
         raise ToolError(f"Kết luận {cause} phải có root_cause_table")
+
+
+def _progress_note(step_no: int, remaining: int, out_of_tokens: bool) -> str:
+    note = f"[Bước {step_no}, còn {remaining} bước]"
+    if out_of_tokens:
+        note += " Sắp hết token."
+    if out_of_tokens or remaining == 1:
+        note += f" Lượt tới là lượt cuối, hãy gọi {SUBMIT_TOOL}."
+    return note
 
 
 def _gave_up(reason: str) -> Conclusion:

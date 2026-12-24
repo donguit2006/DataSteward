@@ -148,7 +148,7 @@ Dự án có 68 ca dựng sẵn, biết trước đáp án, gồm cả ca có l�
 - **Bộ chính quá dễ** để phân biệt các phương pháp, vì luật if/else đã đúng hết.
 - **Bộ khó mới lộ ra khác biệt.** Luật if/else đổ lỗi cho dữ liệu ở 16 trong 18 ca kinh doanh thật, vì nó chỉ thấy cảnh báo.
 - **SQL viết sẵn đúng hết, nhưng không công bằng:** người viết đã biết trước các loại lỗi và đã đọc code tạo lỗi. Con số này cho biết đề giải được, và agent không thể hơn nó về độ chính xác trên hai bộ này.
-- **Agent giỏi tới đâu thì chưa biết.** Hai cột LLM cần API key nên chưa có số.
+- **Agent giỏi tới đâu thì chưa biết.** Mới [chạy thử vài ca](docs/danh-gia.md#chạy-thử-với-llm-thật-25122026) với LLM thật để kiểm tra vòng lặp, chưa chấm điểm.
 
 <details>
 <summary>Số liệu chi tiết: tách phần dev và holdout</summary>
@@ -250,6 +250,8 @@ Cả bốn sự cố chuyển sang "Đã xử lý". Chạy lại `datasteward de
 | `LLM_PROVIDER` | `anthropic`, hoặc `openai` cho mọi API tương thích OpenAI |
 | `LLM_API_KEY` | khóa của bạn |
 | `LLM_MODEL` | tên model; để trống với `anthropic` thì dùng `claude-opus-5-5` |
+| `LLM_BASE_URL` | địa chỉ API, khi dùng nhà cung cấp khác OpenAI |
+| `LLM_REASONING_EFFORT` | mức suy luận (`low`, `medium`, `high`) nếu model có hỗ trợ; chỉ dùng với `openai` |
 
 </details>
 
@@ -337,6 +339,7 @@ uv run python benchmarks/run.py
 
 ## Giới hạn
 
-- **Chưa chạy thật:** agent với LLM thật, và gửi cảnh báo tới Slack hay Discord. Hai phần này mới thử với máy chủ giả trong test.
+- **Agent chưa được chấm điểm với LLM thật,** mới chạy thử vài ca.
+- **Chưa gửi cảnh báo tới Slack hay Discord thật,** mới thử với máy chủ giả trong test.
 - **Dữ liệu và lỗi đều là tổng hợp.** Kết quả không nói lên độ chính xác trên dữ liệu thật.
 - **Chỉ có năm loại lỗi.** Không có đăng nhập, không xử lý dữ liệu theo thời gian thực, không tự sửa dữ liệu.

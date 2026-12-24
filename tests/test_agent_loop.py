@@ -27,9 +27,11 @@ class FakeLLM:
     def __init__(self, *turns):
         self.turns = list(turns)
         self.seen = []
+        self.offered = []
 
     def complete(self, system, messages, tools):
         self.seen.append(list(messages))
+        self.offered.append([tool.name for tool in tools])
         turn = self.turns.pop(0)
         if isinstance(turn, Exception):
             raise turn
@@ -160,6 +162,45 @@ def test_step_limit(conn, incident_id):
     assert "lượt cuối" in llm.seen[-1][-1].content
 
 
+def test_last_turn_only_offers_the_conclusion(conn, incident_id):
+    llm = FakeLLM(*[[sql()] for _ in range(9)], [submit()])
+    conclusion, *_ = investigate(conn, incident_id, llm)
+    assert conclusion.root_cause_type == "duplicate_load"
+    assert all("run_sql" in names for names in llm.offered[:-1])
+    assert llm.offered[-1] == ["submit_conclusion"]
+
+
+def test_other_tools_do_not_run_on_the_last_turn(conn, incident_id):
+    *_, steps = investigate(conn, incident_id, FakeLLM(*[[sql()] for _ in range(10)]))
+    assert steps[8]["tool_result"] is not None
+    assert steps[9]["tool_result"] is None and "lượt cuối" in steps[9]["error"]
+
+
+def test_conclusion_rejected_on_the_last_turn_can_be_fixed_once(conn, incident_id):
+    llm = FakeLLM(*[[sql()] for _ in range(9)], [submit(steps=(99,))], [submit()])
+    conclusion, _, status, steps = investigate(conn, incident_id, llm)
+    assert conclusion.root_cause_type == "duplicate_load" and status["run"] == "done"
+    assert len(steps) == 11
+    assert llm.offered[-1] == ["submit_conclusion"]
+    # LLM phải thấy lỗi cụ thể mới sửa được.
+    assert "không tồn tại" in llm.seen[-1][-1].content
+    assert "chỉ được sửa một lần" in llm.seen[-1][-1].content
+
+
+def test_conclusion_is_fixed_only_once(conn, incident_id):
+    llm = FakeLLM(*[[sql()] for _ in range(9)], *[[submit(steps=(99,))] for _ in range(5)])
+    conclusion, _, status, steps = investigate(conn, incident_id, llm)
+    assert conclusion.root_cause_type == "inconclusive" and status["run"] == "done"
+    assert len(steps) == 11
+
+
+def test_conclusion_can_be_fixed_when_out_of_tokens(conn, incident_id, monkeypatch):
+    monkeypatch.setattr(get_settings(), "agent_max_tokens", 250)
+    llm = FakeLLM([sql()], [sql()], [submit(steps=(99,))], [submit()])
+    conclusion, _, _, steps = investigate(conn, incident_id, llm)
+    assert conclusion.root_cause_type == "duplicate_load" and len(steps) == 4
+
+
 def test_token_limit(conn, incident_id, monkeypatch):
     monkeypatch.setattr(get_settings(), "agent_max_tokens", 250)
     llm = FakeLLM(*[[sql()] for _ in range(20)])
@@ -169,6 +210,7 @@ def test_token_limit(conn, incident_id, monkeypatch):
     # Lượt cuối phải được báo trước, và chỉ báo đúng một lần.
     assert "Sắp hết token. Lượt tới là lượt cuối" in llm.seen[2][-1].content
     assert "lượt cuối" not in llm.seen[1][-1].content
+    assert "run_sql" in llm.offered[1] and llm.offered[2] == ["submit_conclusion"]
 
 
 def test_can_conclude_on_the_last_turn_before_the_token_limit(conn, incident_id, monkeypatch):

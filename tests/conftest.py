@@ -30,6 +30,8 @@ os.environ["AGENT_DATABASE_URL"] = _with_database(_base.agent_database_url, _tes
 os.environ["LLM_PROVIDER"] = "scripted"
 os.environ["LLM_MODEL"] = ""
 os.environ["LLM_API_KEY"] = ""
+os.environ["LLM_BASE_URL"] = ""
+os.environ["LLM_REASONING_EFFORT"] = ""
 os.environ["SCRIPTED_DELAY_SECONDS"] = "0"
 os.environ["REPLAY_MODE"] = "false"
 # Cũng không để test gửi tin tới webhook thật.

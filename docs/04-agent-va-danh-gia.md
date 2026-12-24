@@ -5,7 +5,7 @@
 1. Nhận ngữ cảnh: sự cố, các luật lỗi, danh sách bảng.
 2. LLM nêu giả thuyết và chọn một công cụ.
 3. Code kiểm tra tham số, chạy công cụ, lưu `agent_step`.
-4. Lặp lại đến khi LLM gọi `submit_conclusion`, hoặc hết số bước hay token (kết luận `inconclusive`). Lượt cuối luôn được báo trước.
+4. Lặp lại đến khi LLM gọi `submit_conclusion`, hoặc hết số bước hay token (kết luận `inconclusive`). Lượt cuối luôn được báo trước, và chỉ còn công cụ `submit_conclusion`. Kết luận bị từ chối ở lượt đó thì được sửa đúng một lần.
 
 Trần token chỉ đếm token mới. Mỗi lượt gửi lại toàn bộ lịch sử, nên phần đọc lại từ cache được ghi riêng (`cache_read_tokens`) và không tính vào trần.
 

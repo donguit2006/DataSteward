@@ -60,7 +60,8 @@ datasteward/
 | --- | --- |
 | `DATABASE_URL` | user của pipeline và API |
 | `AGENT_DATABASE_URL` | user chỉ đọc của agent |
-| `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` | cấu hình LLM |
+| `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_BASE_URL` | cấu hình LLM |
+| `LLM_REASONING_EFFORT` | mức suy luận, chỉ dùng với `LLM_PROVIDER=openai` |
 | `AGENT_MAX_STEPS` | mặc định 10 |
 | `AGENT_MAX_TOKENS` | trần token mỗi lần điều tra, không tính phần đọc lại từ cache |
 | `REPLAY_MODE` | `true` thì API chỉ đọc, không gọi LLM |

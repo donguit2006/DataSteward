@@ -113,12 +113,49 @@ def test_openai_round_trip(server):
     assert roles == ["system", "user", "assistant", "tool"]
 
 
+def test_openai_must_call_the_only_tool_offered(server):
+    server.replies = [(200, openai_reply("{}")), (200, openai_reply("{}"))]
+    client = OpenAIClient("m", "khoa-gia", server.url)
+    other = ToolSpec("get_lineage", "xem lineage", {"type": "object", "properties": {}})
+    client.complete("s", [UserMessage("x")], TOOLS)
+    client.complete("s", [UserMessage("x")], [*TOOLS, other])
+    only, several = server.requests
+    assert only["tool_choice"] == {"type": "function", "function": {"name": "run_sql"}}
+    assert "tool_choice" not in several
+
+
 def test_openai_reports_cached_tokens(server):
     reply = openai_reply("{}")
     reply["usage"]["prompt_tokens_details"] = {"cached_tokens": 8}
     server.replies = [(200, reply)]
     response = OpenAIClient("m", "khoa-gia", server.url).complete("s", [UserMessage("x")], TOOLS)
     assert (response.input_tokens, response.cache_read_tokens) == (11, 8)
+
+
+def test_openai_reasoning_effort_is_sent_and_recorded(server):
+    reply = openai_reply("{}")
+    reply["choices"][0]["message"]["reasoning"] = "nghĩ"
+    server.replies = [(200, reply), (200, reply), (200, reply)]
+    client = OpenAIClient("m", "khoa-gia", server.url, "medium")
+    response = client.complete("s", [UserMessage("x")], TOOLS)
+    client.complete("s", [UserMessage("x"), response, ToolResultMessage("t1", "kq")], TOOLS)
+    OpenAIClient("m", "khoa-gia", server.url).complete("s", [UserMessage("x")], TOOLS)
+
+    first, second, default = server.requests
+    assert (first["model"], first["reasoning_effort"]) == ("m", "medium")
+    assert second["messages"][2]["reasoning"] == "nghĩ"
+    assert "reasoning_effort" not in default
+    # Tên lưu cùng kết quả phải phân biệt được hai cấu hình.
+    assert client.model == "m (suy luận: medium)"
+
+
+def test_reasoning_effort_is_rejected_for_anthropic(monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "llm_provider", "anthropic")
+    monkeypatch.setattr(settings, "llm_api_key", "khoa-gia")
+    monkeypatch.setattr(settings, "llm_reasoning_effort", "medium")
+    with pytest.raises(LLMError, match="LLM_REASONING_EFFORT"):
+        create_llm_client(settings)
 
 
 def test_create_client_requires_key(monkeypatch):

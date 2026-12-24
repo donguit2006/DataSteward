@@ -61,7 +61,7 @@ Message = UserMessage | ToolResultMessage | LLMResponse
 
 
 class LLMClient(Protocol):
-    model: str
+    model: str  # tên lưu cùng kết quả, gồm cả mức suy luận nếu có
 
     def complete(
         self, system: str, messages: list[Message], tools: list[ToolSpec]
@@ -143,12 +143,16 @@ class AnthropicClient:
 class OpenAIClient:
     """Mọi API tương thích Chat Completions của OpenAI, chọn máy chủ bằng LLM_BASE_URL."""
 
-    def __init__(self, model: str, api_key: str, base_url: str) -> None:
+    def __init__(self, model: str, api_key: str, base_url: str, reasoning_effort: str = "") -> None:
         import openai
 
         if not model:
             raise LLMError("LLM_PROVIDER=openai cần khai báo LLM_MODEL")
-        self.model = model
+        # Cùng model nhưng khác mức suy luận là hai cấu hình khác nhau, không được gộp kết quả.
+        self.model = f"{model} (suy luận: {reasoning_effort})" if reasoning_effort else model
+        self._options: dict[str, Any] = {"model": model}
+        if reasoning_effort:
+            self._options["reasoning_effort"] = reasoning_effort
         self._client = openai.OpenAI(
             api_key=api_key, base_url=base_url or "https://api.openai.com/v1"
         )
@@ -156,7 +160,7 @@ class OpenAIClient:
     def complete(self, system: str, messages: list[Message], tools: list[ToolSpec]) -> LLMResponse:
         import openai
 
-        options: dict[str, Any] = {}
+        options = dict(self._options)
         if tools:
             options["tools"] = [
                 {
@@ -169,9 +173,11 @@ class OpenAIClient:
                 }
                 for tool in tools
             ]
+        if len(tools) == 1:
+            # Chỉ rút gọn danh sách thì có model vẫn gọi lại công cụ đã dùng ở các lượt trước.
+            options["tool_choice"] = {"type": "function", "function": {"name": tools[0].name}}
         try:
             response = self._client.chat.completions.create(
-                model=self.model,
                 messages=[{"role": "system", "content": system}]
                 + [self._to_api(message) for message in messages],
                 **options,
@@ -223,11 +229,14 @@ def create_llm_client(settings: Settings) -> LLMClient:
         from datasteward.agent.scripted import ScriptedClient
 
         return ScriptedClient(settings.scripted_delay_seconds)
-    clients = {"anthropic": AnthropicClient, "openai": OpenAIClient}
-    if settings.llm_provider not in clients:
+    if settings.llm_provider not in ("anthropic", "openai"):
         raise LLMError(f"LLM_PROVIDER không hợp lệ: {settings.llm_provider}")
     if not settings.llm_api_key:
         raise LLMError("Chưa khai báo LLM_API_KEY")
-    return clients[settings.llm_provider](
-        settings.llm_model, settings.llm_api_key, settings.llm_base_url
-    )
+    connection = (settings.llm_model, settings.llm_api_key, settings.llm_base_url)
+    if settings.llm_provider == "openai":
+        return OpenAIClient(*connection, settings.llm_reasoning_effort)
+    if settings.llm_reasoning_effort:
+        # Báo lỗi thay vì lặng lẽ bỏ qua, kẻo tưởng đã bật suy luận.
+        raise LLMError("LLM_REASONING_EFFORT chỉ dùng với LLM_PROVIDER=openai")
+    return AnthropicClient(*connection)

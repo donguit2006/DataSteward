@@ -170,3 +170,16 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 
 - **Bỏ các file nâng cấp database trong `sql/migrations/`.** Database duy nhất cần chúng đã nâng cấp xong; người mới tạo database từ `sql/001_init.sql`. Từ nay đổi schema mà cần giữ dữ liệu thì viết file nâng cấp mới.
 - **Bỏ hai prompt `v1`.** Không có kết quả nào được chạy bằng chúng. Quy tắc cũ vẫn giữ: prompt đã có kết quả thì không sửa và không xóa.
+
+## Lượt cuối của agent và mức suy luận (25/12/2026)
+
+Rút ra từ lần đầu chạy với LLM thật (`solar-pro-4`), trên các ca dev.
+
+- **Lượt cuối chỉ còn công cụ nộp kết luận.** Trước đây chỉ nhắc bằng lời. Ở ca `s01`, agent đã đủ bằng chứng từ bước 4 nhưng bỏ qua lời nhắc, chạy thêm một câu SQL và hết lượt.
+- **Với API kiểu OpenAI thì ép gọi luôn công cụ đó.** Chỉ rút gọn danh sách là chưa đủ: 2 trong 8 lần chạy thử, model vẫn gọi `run_sql` dù nó không còn trong danh sách. Với Anthropic thì không ép, vì các model mới trả lỗi 400.
+- **Công cụ khác gọi ở lượt cuối thì không chạy,** ghi thành bước lỗi. Kết quả của nó không ai dùng nữa.
+- **Không gợi ý cách tìm nguyên nhân.** Thay đổi này chỉ bảo đảm agent nộp câu trả lời của chính nó, đúng hay sai vẫn chấm như cũ. Agent vẫn được chọn `inconclusive`.
+- **Cái giá với Anthropic:** đổi danh sách công cụ làm mất cache của lượt cuối, nên lượt đó tốn hơn.
+- **`LLM_REASONING_EFFORT` để trống theo mặc định.** Có model mặc định tắt suy luận, có model không nhận tham số này. Đặt cùng `anthropic` thì báo lỗi, không lặng lẽ bỏ qua.
+- **Mức suy luận ghi vào tên model đã lưu,** ví dụ `solar-pro-4 (suy luận: medium)`. Nhờ vậy không trộn hai cấu hình vào một lượt chấm khi dùng `--resume`.
+- **Kết luận bị từ chối ở lượt cuối thì được sửa một lần,** nên một cuộc điều tra có thể dài 11 bước. Đã gặp hai lần khi chạy thử: gửi `evidence` dưới dạng chuỗi, và dẫn tới một bước đã lỗi. Trước đây cả hai đều bị ghi là "chưa có kết luận", dù agent đã có câu trả lời. Chỉ một lần, để model hỏng định dạng không chạy mãi.
