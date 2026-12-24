@@ -165,3 +165,8 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **CI không cần secret nào** và chỉ có quyền đọc code. Test dùng client LLM giả.
 - **Ghim `setup-uv` theo mã commit.** Nhà phát hành không có tag rút gọn `v10`, và mã commit không đổi nội dung được như tag.
 - **CI chưa build image Docker.** Cần thì thêm sau; hiện phải tự chạy `docker compose up --build` để biết.
+
+## Dọn file trước khi công khai (25/12/2026)
+
+- **Bỏ các file nâng cấp database trong `sql/migrations/`.** Database duy nhất cần chúng đã nâng cấp xong; người mới tạo database từ `sql/001_init.sql`. Từ nay đổi schema mà cần giữ dữ liệu thì viết file nâng cấp mới.
+- **Bỏ hai prompt `v1`.** Không có kết quả nào được chạy bằng chúng. Quy tắc cũ vẫn giữ: prompt đã có kết quả thì không sửa và không xóa.

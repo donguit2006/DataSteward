@@ -4,7 +4,7 @@ Bộ thử thách 10 ca của giai đoạn này đã được thay bằng bộ k
 
 ## Luồng xử lý
 
-1. Hoàn thiện README, hướng dẫn đánh giá, kịch bản video.
+1. Hoàn thiện README, hướng dẫn đánh giá.
 2. Ô "chưa chạy" giữ nguyên trong bảng kết quả cho tới khi có số liệu thật.
 
 ## File nên đọc

@@ -26,6 +26,12 @@ def incident_id(conn, tmp_path):
     return prepare_scenario(conn, get_scenario("s01"), tmp_path, build_models=False)
 
 
+def test_health():
+    response = TestClient(app).get("/api/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "replay_mode": False}
+
+
 def add_incidents(conn, *rows):
     for day, status in rows:
         conn.execute(

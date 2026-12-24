@@ -84,7 +84,7 @@ export function ChecksChart({ data }: { data: { business_date: string; passed: n
   )
 }
 
-export type Series = { key: string; name: string; color: string }
+type Series = { key: string; name: string; color: string }
 
 export function AccuracyChart({ data, series }: { data: Record<string, unknown>[]; series: Series[] }) {
   return (

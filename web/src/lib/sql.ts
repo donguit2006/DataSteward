@@ -1,4 +1,4 @@
-export type SqlToken = { kind: 'keyword' | 'string' | 'number' | 'comment' | 'text'; text: string }
+type SqlToken = { kind: 'keyword' | 'string' | 'number' | 'comment' | 'text'; text: string }
 
 const KEYWORDS =
   'select|from|where|with|as|join|left|right|inner|full|cross|lateral|on|using|group|order|by|having|limit|offset|' +

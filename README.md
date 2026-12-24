@@ -151,11 +151,11 @@ uv run python benchmarks/run.py
 
 - [Yêu cầu](docs/01-yeu-cau-va-usecase.md), [kiến trúc](docs/02-kien-truc.md), [database](docs/03-database.md), [agent](docs/04-agent-va-danh-gia.md), [API và web](docs/05-api-va-web.md)
 - [Các quyết định khi xây dựng](docs/quyet-dinh.md)
-- [Chạy và chấm đánh giá](docs/danh-gia.md), [đưa demo lên mạng](docs/demo-online.md), [kịch bản video](docs/kich-ban-video.md)
+- [Chạy và chấm đánh giá](docs/danh-gia.md), [đưa demo lên mạng](docs/demo-online.md)
 - `docs/hoc/`: giải thích từng giai đoạn và bộ khó, kèm câu hỏi phỏng vấn
-- [PROGRESS.md](PROGRESS.md): phần nào đã kiểm chứng, phần nào chưa
 
 ## Giới hạn
 
 - Dữ liệu và lỗi đều là tổng hợp. Kết quả không nói lên độ chính xác trên dữ liệu thật.
+- Chưa chạy thật: agent với LLM thật, và gửi cảnh báo tới Slack hay Discord. Hai phần này mới thử với máy chủ giả trong test.
 - Chỉ có năm loại lỗi. Không có đăng nhập, không streaming, không tự sửa dữ liệu.

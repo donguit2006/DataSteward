@@ -21,7 +21,6 @@
 - `src/datasteward/faults/events.py`: hai nhóm biến đổi
 - `src/datasteward/faults/hard.py`: bảng `_CAUSES`
 - `tests/test_hard_suite.py`: phần quan trọng nhất, kiểm tra bộ đề có công bằng không
-- `sql/migrations/2026-12-14_hard_suite.sql`
 
 ## Lý do thiết kế
 

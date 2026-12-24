@@ -28,7 +28,6 @@ flowchart LR
 
 ```
 datasteward/
-├── CLAUDE.md
 ├── docker-compose.yml
 ├── .env.example
 ├── .github/workflows/ # CI

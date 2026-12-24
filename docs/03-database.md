@@ -44,23 +44,6 @@ stateDiagram-v2
 
 Sơ đồ chỉ vẽ đường chính. Mọi trạng thái đều chuyển sang `resolved` khi kiểm tra lại đạt hết, và về `open` khi cảnh báo khác lần kiểm tra trước (trừ lúc đang điều tra). `resolution_note` là lý do người dùng tự đóng, NULL nếu bước kiểm tra tự đóng.
 
-## Nâng cấp database cũ
-
-Database có sẵn cần chạy lần lượt các file sau (chạy lại vẫn an toàn, không xóa dữ liệu):
-
-```powershell
-Get-Content sql/migrations/2026-12-14_hard_suite.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U datasteward
-```
-```powershell
-Get-Content sql/migrations/2026-12-19_repeat.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U datasteward
-```
-```powershell
-Get-Content sql/migrations/2026-12-24_playbook.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U datasteward
-```
-```powershell
-Get-Content sql/migrations/2026-12-24_resolve.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U datasteward
-```
-
 ## ERD phần ops
 
 ```mermaid
