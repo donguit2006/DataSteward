@@ -13,10 +13,13 @@ from datasteward.agent.loop import (
     start_investigation,
 )
 from datasteward.agent.scripted import ScriptedClient
+from datasteward.checks.runner import run_checks
 from datasteward.config import get_settings
 from datasteward.dbt_runner import build
 from datasteward.faults.inject import prepare_scenario
 from datasteward.faults.scenarios import get_scenario
+from datasteward.generator.sales import generate_days, write_day
+from datasteward.ingestion.loader import load_day
 
 
 class FakeLLM:
@@ -317,3 +320,18 @@ def test_duplicate_load_end_to_end(conn, tmp_path):
     conclusion, *_ = investigate(conn, incident_id, ScriptedClient())
     assert conclusion.root_cause_type == scenario.fault_type
     assert conclusion.root_cause_table == scenario.root_cause_table
+
+
+def test_agent_sees_why_a_file_was_not_loaded(conn, tmp_path):
+    build()
+    day = next(generate_days(42, date(2026, 10, 1), 1))
+    (write_day(day, tmp_path) / "products.csv").write_bytes(b"a,b\n1\n")
+    load_day(conn, tmp_path, day.business_date)
+    incident_id = run_checks(conn, day.business_date).incident_id
+    conn.commit()
+    conclusion, _, _, steps = investigate(conn, incident_id, ScriptedClient())
+    assert (conclusion.root_cause_type, conclusion.root_cause_table) == (
+        "missing_data",
+        "raw.products",
+    )
+    assert "cần 2" in steps[1]["tool_result"]["loads"][-1]["error"]

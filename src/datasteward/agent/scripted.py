@@ -58,7 +58,9 @@ def _investigate(incident: dict[str, Any]) -> Plan:
     first_table = incident["failed_checks"][0]["table_name"]
     yield _call("get_lineage", "Xem cảnh báo này có thể bắt nguồn từ đâu", table=first_table)
 
-    if "schema_match" in failed:
+    if "file_loaded" in failed:
+        yield from _file_not_loaded(failed["file_loaded"][0], day)
+    elif "schema_match" in failed:
         yield from _schema_change(failed["schema_match"][0], day)
     elif "row_count_daily" in failed:
         yield from _row_count(failed["row_count_daily"][0], day)
@@ -67,6 +69,21 @@ def _investigate(incident: dict[str, Any]) -> Plan:
     elif "fk_order_customer" in failed:
         yield from _orphan_key(day)
     yield _inconclusive("Không có kịch bản cho tổ hợp cảnh báo này.")
+
+
+def _file_not_loaded(table: str, day: str) -> Plan:
+    history = yield _call(
+        "get_load_history", "File không tới hoặc không đọc được", table=table, days=8
+    )
+    today = [load for load in history["loads"] if load["business_date"] == day]
+    reason = today[-1]["error"] if today else "chưa nạp lần nào"
+    yield _submit(
+        "missing_data",
+        table,
+        f"File {table} ngày {day} chưa dùng được: {reason}.",
+        [(2, f"Lần nạp gần nhất của ngày này: {reason}")],
+        "Yêu cầu bên cung cấp gửi lại file đúng rồi nạp lại ngày này.",
+    )
 
 
 def _schema_change(table: str, day: str) -> Plan:

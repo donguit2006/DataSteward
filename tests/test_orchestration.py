@@ -15,7 +15,7 @@ def test_daily_pipeline_runs_one_partition(conn, tmp_path, monkeypatch):
     history = conn.execute("SELECT DISTINCT status, dagster_run_id FROM ops.load_history")
     assert history.fetchall() == [{"status": "success", "dagster_run_id": result.run_id}]
     checks = conn.execute("SELECT count(*) AS n, bool_and(passed) AS ok FROM ops.check_result")
-    assert checks.fetchone() == {"n": 17, "ok": True}
+    assert checks.fetchone() == {"n": 22, "ok": True}
 
 
 def test_rerunning_a_partition_fixes_a_duplicate_load(conn, tmp_path, monkeypatch):

@@ -72,7 +72,8 @@ function StepResult({ result }: { result: Record<string, unknown> }) {
   }
   if (Array.isArray(result.loads)) {
     const loads = result.loads as Record<string, unknown>[]
-    const columns = Object.keys(loads[0] ?? {})
+    // Cột lý do lỗi thường trống, chỉ hiện khi có lần nạp bị lỗi.
+    const columns = Object.keys(loads[0] ?? {}).filter((column) => loads.some((load) => load[column] !== null))
     return (
       <details open={loads.length <= 10}>
         <summary>{loads.length} lần nạp</summary>

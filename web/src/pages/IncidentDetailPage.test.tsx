@@ -1,7 +1,7 @@
 import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
-import { incident, investigation, investigationSummary, mockApi, renderApp } from '../test-utils'
+import { incident, investigation, investigationSummary, mockApi, renderApp, step } from '../test-utils'
 
 afterEach(() => {
   cleanup()
@@ -137,4 +137,39 @@ it('sự cố tự đóng thì nói rõ vì mọi luật đã đạt', async () 
   expect(await screen.findByText(/mọi luật đều đạt/)).toBeTruthy()
   expect(screen.getByRole('cell', { name: 'unique_order_id' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: /Điều tra|Đóng/ })).toBeNull()
+})
+
+it('chỉ hiện cột lý do khi có lần nạp bị lỗi', async () => {
+  const load = { load_id: 1, status: 'success', error: null as string | null }
+  const show = (loads: (typeof load)[]) => {
+    mockApi({
+      'GET /api/incidents/1': {
+        body: { ...incident, status: 'awaiting_review', investigations: [investigationSummary] },
+      },
+      'GET /api/investigations/7': {
+        body: { ...investigation, steps: [{ ...step, tool_name: 'get_load_history', tool_result: { loads } }] },
+      },
+    })
+    renderApp('/incidents/1')
+  }
+  show([load])
+  expect(await screen.findByText('1 lần nạp')).toBeTruthy()
+  expect(screen.queryByRole('columnheader', { name: 'error' })).toBeNull()
+  cleanup()
+
+  show([load, { load_id: 2, status: 'failed', error: 'không tìm thấy file' }])
+  expect(await screen.findByRole('columnheader', { name: 'error' })).toBeTruthy()
+  expect(screen.getByRole('cell', { name: 'không tìm thấy file' })).toBeTruthy()
+})
+
+it('hiện thẳng lý do file không dùng được, không bắt bấm Xem', async () => {
+  const reason = 'không tìm thấy file'
+  const checks = [
+    { ...incident.checks[0], details: { sample: [] } },
+    { ...incident.checks[0], check_id: 2, check_name: 'file_loaded', details: { reason } },
+  ]
+  mockApi({ 'GET /api/incidents/1': { body: { ...incident, checks } } })
+  renderApp('/incidents/1')
+  expect(await screen.findByText(reason)).toBeTruthy()
+  expect(screen.getAllByText('Xem')).toHaveLength(1)
 })

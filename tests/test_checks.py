@@ -215,6 +215,68 @@ def test_missing_day_is_reported(conn, tmp_path):
     assert ("row_count_daily", "raw.orders") in failed
 
 
+def test_broken_correction_is_reported_even_though_old_data_is_fine(conn, tmp_path):
+    """Bản sửa bị hỏng thì bản cũ vẫn ở raw, nên không luật nào khác thấy có chuyện."""
+    load_history(conn, tmp_path, 5)
+    day = START + timedelta(days=4)
+    path = tmp_path / day.isoformat() / "orders.csv"
+    good = path.read_bytes()
+    assert run_checks(conn, day).failures == []
+
+    path.write_bytes(b"a,b\n1\n")
+    load_day(conn, tmp_path, day)
+    [failure] = run_checks(conn, day).failures
+    assert (failure.check_name, failure.table_name) == ("file_loaded", "raw.orders")
+    assert "cần 2" in failure.details["reason"]
+    assert failure.details["old_version_in_use"] is True
+
+    # Gửi lại đúng file cũ nghĩa là bản cũ đúng: file được bỏ qua vì đã nạp, sự cố tự đóng.
+    path.write_bytes(good)
+    load_day(conn, tmp_path, day)
+    assert run_checks(conn, day).failures == []
+    assert [incident["status"] for incident in incidents(conn)] == ["resolved"]
+
+
+def test_reason_tells_missing_and_resent_files_apart(conn, tmp_path):
+    load_history(conn, tmp_path, 4)
+    *_, fifth = generate_days(42, START, 5)
+    folder = write_day(fifth, tmp_path)
+    (folder / "products.csv").unlink()
+    previous = tmp_path / (START + timedelta(days=3)).isoformat() / "customers.csv"
+    (folder / "customers.csv").write_bytes(previous.read_bytes())
+    load_day(conn, tmp_path, fifth.business_date)
+    reasons = {
+        o.table_name: o.details["reason"]
+        for o in run_checks(conn, fifth.business_date).failures
+        if o.check_name == "file_loaded"
+    }
+    assert reasons == {
+        "raw.products": "không tìm thấy file",
+        "raw.customers": "nội dung giống hệt file ngày 04/10/2026",
+    }
+
+
+def test_closed_incident_reopens_when_the_reason_changes(conn, tmp_path):
+    load_history(conn, tmp_path, 1)
+    path = tmp_path / START.isoformat() / "products.csv"
+    path.unlink()
+    load_day(conn, tmp_path, START)
+    assert run_checks(conn, START).alerts_changed
+    conn.execute("UPDATE ops.incident SET status = 'resolved', resolved_at = now()")
+    assert not run_checks(conn, START).alerts_changed
+
+    path.write_bytes(b"a,b\n1\n")
+    load_day(conn, tmp_path, START)
+    assert run_checks(conn, START).alerts_changed
+    assert [incident["status"] for incident in incidents(conn)] == ["open"]
+
+
+def test_day_that_was_never_loaded_has_a_reason(conn, tmp_path):
+    outcomes = [o for o in run_checks(conn, START).failures if o.check_name == "file_loaded"]
+    assert len(outcomes) == 5
+    assert {o.details["reason"] for o in outcomes} == {"chưa nạp lần nào"}
+
+
 def test_compare_schemas_ignores_empty_columns():
     assert not any(compare_schemas({"a": "integer"}, {"a": "empty"}).values())
     assert compare_schemas({"a": "integer", "b": "text"}, {"a": "text", "c": "text"}) == {

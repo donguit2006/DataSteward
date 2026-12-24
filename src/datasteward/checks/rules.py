@@ -36,6 +36,44 @@ def rules_config() -> dict[str, Any]:
     return tomllib.loads((Path(__file__).parent / "rules.toml").read_text(encoding="utf-8"))
 
 
+def file_loaded(conn: DictConnection, day: date) -> list[CheckOutcome]:
+    """Lần nạp gần nhất của mỗi file phải thành công, hoặc là file đã nạp rồi.
+
+    Chỉ hỏi "ngày này có dữ liệu chưa" thì bỏ sót bản sửa bị hỏng: bản cũ vẫn nằm trong raw nên các
+    luật khác đều đạt, trong khi nguồn gửi bản mới chính vì bản cũ sai.
+    """
+    rows = conn.execute(
+        """SELECT DISTINCT ON (source_table) source_table, status, error,
+                  bool_or(status = 'success') OVER (PARTITION BY source_table) AS has_data
+           FROM ops.load_history WHERE business_date = %s
+           ORDER BY source_table, load_id DESC""",
+        (day,),
+    ).fetchall()
+    latest = {row["source_table"]: row for row in rows}
+    outcomes = []
+    for table in TABLES:
+        load = latest.get(table)
+        details = {}
+        if load is None:
+            details = {"reason": "chưa nạp lần nào", "old_version_in_use": False}
+        elif load["status"] == "failed" or load["error"]:
+            details = {
+                "reason": load["error"] or "không rõ lý do",
+                "old_version_in_use": load["has_data"],
+            }
+        outcomes.append(
+            CheckOutcome(
+                "file_loaded",
+                f"raw.{table}",
+                not details,
+                0 if details else 1,
+                "file gửi gần nhất nạp được",
+                details,
+            )
+        )
+    return outcomes
+
+
 def unique_order_id(conn: DictConnection, day: date) -> list[CheckOutcome]:
     # Đếm trong toàn bảng: đơn của hôm nay trùng với đơn cũ cũng là lỗi.
     duplicates = conn.execute(
@@ -239,6 +277,7 @@ def _split_history(rows: list[dict], day: date, window: int) -> tuple[Any, list]
 
 
 ALL_RULES = [
+    file_loaded,
     schema_match,
     not_null_keys,
     unique_order_id,

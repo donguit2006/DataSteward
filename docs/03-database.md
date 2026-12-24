@@ -29,6 +29,8 @@ Vòng lặp agent ghi log bằng kết nối của ứng dụng. Chỉ các côn
 
 `ops.load_history.status`: `success` là lần nạp đang có dòng trong `raw`. `replaced` là lần nạp từng thành công nhưng đã bị thay, không còn dòng nào trong `raw`; nhật ký và `schema_snapshot` của nó vẫn giữ. `skipped` và `failed` chưa từng ghi vào `raw`.
 
+`ops.load_history.error` là lý do file không dùng được: không tìm thấy, đọc không ra bảng, hoặc nội dung giống hệt file của ngày khác. File đã nạp rồi nên bỏ qua thì `error` là NULL.
+
 ```mermaid
 stateDiagram-v2
   [*] --> open: có luật không đạt
@@ -80,6 +82,7 @@ erDiagram
 
 | Tên | Bảng | Điều kiện đạt |
 | --- | --- | --- |
+| `file_loaded` | các bảng raw | file gửi gần nhất trong ngày nạp được, hoặc đã nạp rồi |
 | `unique_order_id` | stg_orders | không trùng `order_id` |
 | `not_null_keys` | các bảng staging | khóa và số tiền không NULL |
 | `fk_order_customer` | stg_orders | mọi `customer_id` tồn tại |

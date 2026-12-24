@@ -15,7 +15,7 @@ Trần token chỉ đếm token mới. Mỗi lượt gửi lại toàn bộ lị
 | --- | --- |
 | `run_sql(query)` | tối đa 100 dòng |
 | `get_lineage(table)` | bảng thượng nguồn từ `manifest.json` |
-| `get_load_history(table, days)` | các lần nạp |
+| `get_load_history(table, days)` | các lần nạp, kèm lý do nếu file không dùng được |
 | `diff_schema(table, business_date)` | cột thêm, bớt, đổi kiểu |
 | `get_model_sql(model)` | SQL của model dbt |
 | `submit_conclusion(...)` | kết thúc điều tra |

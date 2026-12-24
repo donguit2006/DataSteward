@@ -76,7 +76,7 @@ def get_load_history(args: GetLoadHistoryArgs, incident_date: date) -> dict[str,
     with connect_agent() as conn:
         rows = conn.execute(
             """SELECT load_id, business_date, status, row_count, left(checksum, 12) AS checksum,
-                      file_name, loaded_at
+                      file_name, error, loaded_at
                FROM ops.load_history
                WHERE source_table = %s AND business_date <= %s AND business_date > %s::date - %s
                ORDER BY load_id""",

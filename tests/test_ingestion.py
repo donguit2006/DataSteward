@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -157,8 +157,16 @@ def test_broken_file_is_recorded_as_failed(conn, tmp_path, content):
     result = load_file(conn, tmp_path, "orders", START)
     assert result.status == "failed" and result.error
     assert count(conn, "orders") == 0
-    history = conn.execute("SELECT status, row_count FROM ops.load_history").fetchall()
-    assert history == [{"status": "failed", "row_count": 0}]
+    history = conn.execute("SELECT status, row_count, error FROM ops.load_history").fetchall()
+    assert history == [{"status": "failed", "row_count": 0, "error": result.error}]
+
+
+def test_two_days_without_new_rows_are_not_a_resent_file(conn, tmp_path):
+    for offset in range(2):
+        day = START + timedelta(days=offset)
+        (tmp_path / day.isoformat()).mkdir()
+        (tmp_path / day.isoformat() / "products.csv").write_bytes(b"product_id,name\n")
+        assert load_file(conn, tmp_path, "products", day).status == "success"
 
 
 def test_missing_file_does_not_stop_other_tables(conn, tmp_path):

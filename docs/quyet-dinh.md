@@ -194,3 +194,14 @@ Rút ra từ lần đầu chạy với LLM thật (`solar-pro-4`), trên các ca
 - **Độ tin cậy tính lúc đọc, không lưu vào `mart`.** Sự cố đổi trạng thái thì trang đổi theo ngay, không phải chạy lại dbt.
 - **Ngày có sự cố luôn hiện ra, kể cả khi chưa có doanh thu.** `agg_daily_revenue` chỉ có tới ngày của đơn cuối cùng. Nếu file đơn hàng mới nhất không tới mà bỏ qua ngày đó, trang sẽ lấy ngày hôm trước làm "mới nhất, tin được".
 - **Giới hạn:** chỉ xét sự cố của chính ngày đó.
+
+## File không tới hoặc bị hỏng (25/12/2026)
+
+- **Thử trước khi sửa.** File không tới vốn đã mở sự cố qua `schema_match`. Lỗ hổng thật là bản sửa bị hỏng: bản cũ vẫn ở `raw`, mọi luật đều đạt, không ai biết nguồn vừa gửi bản mới.
+- **Luật `file_loaded` xét lần nạp gần nhất,** không xét "ngày này có dữ liệu chưa". Gửi lại đúng file cũ thì đạt, vì như vậy là bản cũ vẫn đúng.
+- **Lý do lưu vào `ops.load_history.error`.** Trước đây chỉ có trong log của Dagster, nên agent và người duyệt không thấy.
+- **Giữ nguyên `schema_match`.** Khi ngày đó không có file nào nạp được thì cả hai luật cùng báo, thêm một dòng nhưng không sai. Gỡ phần này ra thì cách chấm của luật if/else đổi theo, mà không được lợi gì.
+- **So cả lý do khi xét "cảnh báo có đổi không".** File không tới rồi file hỏng đều đo được 0. Không so lý do thì sự cố đã đóng sẽ không mở lại.
+- **File chỉ có dòng tiêu đề không bị coi là gửi nhầm.** Hai ngày không có sản phẩm mới thì hai file giống hệt nhau. Trước đây ngày thứ hai bị bỏ qua và bị báo lỗi.
+- **Chưa thêm ca đánh giá cho loại này.** 68 ca hiện có không ca nào có file hỏng, nên luật mới luôn đạt ở đó và cảnh báo của chúng không đổi.
+- **Database tạo trước thay đổi này cần thêm cột** `error` vào `ops.load_history` thì code mới mới nạp được.

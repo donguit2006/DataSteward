@@ -145,7 +145,7 @@ function ChecksTable({ checks }: { checks: Check[] }) {
             <td>
               {Object.keys(check.details).length > 0 && (
                 <details>
-                  <summary>Xem</summary>
+                  <summary>{typeof check.details.reason === 'string' ? check.details.reason : 'Xem'}</summary>
                   <pre className="json">{JSON.stringify(check.details, null, 2)}</pre>
                 </details>
               )}

@@ -37,8 +37,8 @@ def test_overview_uses_latest_run_of_each_day(client, conn, tmp_path):
         "2026-10-16",
     ]
     before, last = body["days"][1:]
-    assert (before["passed"], before["failed"]) == (17, 0)
-    assert last["passed"] + last["failed"] == 17 and last["failed"] > 0
+    assert (before["passed"], before["failed"]) == (22, 0)
+    assert last["passed"] + last["failed"] == 22 and last["failed"] > 0
     rows = {item["table"]: item["rows"] for item in last["tables"]}
     assert set(rows) == {"customers", "products", "orders", "order_items", "payments"}
     loaded = conn.execute(

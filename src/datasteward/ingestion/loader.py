@@ -63,43 +63,51 @@ def load_file(
         raise ValueError(f"Bảng không hợp lệ: {table}")
     file_name = f"{business_date.isoformat()}/{table}.csv"
 
-    def record(status: str, checksum: str, row_count: int = 0) -> int:
+    def record(status: str, checksum: str, row_count: int = 0, error: str | None = None) -> int:
         return conn.execute(
             """INSERT INTO ops.load_history
-                   (source_table, file_name, checksum, business_date, row_count, status,
+                   (source_table, file_name, checksum, business_date, row_count, status, error,
                     dagster_run_id)
-               VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING load_id""",
-            (table, file_name, checksum, business_date, row_count, status, run_id),
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING load_id""",
+            (table, file_name, checksum, business_date, row_count, status, error, run_id),
         ).fetchone()["load_id"]
+
+    def not_loaded(status: str, checksum: str, error: str | None = None) -> LoadResult:
+        """Ghi nhật ký cho một file không đưa dòng nào vào raw."""
+        return LoadResult(record(status, checksum, error=error), table, status, 0, error)
 
     try:
         content = (incoming_dir / file_name).read_bytes()
     except FileNotFoundError:
         with conn.transaction():
-            return LoadResult(record("failed", ""), table, "failed", 0, "không tìm thấy file")
+            return not_loaded("failed", "", "không tìm thấy file")
     checksum = hashlib.sha256(content).hexdigest()
 
     # Một transaction cho mỗi file: hoặc có đủ dòng và nhật ký, hoặc không có gì.
     with conn.transaction():
         # Khóa theo bảng để hai tiến trình không cùng thấy "chưa nạp" rồi cùng nạp.
         conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"load:{table}",))
+        # Hai file chỉ có dòng tiêu đề thì luôn giống nhau, đó không phải gửi nhầm file ngày khác.
         active = conn.execute(
             """SELECT load_id, business_date, checksum FROM ops.load_history
                WHERE source_table = %s AND status = 'success'
-                 AND (business_date = %s OR checksum = %s)""",
+                 AND (business_date = %s OR (checksum = %s AND row_count > 0))""",
             (table, business_date, checksum),
         ).fetchall()
         same_day = [load for load in active if load["business_date"] == business_date]
-        # Ngày này đã có đúng một bản và chính là file này, hoặc file này là của ngày khác gửi lại.
-        # Nếu file bị nạp trùng (hai bản) thì không bỏ qua, để lần nạp này thay cả hai.
-        up_to_date = [load["checksum"] for load in same_day] == [checksum]
-        if not force and (up_to_date or len(active) > len(same_day)):
-            return LoadResult(record("skipped", checksum), table, "skipped", 0)
+        other_days = [load["business_date"] for load in active if load not in same_day]
+        # Ngày này đã có đúng một bản và chính là file này thì bỏ qua. Nếu file bị nạp trùng
+        # (hai bản) thì không bỏ qua, để lần nạp này thay cả hai.
+        if not force and [load["checksum"] for load in same_day] == [checksum]:
+            return not_loaded("skipped", checksum)
+        if not force and other_days:
+            reason = f"nội dung giống hệt file ngày {min(other_days):%d/%m/%Y}"
+            return not_loaded("skipped", checksum, reason)
 
         try:
             columns, rows = parse_csv(content)
         except BrokenFileError as error:
-            return LoadResult(record("failed", checksum), table, "failed", 0, str(error))
+            return not_loaded("failed", checksum, str(error))
 
         # Chỉ xóa sau khi đã đọc được file mới: file hỏng không làm mất dữ liệu đang có.
         replaced = [] if force else [load["load_id"] for load in same_day]

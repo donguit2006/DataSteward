@@ -102,9 +102,10 @@ def _record_incident(
 
 
 def _alerts(conn: DictConnection, run_id: str) -> set[tuple]:
+    # Kèm lý do: file không tới rồi file hỏng đều đo được 0, nhưng là hai chuyện khác nhau.
     rows = conn.execute(
-        "SELECT check_name, table_name, observed_value FROM ops.check_result"
-        " WHERE run_id = %s AND NOT passed",
+        "SELECT check_name, table_name, observed_value, details->>'reason' AS reason"
+        " FROM ops.check_result WHERE run_id = %s AND NOT passed",
         (run_id,),
     )
     return {tuple(row.values()) for row in rows}

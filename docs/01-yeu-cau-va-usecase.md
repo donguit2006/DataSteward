@@ -39,7 +39,7 @@ flowchart LR
 - **Đầu vào:** `data/incoming/YYYY-MM-DD/{customers,products,orders,order_items,payments}.csv`
 - **Luồng chính:** tính checksum, ghi `ops.load_history`, nạp vào `raw`, chụp `ops.schema_snapshot`.
 - **File đã sửa:** mỗi bảng, mỗi ngày chỉ có một lần nạp còn hiệu lực. File khác nội dung thì thay lần nạp cũ, lần cũ chuyển sang `replaced`. Ngày bị nạp trùng thì nạp lại cũng thay hết các bản thừa.
-- **Ngoại lệ:** checksum đã nạp thì bỏ qua và ghi trạng thái `skipped`. File có cột lạ hoặc thiếu cột vẫn nạp được. File hỏng thì trạng thái `failed`, dữ liệu đang có giữ nguyên.
+- **Ngoại lệ:** checksum đã nạp thì bỏ qua và ghi trạng thái `skipped`. File có cột lạ hoặc thiếu cột vẫn nạp được. File hỏng thì trạng thái `failed`, dữ liệu đang có giữ nguyên. File không dùng được thì lưu lý do và mở sự cố ở UC2, kể cả khi bản cũ vẫn còn.
 - **Chấp nhận:** nạp cùng một file hai lần (không `--force`) không tăng số dòng.
 
 ### UC2. Biến đổi và kiểm tra

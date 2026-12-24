@@ -17,6 +17,7 @@ CREATE TABLE ops.load_history (
     row_count      integer     NOT NULL DEFAULT 0 CHECK (row_count >= 0),
     status         text        NOT NULL CHECK (status IN ('success','skipped','failed','replaced')),
     -- replaced: tung thanh cong, da bi lan nap sau thay va khong con dong nao trong raw
+    error          text,  -- ly do file khong dung duoc; NULL khi nap xong hoac file da nap roi
     loaded_at      timestamptz NOT NULL DEFAULT now(),
     dagster_run_id text
 );

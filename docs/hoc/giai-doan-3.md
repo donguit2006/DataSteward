@@ -2,7 +2,7 @@
 
 ## Luồng xử lý
 
-1. `run_checks(ngày)` chạy 6 luật, cho 17 kết quả (một luật có thể áp dụng cho nhiều bảng).
+1. `run_checks(ngày)` chạy 7 luật, cho 22 kết quả (một luật có thể áp dụng cho nhiều bảng). Luật `file_loaded` được thêm sau, xem `giai-doan-16.md`.
 2. Mọi kết quả ghi vào `ops.check_result`. Có luật không đạt thì tạo hoặc cập nhật một dòng `ops.incident` cho ngày đó và nối với các cảnh báo.
 3. `inject s01`: xóa dữ liệu vận hành → sinh 14 ngày sạch và 1 ngày lỗi → nạp → dbt → kiểm tra → ghi đáp án vào `eval.scenario`.
 

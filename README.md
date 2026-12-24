@@ -96,6 +96,8 @@ Dữ liệu đi qua ba tầng, mỗi tầng một việc:
 | Sai đơn vị | Gửi "nghìn đồng" thay vì "đồng" | Tiền trung bình lệch xa các ngày trước |
 | Khóa mồ côi | Đơn hàng trỏ tới khách không tồn tại | Không tìm thấy mã khách |
 
+File không tới, file hỏng không đọc được, hay gửi nhầm file của ngày khác cũng mở sự cố và ghi rõ lý do. Cả khi đó là bản sửa của một file đã nạp: dữ liệu cũ vẫn còn, nhìn vào tưởng như không có chuyện gì.
+
 ### Agent điều tra thế nào?
 
 Agent có sáu công cụ: chạy SQL, xem bảng này lấy dữ liệu từ bảng nào (*lineage*), xem nhật ký nạp file, so cấu trúc hai file, đọc công thức của một bảng, và nộp kết luận. Nó đi tối đa 10 bước, cộng một lượt để sửa nếu kết luận cuối bị từ chối.
