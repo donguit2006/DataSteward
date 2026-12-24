@@ -1,93 +1,249 @@
+<div align="center">
+
 # DataSteward
 
-Pipeline ELT cho dữ liệu bán hàng, có kiểm tra chất lượng và một agent LLM điều tra nguyên nhân khi số liệu sai.
+**Tự phát hiện dữ liệu bán hàng bị sai, rồi tìm ra vì sao nó sai.**
 
-Khi một ngày có cảnh báo, agent tự truy vấn database (chỉ đọc), xem lịch sử nạp, so cấu trúc file và đi ngược lineage, rồi nộp kết luận: loại lỗi, bảng gốc, bằng chứng, cách sửa, hoặc "không phải lỗi" khi số liệu lạ là do kinh doanh thật. Người phụ trách xem từng bước trên web và duyệt hoặc bác bỏ.
+[![CI](https://github.com/donguit2006/DataSteward/actions/workflows/ci.yml/badge.svg)](https://github.com/donguit2006/DataSteward/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![dbt](https://img.shields.io/badge/dbt-FF694B?logo=dbt&logoColor=white)
+![Dagster](https://img.shields.io/badge/Dagster-654FF0)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-TypeScript-3178C6?logo=react&logoColor=white)
+
+[Dự án làm gì](#dự-án-này-làm-gì) · [Xem giao diện](#giao-diện) · [Cách hoạt động](#cách-hoạt-động) · [Kết quả đo](#kết-quả-đo) · [Chạy thử](#chạy-thử) · [Giới hạn](#giới-hạn)
+
+</div>
+
+![Trang tổng quan](docs/images/tong-quan.png)
+
+> **In English.** DataSteward is a daily ELT pipeline for sales data (PostgreSQL, dbt, Dagster) that checks data quality, opens an incident when numbers look wrong, and lets a read-only LLM agent investigate the root cause step by step. A person reviews every conclusion on a React web app. It ships with 68 labelled scenarios to compare the agent against simpler methods. The agent has not been scored with a real LLM yet. All data is synthetic.
+
+## Dự án này làm gì?
+
+Một cửa hàng gửi file bán hàng mỗi ngày. Các file này được nạp vào database để tính doanh thu. Một hôm, báo cáo ngày 16/10 cho thấy **doanh thu gần 1,2 tỷ đồng**, gấp đôi ngày thường. Nhưng tiền khách thực trả chỉ có 596 triệu. Bán chạy thật, hay dữ liệu sai?
+
+Bình thường, một người phải tự mở database, viết từng câu truy vấn và lần ngược từng bước. DataSteward làm việc đó như sau:
+
+| | Bước | Trong ví dụ trên |
+| :-: | --- | --- |
+| 1 | **Phát hiện** | Bước kiểm tra tự động thấy 257 mã đơn hàng xuất hiện hai lần, liền mở một *sự cố*. |
+| 2 | **Điều tra** | Một trợ lý AI (*agent*) tự đặt giả thuyết, truy vấn dữ liệu và xem nhật ký nạp file. |
+| 3 | **Kết luận** | "File đơn hàng bị nạp hai lần", kèm bằng chứng lấy từ các bước đã chạy và cách sửa. |
+| 4 | **Người duyệt** | Người phụ trách xem lại từng bước trên web, rồi xác nhận hoặc bác bỏ. |
+| 5 | **Sửa và đóng** | Nạp lại file đúng. Mọi kiểm tra đạt thì sự cố tự đóng. |
+
+Câu trả lời cũng có thể là **"không phải lỗi"**, ví dụ số liệu lạ vì hôm đó cửa hàng xả kho thật. Phân biệt được hai trường hợp này mới là phần khó.
+
+> **Agent là gì?** Là một chương trình dùng mô hình ngôn ngữ lớn (LLM, loại AI đứng sau các chatbot) để tự quyết định bước tiếp theo. Ở đây nó chỉ được **đọc** dữ liệu, không sửa được gì.
+
+## Giao diện
+
+**Trang sự cố** là nơi làm việc chính. Ảnh dưới là đúng ví dụ ngày 16/10: bên trái là từng bước đã điều tra và câu SQL đã chạy, bên phải là kết luận chờ duyệt.
+
+![Trang chi tiết sự cố](docs/images/su-co.png)
+
+| Dữ liệu chảy từ đâu tới đâu | So sánh các phương pháp điều tra |
+| --- | --- |
+| ![Trang lineage](docs/images/lineage.png) | ![Trang đánh giá](docs/images/danh-gia.png) |
+| Bảng đang có lỗi được tô đỏ. | Ở bộ khó, luật if/else gần như luôn sai khi đáp án là "không phải lỗi". |
+
+<sub>Ảnh chụp từ dữ liệu demo. Các bước điều tra trong ảnh do chế độ <code>scripted</code> tạo ra: kịch bản viết sẵn để xem giao diện khi chưa có API key, <b>không phải LLM</b>. Ảnh đánh giá chỉ gồm phần dev, tức một nửa bộ khó.</sub>
+
+## Cách hoạt động
 
 ```mermaid
 flowchart LR
-  CSV[CSV theo ngày] --> RAW[(raw<br/>JSONB)] -->|dbt| STG[(staging)] -->|dbt| MART[(mart)]
-  RAW & STG --> CHK[Luật kiểm tra] --> INC[(Sự cố)]
-  INC --> AGENT[Agent LLM]
-  AGENT -->|SQL chỉ đọc| RAW & STG & MART
-  AGENT --> API[FastAPI] -->|REST, SSE| WEB[React]
+  CSV["File CSV<br/>mỗi ngày"] --> RAW
+  subgraph DB["PostgreSQL"]
+    direction LR
+    RAW[("raw<br/>dữ liệu gốc")] -->|dbt| STG[("staging<br/>đã ép kiểu")] -->|dbt| MART[("mart<br/>bảng báo cáo")]
+  end
+  DB --> CHK{"Kiểm tra<br/>chất lượng"}
+  CHK -->|không đạt| AGENT["Agent điều tra<br/>(chỉ đọc)"]
+  AGENT --> WEB["Người duyệt<br/>trên web"]
 ```
 
-**Công nghệ:** Python 3.12, PostgreSQL 16, Dagster, dbt, FastAPI, React, TypeScript, Docker Compose.
+Khi đã rõ nguyên nhân, người phụ trách nạp lại file đúng và chuỗi trên chạy lại cho ngày đó.
 
-## Điểm chính
+Dữ liệu đi qua ba tầng, mỗi tầng một việc:
 
-- **Nạp dữ liệu chạy lại được:** file cùng checksum không bị nạp hai lần, file đã sửa thay hẳn bản cũ của ngày đó. Nguồn đổi cột vẫn nạp được, lỗi lộ ra ở bước kiểm tra.
-- **Khép kín vòng xử lý:** phát hiện, báo tin, điều tra, duyệt, nạp lại, kiểm tra lại. Sự cố tự đóng khi mọi luật đạt và mở lại nếu lỗi quay lại.
-- **Build theo ngày và backfill:** hai bảng fact chỉ tính lại các ngày vừa nạp. Với 4,4 triệu dòng, thêm một ngày mất 3,2 giây chạy model và test thay vì 15,2 giây; tính cả khởi động dbt là 13,6 giây thay vì 23,5 giây. [Cách đo và cái giá](docs/hoc/giai-doan-13.md#kết-quả-đo).
-- **Agent tự viết, không dùng framework:** sáu công cụ, tối đa 10 bước, mọi kết luận phải dẫn tới bước có thật.
-- **Giới hạn quyền ở nhiều lớp:** SQL được phân tích cú pháp và chỉ nhận `SELECT`; agent dùng user PostgreSQL chỉ đọc; đáp án đánh giá nằm ở schema mà user đó không đọc được.
-- **Đánh giá có đối chứng:** agent so với luật if/else, SQL viết sẵn và một lần gọi LLM không công cụ, trên hai bộ kịch bản báo cáo riêng. Ở bộ khó, cùng một cảnh báo có thể do lỗi dữ liệu hoặc do kinh doanh thật.
+- **`raw`** giữ nguyên những gì file gửi tới. Nguồn có đổi tên cột thì vẫn nạp được, không mất dữ liệu.
+- **`staging`** đổi chữ thành số, thành ngày. Giá trị sai thành ô trống, không bị lặng lẽ sửa.
+- **`mart`** là bảng cuối để tính doanh thu.
 
-## Kết quả đánh giá
+| Công cụ | Dùng để làm gì |
+| --- | --- |
+| **PostgreSQL** | Lưu toàn bộ dữ liệu |
+| **dbt** | Viết các bước biến đổi `raw → staging → mart` bằng SQL và tự chạy đúng thứ tự |
+| **Dagster** | Chạy cả chuỗi theo từng ngày, chạy lại được ngày bất kỳ |
+| **Python** | Nạp file, kiểm tra chất lượng, agent |
+| **FastAPI** và **React** | API và trang web |
+| **Docker Compose** | Bật tất cả bằng một lệnh |
 
-Số ca đúng cả loại lỗi và bảng gốc. Hai bộ báo cáo riêng, không cộng chung.
+### Hệ thống nhận ra những lỗi nào?
 
-**Bộ chính:** 30 ca, mỗi ca một lỗi có dấu vết riêng.
+| Lỗi | Nghĩa là | Dấu hiệu |
+| --- | --- | --- |
+| Nạp trùng | Một file được nạp hai lần | Mã đơn bị lặp, số dòng tăng vọt |
+| Thiếu dữ liệu | File bị cắt mất một phần | Số dòng thấp hẳn so với 7 ngày trước |
+| Đổi cấu trúc | Nguồn đổi tên cột mà không báo | Cột cũ mất, giá trị thành trống |
+| Sai đơn vị | Gửi "nghìn đồng" thay vì "đồng" | Tiền trung bình lệch xa các ngày trước |
+| Khóa mồ côi | Đơn hàng trỏ tới khách không tồn tại | Không tìm thấy mã khách |
 
-| | Luật if/else | SQL viết sẵn | LLM gọi một lần | Agent |
-| --- | --- | --- | --- | --- |
-| Dev | 20/20 | 20/20 | chưa chạy | chưa chạy |
-| Holdout | 10/10 | 10/10 | chưa chạy | chưa chạy |
+### Agent điều tra thế nào?
 
-**Bộ khó:** 38 ca. Cùng một cảnh báo có thể do lỗi dữ liệu hoặc do kinh doanh thật, ví dụ tiền trung bình giảm vì xả kho hoặc vì sai đơn vị.
+Agent có sáu công cụ: chạy SQL, xem bảng này lấy dữ liệu từ bảng nào (*lineage*), xem nhật ký nạp file, so cấu trúc hai file, đọc công thức của một bảng, và nộp kết luận. Nó đi tối đa 10 bước.
 
-| | Luật if/else | SQL viết sẵn | LLM gọi một lần | Agent |
-| --- | --- | --- | --- | --- |
-| Dev | 11/19 | 19/19 | chưa chạy | chưa chạy |
-| Holdout | 11/19 | 19/19 | chưa chạy | chưa chạy |
-| Đúng cả hai ca trong cặp cùng cảnh báo | 0/16 | 16/16 | chưa chạy | chưa chạy |
-| Chia theo đáp án: lỗi thật | 20/20 | 20/20 | chưa chạy | chưa chạy |
-| Chia theo đáp án: không phải lỗi | 2/18 | 18/18 | chưa chạy | chưa chạy |
+Ba điều giữ cho agent đáng tin hơn:
 
-Hai cột LLM cần API key nên chưa có số liệu. Cách chạy ở [docs/danh-gia.md](docs/danh-gia.md).
+- **Không sửa được dữ liệu.** Có hai lớp chặn: mỗi câu SQL được phân tích và chỉ nhận `SELECT`; tài khoản database của agent cũng chỉ có quyền đọc.
+- **Không nói suông.** Mỗi bằng chứng phải trỏ tới một bước đã chạy thật, nếu không kết luận bị từ chối.
+- **Không tự quyết.** Kết luận luôn chờ người duyệt.
 
-Bộ chính không phân biệt được các phương pháp vì luật if/else đã đúng hết. Ở bộ khó, luật tìm ra mọi lỗi thật nhưng đổ lỗi cho dữ liệu ở 16/18 cảnh báo giả, vì nó chỉ thấy cảnh báo. Trong 16 cặp "một ca lỗi thật, một ca không phải lỗi, cùng cảnh báo", nó không đúng trọn cặp nào.
+## Điểm kỹ thuật đáng chú ý
 
-SQL viết sẵn đúng hết cả hai bộ, nhưng người viết đã biết trước các loại lỗi và đã đọc code cấy lỗi, kể cả phần holdout. Con số này cho biết bằng chứng trong dữ liệu là đủ, và **agent không thể hơn nó về độ chính xác trên hai bộ này**. Điều còn phải đo là agent có tự tìm ra các phép so đó khi không được chỉ hay không. Câu trả lời là **chưa biết** cho tới khi chạy với LLM thật.
+- **Nạp lại bao nhiêu lần cũng không sinh dòng trùng.** File đã nạp thì bỏ qua. File đã sửa thì thay trọn bản cũ của ngày đó. Lỗi nạp trùng trong ví dụ là do cố ý ép nạp bằng `--force`, giả làm một lần thao tác sai.
+- **Chỉ tính lại ngày có thay đổi.** Bảng lớn không phải tính lại từ đầu mỗi khi thêm một ngày. Chạy lại nhiều ngày một lúc (*backfill*) chỉ cần một lệnh.
+- **Sự cố có vòng đời rõ ràng.** Tự đóng khi dữ liệu đã đúng, tự mở lại khi lỗi quay lại, và gửi tin tới Slack hoặc Discord khi có sự cố mới.
+- **Đổi nhà cung cấp LLM bằng biến môi trường,** không phải sửa code.
+- **Hơn 400 test tự động,** không test nào gọi LLM thật. GitHub Actions chạy lại toàn bộ mỗi lần đẩy code lên `main`.
+
+## Vì sao làm như vậy
+
+Mỗi lựa chọn đều có cái giá của nó:
+
+| Lựa chọn | Lý do | Cái giá |
+| --- | --- | --- |
+| **Giữ nguyên dữ liệu gốc ở `raw`,** mỗi dòng là một JSON | Nguồn đổi tên cột thì việc nạp không gãy, và vẫn còn bản gốc để tìm nguyên nhân | Phải thêm tầng `staging` để ép kiểu. Lỗi chỉ lộ ra ở bước kiểm tra, không chặn ngay lúc nạp |
+| **Chỉ tính lại ngày có thay đổi,** áp dụng cho hai bảng lớn nhất ở `mart` | Dữ liệu càng nhiều, tính lại từ đầu càng lâu | Code phức tạp hơn, và khi cần tính lại toàn bộ thì chậm hơn cách cũ |
+| **Tự viết vòng lặp agent,** không dùng framework | Vòng lặp ngắn, nên tự viết thì hiểu rõ, dễ test và lưu lại được từng bước ([`loop.py`](src/datasteward/agent/loop.py)) | Phải tự lo những phần framework làm sẵn, như kết nối từng nhà cung cấp LLM |
+| **So agent với cách đơn giản hơn,** gồm luật if/else và SQL viết sẵn | Nếu vài câu SQL đã đủ thì chưa chắc cần tới AI | Kết quả có thể bất lợi cho agent: SQL viết sẵn đã đúng hết cả hai bộ |
+
+Các quyết định khác nằm ở [docs/quyet-dinh.md](docs/quyet-dinh.md).
+
+## Kết quả đo
+
+### Tìm đúng nguyên nhân
+
+Dự án có 68 ca dựng sẵn, biết trước đáp án, gồm cả ca có lỗi thật và ca không phải lỗi. Một ca tính là đúng khi nêu đúng **cả** loại lỗi **và** bảng gây lỗi. Mỗi phương pháp dưới đây trả lời một câu hỏi:
+
+| Phương pháp | Cách làm | Câu hỏi nó trả lời |
+| --- | --- | --- |
+| Luật if/else | Chỉ nhìn cảnh báo rồi đoán theo luật cố định | Có cần xem dữ liệu không? |
+| SQL viết sẵn | Chạy vài câu SQL do người biết trước đề viết | Bằng chứng có nằm trong dữ liệu không? |
+| LLM gọi một lần | Đưa cảnh báo cho LLM, không cho công cụ | Chỉ LLM thôi có đủ không? |
+| **Agent** | LLM tự chọn công cụ, tự viết SQL | AI có tự tìm ra được không? |
+
+| Bộ kịch bản | Luật if/else | SQL viết sẵn | LLM gọi một lần | Agent |
+| --- | :-: | :-: | :-: | :-: |
+| **Bộ chính:** 30 ca, mỗi lỗi một dấu vết riêng | 30/30 | 30/30 | chưa chạy | chưa chạy |
+| **Bộ khó:** 38 ca, cùng cảnh báo nhưng khác nguyên nhân | 22/38 | 38/38 | chưa chạy | chưa chạy |
+| &nbsp;&nbsp;– ca có lỗi thật | 20/20 | 20/20 | chưa chạy | chưa chạy |
+| &nbsp;&nbsp;– ca **không phải lỗi** | 2/18 | 18/18 | chưa chạy | chưa chạy |
+
+Đọc bảng này thế nào:
+
+- **Bộ chính quá dễ** để phân biệt các phương pháp, vì luật if/else đã đúng hết.
+- **Bộ khó mới lộ ra khác biệt.** Luật if/else đổ lỗi cho dữ liệu ở 16 trong 18 ca kinh doanh thật, vì nó chỉ thấy cảnh báo.
+- **SQL viết sẵn đúng hết, nhưng không công bằng:** người viết đã biết trước các loại lỗi và đã đọc code tạo lỗi. Con số này cho biết đề giải được, và agent không thể hơn nó về độ chính xác trên hai bộ này.
+- **Agent giỏi tới đâu thì chưa biết.** Hai cột LLM cần API key nên chưa có số.
+
+<details>
+<summary>Số liệu chi tiết: tách phần dev và holdout</summary>
+
+*Dev* là phần được xem khi chỉnh sửa. *Holdout* là phần để dành, chỉ dùng để chấm cuối, như đề thi thật so với đề ôn.
+
+| | Luật if/else | SQL viết sẵn |
+| --- | :-: | :-: |
+| Bộ chính, dev | 20/20 | 20/20 |
+| Bộ chính, holdout | 10/10 | 10/10 |
+| Bộ khó, dev | 11/19 | 19/19 |
+| Bộ khó, holdout | 11/19 | 19/19 |
+| Bộ khó, đúng cả hai ca trong cặp cùng cảnh báo | 0/16 | 16/16 |
+
+Người viết SQL đã đọc cả phần holdout, nên điểm holdout của phương pháp này không phải là "chưa thấy bao giờ".
+
+</details>
+
+Cách chạy và cách chấm: [docs/danh-gia.md](docs/danh-gia.md).
+
+### Tốc độ khi dữ liệu lớn
+
+Đo với 4,4 triệu dòng (365 ngày) khi thêm một ngày dữ liệu mới:
+
+| | Tính lại toàn bộ (cách cũ) | Chỉ tính ngày mới |
+| --- | :-: | :-: |
+| Phần tính toán | 15,2 giây | **3,2 giây** |
+| Cả lệnh, kể cả khởi động dbt | 23,5 giây | **13,6 giây** |
+
+Cái giá: khi cần tính lại toàn bộ thì chậm hơn cách cũ khoảng 5 giây. Mỗi số là trung vị của 3 lần đo trên một máy cá nhân, dữ liệu tổng hợp. [Bảng đầy đủ và cách đo](docs/hoc/giai-doan-13.md#kết-quả-đo).
 
 ## Chạy thử
 
-Cần Docker. Trong thư mục dự án:
+Chỉ cần [Docker](https://www.docker.com/products/docker-desktop/).
+
+**1. Tải code và tạo file cấu hình**
+
+```powershell
+git clone https://github.com/donguit2006/DataSteward.git
+```
+```powershell
+cd DataSteward
+```
+```powershell
+cp .env.example .env
+```
+
+**2. Chọn chế độ cho agent.** Chưa có API key thì mở `.env` và đặt `LLM_PROVIDER=scripted`. Chế độ này đi theo kịch bản viết sẵn để xem giao diện, **không phải LLM**.
+
+**3. Bật hệ thống.** Lần đầu mất vài phút để tải và build.
 
 ```powershell
 docker compose up -d --build
 ```
 
-Nạp một tháng dữ liệu có bốn sự cố:
+**4. Nạp một tháng dữ liệu có sẵn bốn sự cố**
 
 ```powershell
 docker compose exec api datasteward demo --yes
 ```
 
+**5. Mở http://localhost:18080,** chọn một sự cố và bấm **Điều tra**.
+
 | Dịch vụ | Địa chỉ |
 | --- | --- |
 | Web | http://localhost:18080 |
-| API | http://localhost:18000/docs |
+| Tài liệu API | http://localhost:18000/docs |
 | Dagster | http://localhost:13000 |
 | PostgreSQL | `127.0.0.1:15432` |
 
-### Sửa sự cố
+Muốn đổi cổng hay mật khẩu database thì sửa `.env` trước lần chạy đầu tiên, vì PostgreSQL chỉ tạo tài khoản khi chưa có dữ liệu.
 
-Giả làm bên cung cấp gửi lại file đúng, rồi nạp lại. Lệnh đầu ghi đè file CSV trong `data/incoming`.
+<details>
+<summary><b>Thử sửa sự cố:</b> nạp lại file đúng và xem sự cố tự đóng</summary>
+
+Lệnh đầu giả làm cửa hàng gửi lại file đúng, và ghi đè file CSV trong `data/incoming`:
 
 ```powershell
 docker compose exec api datasteward generate --days 30
 ```
+
+Lệnh sau nạp các file đã đổi, tính lại đúng những ngày đó rồi kiểm tra:
+
 ```powershell
 docker compose exec api datasteward backfill --start 2026-10-01 --days 30
 ```
 
-`backfill` nạp các file đã đổi, build lại đúng khoảng ngày đó rồi kiểm tra từng ngày. Cả bốn sự cố chuyển sang "Đã xử lý". Chạy lại `datasteward demo` để có lại bốn sự cố.
+Cả bốn sự cố chuyển sang "Đã xử lý". Chạy lại `datasteward demo` để có lại bốn sự cố.
 
-### Bật agent
+</details>
 
-Sao chép `.env.example` thành `.env`, rồi đặt:
+<details>
+<summary><b>Dùng LLM thật</b></summary>
+
+Đặt trong `.env`, rồi chạy lại `docker compose up -d`:
 
 | Biến | Giá trị |
 | --- | --- |
@@ -95,11 +251,10 @@ Sao chép `.env.example` thành `.env`, rồi đặt:
 | `LLM_API_KEY` | khóa của bạn |
 | `LLM_MODEL` | tên model; để trống với `anthropic` thì dùng `claude-opus-5-5` |
 
-Chưa có khóa thì đặt `LLM_PROVIDER=scripted` để xem giao diện. Chế độ này đi theo kịch bản viết sẵn, **không phải LLM**, và web có ghi chú rõ.
+</details>
 
-Sau khi sửa `.env`, chạy lại `docker compose up -d`. Muốn đổi cổng hay mật khẩu database thì phải sửa trước lần chạy đầu tiên, vì PostgreSQL chỉ tạo user khi volume còn trống.
-
-### Nhận cảnh báo
+<details>
+<summary><b>Nhận tin nhắn khi có sự cố mới</b></summary>
 
 Tạo một webhook ở Slack, đặt địa chỉ vào `ALERT_WEBHOOK_URL` trong `.env`, chạy lại `docker compose up -d`, rồi gửi tin thử:
 
@@ -107,15 +262,37 @@ Tạo một webhook ở Slack, đặt địa chỉ vào `ALERT_WEBHOOK_URL` tron
 docker compose exec api datasteward test-alert
 ```
 
-Discord thì thêm `/slack` vào cuối địa chỉ webhook. Tin chỉ gửi khi pipeline thấy sự cố mới hoặc cảnh báo đã đổi. `demo`, `inject` và phần đánh giá cố ý cấy lỗi nên không gửi.
+Discord thì thêm `/slack` vào cuối địa chỉ webhook. Tin chỉ gửi khi pipeline thấy sự cố mới hoặc cảnh báo đã đổi. `demo`, `inject` và phần đánh giá cố ý tạo lỗi nên không gửi.
+
+</details>
+
+## Cấu trúc thư mục
+
+```text
+src/datasteward/
+├── generator/      sinh dữ liệu bán hàng giả
+├── faults/         cố ý tạo lỗi để thử
+├── ingestion/      nạp file CSV vào raw
+├── checks/         kiểm tra chất lượng, mở sự cố, gửi cảnh báo
+├── agent/          vòng lặp agent, công cụ, lớp chặn SQL
+├── evaluation/     chấm điểm các phương pháp
+├── api/            FastAPI
+└── orchestration/  Dagster
+dbt/                biến đổi raw → staging → mart
+web/                giao diện React
+sql/                tạo bảng và phân quyền
+benchmarks/         đo tốc độ với hàng triệu dòng
+tests/              test Python
+docs/               tài liệu
+```
 
 ## Phát triển
 
-Cần thêm `uv` và Node 24.
+<details>
+<summary>Cài đặt, chạy test và đo tốc độ</summary>
 
-```powershell
-Copy-Item .env.example .env
-```
+Cần thêm [`uv`](https://docs.astral.sh/uv/) và Node 24, và PostgreSQL của Docker Compose đang chạy.
+
 ```powershell
 uv sync
 ```
@@ -129,33 +306,37 @@ npm --prefix web ci
 npm --prefix web test
 ```
 
-Test Python dùng database riêng `datasteward_test`, không đụng dữ liệu đang có và không gọi LLM thật. Cần PostgreSQL của Docker Compose đang chạy.
+Test Python dùng database riêng `datasteward_test`, không đụng dữ liệu đang có. Muốn chạy nhiều phần cùng lúc thì mỗi phần cần `TEST_DB_SUFFIX`, `DBT_DIR` (một bản sao của `dbt/`) và `--basetemp` riêng.
 
-Muốn chạy nhiều phần của bộ test Python cùng lúc thì mỗi phần cần `TEST_DB_SUFFIX`, `DBT_DIR` (một bản sao của `dbt/`) và `--basetemp` riêng.
-
-GitHub Actions chạy các kiểm tra này khi đẩy lên `main` hoặc mở pull request: test Python chia năm phần song song, định dạng code, test và build web, kiểu dữ liệu web khớp với API. Xem [ci.yml](.github/workflows/ci.yml).
-
-Các lệnh của pipeline:
+Xem mọi lệnh của pipeline:
 
 ```powershell
 uv run datasteward --help
 ```
 
-Đo thời gian build với hàng triệu dòng, trên một database tạm tự tạo và tự xóa:
+Đo tốc độ với hàng triệu dòng, trên một database tạm tự tạo và tự xóa:
 
 ```powershell
 uv run python benchmarks/run.py
 ```
 
+[GitHub Actions](.github/workflows/ci.yml) chạy test Python chia năm phần song song, kiểm tra định dạng, test và build web, và so kiểu dữ liệu của web với API.
+
+</details>
+
 ## Tài liệu
 
-- [Yêu cầu](docs/01-yeu-cau-va-usecase.md), [kiến trúc](docs/02-kien-truc.md), [database](docs/03-database.md), [agent](docs/04-agent-va-danh-gia.md), [API và web](docs/05-api-va-web.md)
-- [Các quyết định khi xây dựng](docs/quyet-dinh.md)
-- [Chạy và chấm đánh giá](docs/danh-gia.md), [đưa demo lên mạng](docs/demo-online.md)
-- `docs/hoc/`: giải thích từng giai đoạn và bộ khó, kèm câu hỏi phỏng vấn
+| Muốn biết | Đọc |
+| --- | --- |
+| Hệ thống phải làm được gì | [Yêu cầu và use case](docs/01-yeu-cau-va-usecase.md) |
+| Các phần ghép với nhau ra sao | [Kiến trúc](docs/02-kien-truc.md), [database](docs/03-database.md), [API và web](docs/05-api-va-web.md) |
+| Agent và cách chấm điểm | [Agent và đánh giá](docs/04-agent-va-danh-gia.md), [chạy đánh giá](docs/danh-gia.md) |
+| Vì sao chọn cách này mà không chọn cách khác | [Các quyết định](docs/quyet-dinh.md) |
+| Học từng phần, kèm câu hỏi phỏng vấn | [docs/hoc/](docs/hoc/) |
+| Đưa bản demo lên mạng | [Demo online](docs/demo-online.md) |
 
 ## Giới hạn
 
-- Dữ liệu và lỗi đều là tổng hợp. Kết quả không nói lên độ chính xác trên dữ liệu thật.
-- Chưa chạy thật: agent với LLM thật, và gửi cảnh báo tới Slack hay Discord. Hai phần này mới thử với máy chủ giả trong test.
-- Chỉ có năm loại lỗi. Không có đăng nhập, không streaming, không tự sửa dữ liệu.
+- **Chưa chạy thật:** agent với LLM thật, và gửi cảnh báo tới Slack hay Discord. Hai phần này mới thử với máy chủ giả trong test.
+- **Dữ liệu và lỗi đều là tổng hợp.** Kết quả không nói lên độ chính xác trên dữ liệu thật.
+- **Chỉ có năm loại lỗi.** Không có đăng nhập, không xử lý dữ liệu theo thời gian thực, không tự sửa dữ liệu.
