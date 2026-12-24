@@ -196,6 +196,15 @@ a:hover {
   font-size: 0.875rem;
 }
 
+.replay-note a,
+.replay-note a:hover {
+  margin-top: 0.35rem;
+  padding: 0;
+  background: none;
+  color: var(--deep-link);
+  text-decoration: underline;
+}
+
 main {
   padding: 2.25rem 2.75rem 5rem;
   max-width: 1360px;
@@ -613,6 +622,16 @@ pre.sql {
 
 main > details {
   margin-top: 1.75rem;
+}
+
+.wrong-group > summary {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.wrong-group > .card {
+  margin-top: 0.6rem;
+  padding-block: 0.8rem;
 }
 
 main > details > table {

@@ -36,13 +36,23 @@ Mỗi cấu hình chạy một lần, cùng model `solar-pro-4`:
 - Bật suy luận thì chênh rõ hơn, và chỉ hai dòng có suy luận mới tốt ở cả ba nhóm. Đổi lại, mỗi ca chậm gần gấp đôi. Hai dòng này còn có thêm bước bỏ riêng bằng chứng trỏ sai, nên không phải toàn bộ chênh lệch là nhờ suy luận. Vì đã chọn cấu hình tốt nhất trên chính 39 ca này nên 37/39 có phần lạc quan; con số đáng tin hơn là holdout.
 - Dòng đầu cho thấy vì sao phải tách hai nhóm ở bộ khó: 10/10 ca lỗi thật nghe rất tốt, nhưng agent lúc đó gần như luôn đổ lỗi cho dữ liệu (2/9 ca không phải lỗi).
 - Hai ca còn sai của v5 đều là ngày kinh doanh khác thường mà agent đổ lỗi cho dữ liệu. Đây vẫn là điểm yếu nhất của nó.
-- Khi agent tự khai "độ tin cậy cao" thì đúng 35 trên 36 lần.
+- Khi agent tự khai "độ tin cậy cao" thì đúng 35 trên 36 lần. Ở lượt chính thức chỉ còn 55 trên 62.
 
 v5 thêm hai câu so với v4: viết bằng tiếng Việt, và không cần biết lý do kinh doanh mới được kết luận "không phải lỗi". Chênh lệch giữa 35 và 37 ca quá nhỏ để nói câu nào có tác dụng.
 
 Bản nháp của v5 còn lộ ra một lỗi trong code: model có lúc chỉ suy luận rồi trả lời rỗng, và lượt gọi tiếp theo bị API từ chối vì thiếu `content`. LLM giả trong test không bao giờ trả lời như vậy, nên phải chạy thật mới gặp. Nay đã có test cho trường hợp này.
 
-Kết quả chính thức trên đủ 68 ca nằm ở [docs/danh-gia.md](../danh-gia.md).
+## Kết quả chính thức, đủ 68 ca
+
+| | Luật if/else | SQL viết sẵn | LLM gọi một lần | Agent |
+| --- | :-: | :-: | :-: | :-: |
+| Bộ chính | 30/30 | 30/30 | 24/30 | 28/30 |
+| Bộ khó | 22/38 | 38/38 | 21/38 | 30/38 |
+| Cặp đúng cả hai | 0/16 | 16/16 | 2/16 | 8/16 |
+
+Ở lượt này agent đúng 34/39 ca dev, thấp hơn 37/39 của lần chạy trước với **đúng cùng cấu hình**. Ở bộ khó, holdout (14/19) thấp hơn dev (16/19). Cả hai điều này là lý do không được lấy con số đẹp nhất lúc chỉnh để khoe.
+
+Bảng đầy đủ, các ca sai và những gì chưa kết luận được: [docs/danh-gia.md](../danh-gia.md).
 
 ## Đúng nhãn chưa phải là đúng hết
 

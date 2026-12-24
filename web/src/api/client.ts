@@ -22,7 +22,10 @@ export type Verdict = Schemas['ReviewRequest']['verdict']
 
 export const api = createClient<paths>({
   baseUrl: window.location.origin,
-  fetch: (request) => globalThis.fetch(request), // tra fetch lúc gọi để test thay được
+  fetch:
+    import.meta.env.MODE === 'demo'
+      ? async (request) => (await import('./demo')).demoFetch(request) // bản tĩnh, không có máy chủ
+      : (request) => globalThis.fetch(request), // tra fetch lúc gọi để test thay được
 })
 
 /** Đổi `{ data, error }` của openapi-fetch thành giá trị hoặc lỗi ném ra, đúng kiểu TanStack Query cần. */

@@ -1,8 +1,39 @@
 # Đưa bản demo lên mạng
 
-Bản online chạy ở `REPLAY_MODE=true`: chỉ đọc, không gọi LLM, không cần API key. Dữ liệu được chuẩn bị ở máy của bạn rồi chép lên.
+Cả hai cách dưới đây đều chỉ xem được, không gọi LLM và không cần API key.
 
-Các lệnh ở bước 1, 2 và việc nạp lại ở bước 4 đã được chạy thử trên máy cá nhân. Việc thuê máy chủ, tên miền và HTTPS chưa làm.
+| | Cách A: GitHub Pages | Cách B: máy chủ riêng |
+| --- | --- | --- |
+| Chi phí | miễn phí | thuê máy chủ Linux |
+| Chạy những gì | chỉ trang web, dữ liệu lưu sẵn trong file | web, API và PostgreSQL |
+| Nên dùng khi | cần một link cho CV | muốn cho xem cả tài liệu API |
+
+# Cách A: GitHub Pages
+
+Dữ liệu demo đã nằm sẵn trong `web/demo`: 4 sự cố do LLM thật điều tra và kết quả chấm ngày 25/12/2026.
+
+1. Đẩy code lên `main`.
+2. Trên GitHub, vào **Settings > Pages**, ở mục **Source** chọn **GitHub Actions**. Chỉ làm một lần.
+3. Vào tab **Actions**, chọn **Demo online**, bấm **Run workflow**.
+4. Chạy xong, mở https://donguit2006.github.io/DataSteward/.
+
+Từ đó ai có link cũng xem được. Muốn gỡ thì vào **Settings > Pages**, chọn **Unpublish site**.
+
+Repository đổi tên thì sửa `/DataSteward/` trong lệnh `build:demo` ở `web/package.json`.
+
+**Đổi dữ liệu demo:** chuẩn bị dữ liệu như bước 1 của cách B, để API chạy ở cổng 18000, rồi:
+
+```powershell
+npm --prefix web run demo:save
+```
+
+Xem lại thay đổi trong `web/demo`, commit, đẩy lên và chạy lại workflow. Nếu còn lần điều tra bằng `scripted` thì test sẽ báo lỗi.
+
+Đã thử: build, và mở bằng một máy chủ nhỏ trên máy làm giống GitHub Pages. Chưa thử: chạy workflow trên GitHub.
+
+# Cách B: máy chủ riêng
+
+Các lệnh ở bước 1, 2 và việc nạp lại ở bước 4 đã được chạy thử trên máy cá nhân. Việc thuê máy chủ, tên miền và HTTPS chưa làm. API chạy ở `REPLAY_MODE=true`.
 
 ## 1. Chuẩn bị dữ liệu trên máy cá nhân
 
@@ -12,7 +43,7 @@ Các lệnh ở bước 1, 2 và việc nạp lại ở bước 4 đã được 
 uv run datasteward demo --investigate
 ```
 
-Lệnh này **xóa** `raw` và `ops`, không đụng kết quả trong `eval`. Muốn trang Đánh giá có đủ ba phương pháp thì chạy `eval run` trước, rồi mới chạy `demo`.
+Lệnh này **xóa** `raw` và `ops`, không đụng kết quả trong `eval`. Muốn trang Đánh giá có đủ bốn phương pháp thì chạy `eval run` trước, rồi mới chạy `demo`.
 
 Mở http://localhost:18080, đọc lại từng sự cố và duyệt kết luận.
 

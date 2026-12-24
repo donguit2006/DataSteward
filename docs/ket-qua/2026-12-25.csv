@@ -1,0 +1,273 @@
+suite,scenario_id,split,method,expected,predicted,correct,confidence,steps,tokens,cache_read_tokens,seconds
+main,s01,dev,rules,duplicate_load raw.orders,duplicate_load raw.orders,1,,0,0,0,0.0
+main,s01,dev,playbook,duplicate_load raw.orders,duplicate_load raw.orders,1,,0,0,0,0.0
+main,s01,dev,llm_single,duplicate_load raw.orders,duplicate_load raw.orders,1,,1,2703,0,8.0
+main,s01,dev,agent,duplicate_load raw.orders,duplicate_load raw.orders,1,high,3,20180,5600,16.5
+main,s02,dev,rules,duplicate_load raw.order_items,duplicate_load raw.order_items,1,,0,0,0,0.0
+main,s02,dev,playbook,duplicate_load raw.order_items,duplicate_load raw.order_items,1,,0,0,0,0.0
+main,s02,dev,llm_single,duplicate_load raw.order_items,duplicate_load raw.order_items,1,,1,5165,0,43.4
+main,s02,dev,agent,duplicate_load raw.order_items,duplicate_load raw.order_items,1,high,4,23209,10080,25.7
+main,s03,dev,rules,duplicate_load raw.payments,duplicate_load raw.payments,1,,0,0,0,0.0
+main,s03,dev,playbook,duplicate_load raw.payments,duplicate_load raw.payments,1,,0,0,0,0.0
+main,s03,dev,llm_single,duplicate_load raw.payments,duplicate_load raw.payments,1,,1,2767,0,11.7
+main,s03,dev,agent,duplicate_load raw.payments,duplicate_load raw.payments,1,high,8,55996,32480,39.7
+main,s04,dev,rules,duplicate_load raw.orders,duplicate_load raw.orders,1,,0,0,0,0.0
+main,s04,dev,playbook,duplicate_load raw.orders,duplicate_load raw.orders,1,,0,0,0,0.0
+main,s04,dev,llm_single,duplicate_load raw.orders,duplicate_load raw.orders,1,,1,2692,0,15.3
+main,s04,dev,agent,duplicate_load raw.orders,duplicate_load raw.orders,1,high,6,50725,23520,45.0
+main,s05,holdout,rules,duplicate_load raw.payments,duplicate_load raw.payments,1,,0,0,0,0.0
+main,s05,holdout,playbook,duplicate_load raw.payments,duplicate_load raw.payments,1,,0,0,0,0.0
+main,s05,holdout,llm_single,duplicate_load raw.payments,duplicate_load raw.payments,1,,1,2494,0,9.7
+main,s05,holdout,agent,duplicate_load raw.payments,duplicate_load raw.payments,1,high,3,18267,5600,22.2
+main,s06,holdout,rules,duplicate_load raw.order_items,duplicate_load raw.order_items,1,,0,0,0,0.0
+main,s06,holdout,playbook,duplicate_load raw.order_items,duplicate_load raw.order_items,1,,0,0,0,0.0
+main,s06,holdout,llm_single,duplicate_load raw.order_items,duplicate_load raw.order_items,1,,1,3234,0,18.3
+main,s06,holdout,agent,duplicate_load raw.order_items,duplicate_load raw.order_items,1,high,9,69021,38080,40.6
+main,s07,dev,rules,missing_data raw.order_items,missing_data raw.order_items,1,,0,0,0,0.0
+main,s07,dev,playbook,missing_data raw.order_items,missing_data raw.order_items,1,,0,0,0,0.0
+main,s07,dev,llm_single,missing_data raw.order_items,missing_data raw.order_items,1,,1,3314,0,15.3
+main,s07,dev,agent,missing_data raw.order_items,missing_data raw.order_items,1,high,15,125881,66080,46.9
+main,s08,dev,rules,missing_data raw.orders,missing_data raw.orders,1,,0,0,0,0.0
+main,s08,dev,playbook,missing_data raw.orders,missing_data raw.orders,1,,0,0,0,0.0
+main,s08,dev,llm_single,missing_data raw.orders,inconclusive,0,,1,2557,0,10.3
+main,s08,dev,agent,missing_data raw.orders,missing_data raw.orders,1,high,11,83679,48160,48.4
+main,s09,dev,rules,missing_data raw.payments,missing_data raw.payments,1,,0,0,0,0.0
+main,s09,dev,playbook,missing_data raw.payments,missing_data raw.payments,1,,0,0,0,0.1
+main,s09,dev,llm_single,missing_data raw.payments,missing_data raw.payments,1,,1,2258,0,8.0
+main,s09,dev,agent,missing_data raw.payments,missing_data raw.payments,1,high,9,72968,42560,40.9
+main,s10,dev,rules,missing_data raw.order_items,missing_data raw.order_items,1,,0,0,0,0.0
+main,s10,dev,playbook,missing_data raw.order_items,missing_data raw.order_items,1,,0,0,0,0.0
+main,s10,dev,llm_single,missing_data raw.order_items,missing_data raw.order_items,1,,1,2039,0,5.3
+main,s10,dev,agent,missing_data raw.order_items,missing_data raw.order_items,1,high,9,105359,63840,64.6
+main,s11,holdout,rules,missing_data raw.orders,missing_data raw.orders,1,,0,0,0,0.0
+main,s11,holdout,playbook,missing_data raw.orders,missing_data raw.orders,1,,0,0,0,0.0
+main,s11,holdout,llm_single,missing_data raw.orders,missing_data raw.orders,1,,1,2680,0,14.8
+main,s11,holdout,agent,missing_data raw.orders,missing_data raw.orders,1,high,9,65213,35840,44.2
+main,s12,holdout,rules,missing_data raw.payments,missing_data raw.payments,1,,0,0,0,0.0
+main,s12,holdout,playbook,missing_data raw.payments,missing_data raw.payments,1,,0,0,0,0.0
+main,s12,holdout,llm_single,missing_data raw.payments,missing_data raw.payments,1,,1,2289,0,6.6
+main,s12,holdout,agent,missing_data raw.payments,missing_data raw.payments,1,high,16,229059,153440,71.6
+main,s13,dev,rules,schema_change raw.orders,schema_change raw.orders,1,,0,0,0,0.0
+main,s13,dev,playbook,schema_change raw.orders,schema_change raw.orders,1,,0,0,0,0.0
+main,s13,dev,llm_single,schema_change raw.orders,schema_change raw.orders,1,,1,2062,0,4.3
+main,s13,dev,agent,schema_change raw.orders,schema_change raw.orders,1,high,8,55427,26880,39.9
+main,s14,dev,rules,schema_change raw.payments,schema_change raw.payments,1,,0,0,0,0.0
+main,s14,dev,playbook,schema_change raw.payments,schema_change raw.payments,1,,0,0,0,0.0
+main,s14,dev,llm_single,schema_change raw.payments,schema_change raw.payments,1,,1,2443,0,7.5
+main,s14,dev,agent,schema_change raw.payments,schema_change raw.payments,1,high,9,72697,45920,36.4
+main,s15,dev,rules,schema_change raw.order_items,schema_change raw.order_items,1,,0,0,0,0.0
+main,s15,dev,playbook,schema_change raw.order_items,schema_change raw.order_items,1,,0,0,0,0.0
+main,s15,dev,llm_single,schema_change raw.order_items,schema_change raw.order_items,1,,1,1943,0,5.3
+main,s15,dev,agent,schema_change raw.order_items,schema_change raw.order_items,1,high,14,156471,107520,60.4
+main,s16,dev,rules,schema_change raw.orders,schema_change raw.orders,1,,0,0,0,0.0
+main,s16,dev,playbook,schema_change raw.orders,schema_change raw.orders,1,,0,0,0,0.0
+main,s16,dev,llm_single,schema_change raw.orders,schema_change raw.orders,1,,1,2289,0,5.2
+main,s16,dev,agent,schema_change raw.orders,schema_change raw.orders,1,high,9,62874,34720,29.9
+main,s17,holdout,rules,schema_change raw.payments,schema_change raw.payments,1,,0,0,0,0.0
+main,s17,holdout,playbook,schema_change raw.payments,schema_change raw.payments,1,,0,0,0,0.0
+main,s17,holdout,llm_single,schema_change raw.payments,schema_change raw.payments,1,,1,2045,0,5.2
+main,s17,holdout,agent,schema_change raw.payments,schema_change raw.payments,1,high,6,42940,19040,29.0
+main,s18,holdout,rules,schema_change raw.orders,schema_change raw.orders,1,,0,0,0,0.0
+main,s18,holdout,playbook,schema_change raw.orders,schema_change raw.orders,1,,0,0,0,0.0
+main,s18,holdout,llm_single,schema_change raw.orders,schema_change raw.orders,1,,1,2093,0,4.8
+main,s18,holdout,agent,schema_change raw.orders,schema_change raw.orders,1,high,12,102354,58240,62.5
+main,s19,dev,rules,unit_error raw.orders,unit_error raw.orders,1,,0,0,0,0.0
+main,s19,dev,playbook,unit_error raw.orders,unit_error raw.orders,1,,0,0,0,0.0
+main,s19,dev,llm_single,unit_error raw.orders,inconclusive,0,,1,4179,0,31.9
+main,s19,dev,agent,unit_error raw.orders,unit_error raw.orders,1,high,12,103394,61600,59.9
+main,s20,dev,rules,unit_error raw.payments,unit_error raw.payments,1,,0,0,0,0.0
+main,s20,dev,playbook,unit_error raw.payments,unit_error raw.payments,1,,0,0,0,0.0
+main,s20,dev,llm_single,unit_error raw.payments,unit_error raw.payments,1,,1,6811,0,44.1
+main,s20,dev,agent,unit_error raw.payments,unit_error raw.payments,1,high,9,75221,38080,46.0
+main,s21,dev,rules,unit_error raw.orders,unit_error raw.orders,1,,0,0,0,0.0
+main,s21,dev,playbook,unit_error raw.orders,unit_error raw.orders,1,,0,0,0,0.0
+main,s21,dev,llm_single,unit_error raw.orders,not_an_error,0,,1,2514,0,9.2
+main,s21,dev,agent,unit_error raw.orders,unit_error raw.orders,1,high,10,154124,108640,68.8
+main,s22,dev,rules,unit_error raw.payments,unit_error raw.payments,1,,0,0,0,0.0
+main,s22,dev,playbook,unit_error raw.payments,unit_error raw.payments,1,,0,0,0,0.0
+main,s22,dev,llm_single,unit_error raw.payments,not_an_error,0,,1,6354,0,44.5
+main,s22,dev,agent,unit_error raw.payments,unit_error raw.payments,1,high,14,180070,128800,67.1
+main,s23,holdout,rules,unit_error raw.orders,unit_error raw.orders,1,,0,0,0,0.0
+main,s23,holdout,playbook,unit_error raw.orders,unit_error raw.orders,1,,0,0,0,0.0
+main,s23,holdout,llm_single,unit_error raw.orders,inconclusive raw.orders,0,,1,10797,0,137.5
+main,s23,holdout,agent,unit_error raw.orders,unit_error raw.orders,1,high,12,117105,78400,47.8
+main,s24,holdout,rules,unit_error raw.payments,unit_error raw.payments,1,,0,0,0,0.0
+main,s24,holdout,playbook,unit_error raw.payments,unit_error raw.payments,1,,0,0,0,0.1
+main,s24,holdout,llm_single,unit_error raw.payments,unit_error raw.payments,1,,1,2714,0,12.9
+main,s24,holdout,agent,unit_error raw.payments,unit_error raw.payments,1,high,11,87932,50400,40.6
+main,s25,dev,rules,orphan_key raw.customers,orphan_key raw.customers,1,,0,0,0,0.0
+main,s25,dev,playbook,orphan_key raw.customers,orphan_key raw.customers,1,,0,0,0,0.0
+main,s25,dev,llm_single,orphan_key raw.customers,orphan_key raw.customers,1,,1,2350,0,7.0
+main,s25,dev,agent,orphan_key raw.customers,missing_data raw.customers,0,high,15,169030,110880,55.6
+main,s26,dev,rules,orphan_key raw.customers,orphan_key raw.customers,1,,0,0,0,0.0
+main,s26,dev,playbook,orphan_key raw.customers,orphan_key raw.customers,1,,0,0,0,0.0
+main,s26,dev,llm_single,orphan_key raw.customers,orphan_key raw.customers,1,,1,2986,0,11.9
+main,s26,dev,agent,orphan_key raw.customers,orphan_key raw.customers,1,high,13,196291,144480,93.4
+main,s27,dev,rules,orphan_key raw.customers,orphan_key raw.customers,1,,0,0,0,0.0
+main,s27,dev,playbook,orphan_key raw.customers,orphan_key raw.customers,1,,0,0,0,0.0
+main,s27,dev,llm_single,orphan_key raw.customers,orphan_key raw.customers,1,,1,2315,0,5.6
+main,s27,dev,agent,orphan_key raw.customers,orphan_key raw.customers,1,high,15,180239,114240,81.4
+main,s28,dev,rules,orphan_key raw.customers,orphan_key raw.customers,1,,0,0,0,0.0
+main,s28,dev,playbook,orphan_key raw.customers,orphan_key raw.customers,1,,0,0,0,0.0
+main,s28,dev,llm_single,orphan_key raw.customers,orphan_key raw.customers,1,,1,3686,0,19.8
+main,s28,dev,agent,orphan_key raw.customers,missing_data raw.customers,0,high,15,190677,110880,101.1
+main,s29,holdout,rules,orphan_key raw.customers,orphan_key raw.customers,1,,0,0,0,0.0
+main,s29,holdout,playbook,orphan_key raw.customers,orphan_key raw.customers,1,,0,0,0,0.0
+main,s29,holdout,llm_single,orphan_key raw.customers,orphan_key raw.customers,1,,1,2451,0,12.8
+main,s29,holdout,agent,orphan_key raw.customers,orphan_key raw.customers,1,high,6,80386,43680,106.0
+main,s30,holdout,rules,orphan_key raw.customers,orphan_key raw.customers,1,,0,0,0,0.0
+main,s30,holdout,playbook,orphan_key raw.customers,orphan_key raw.customers,1,,0,0,0,0.0
+main,s30,holdout,llm_single,orphan_key raw.customers,inconclusive,0,,1,2951,0,12.4
+main,s30,holdout,agent,orphan_key raw.customers,orphan_key raw.customers,1,high,6,41100,21280,43.2
+hard,h01,dev,rules,not_an_error,unit_error raw.orders,0,,0,0,0,0.0
+hard,h01,dev,playbook,not_an_error,not_an_error,1,,0,0,0,0.1
+hard,h01,dev,llm_single,not_an_error,not_an_error,1,,1,8267,0,55.5
+hard,h01,dev,agent,not_an_error,not_an_error,1,medium,15,166652,95200,68.8
+hard,h02,holdout,rules,not_an_error,unit_error raw.orders,0,,0,0,0,0.0
+hard,h02,holdout,playbook,not_an_error,not_an_error,1,,0,0,0,0.1
+hard,h02,holdout,llm_single,not_an_error,schema_change raw.orders,0,,1,3559,0,21.8
+hard,h02,holdout,agent,not_an_error,unit_error raw.order_items,0,high,14,204967,152320,80.1
+hard,h03,dev,rules,unit_error raw.orders | unit_error raw.payments,unit_error raw.orders,1,,0,0,0,0.0
+hard,h03,dev,playbook,unit_error raw.orders | unit_error raw.payments,unit_error raw.orders,1,,0,0,0,0.0
+hard,h03,dev,llm_single,unit_error raw.orders | unit_error raw.payments,unit_error raw.orders,1,,1,3304,0,15.9
+hard,h03,dev,agent,unit_error raw.orders | unit_error raw.payments,unit_error raw.orders,1,high,15,154867,91840,57.0
+hard,h04,holdout,rules,unit_error raw.orders | unit_error raw.payments,unit_error raw.orders,1,,0,0,0,0.0
+hard,h04,holdout,playbook,unit_error raw.orders | unit_error raw.payments,unit_error raw.orders,1,,0,0,0,0.0
+hard,h04,holdout,llm_single,unit_error raw.orders | unit_error raw.payments,unit_error raw.orders,1,,1,3289,0,22.9
+hard,h04,holdout,agent,unit_error raw.orders | unit_error raw.payments,unit_error raw.orders,1,high,12,153427,98560,108.7
+hard,h05,dev,rules,not_an_error,unit_error raw.orders,0,,0,0,0,0.0
+hard,h05,dev,playbook,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h05,dev,llm_single,not_an_error,unit_error raw.orders,0,,1,3090,0,13.1
+hard,h05,dev,agent,not_an_error,unit_error raw.order_items,0,high,14,149848,100800,64.3
+hard,h06,holdout,rules,not_an_error,unit_error raw.orders,0,,0,0,0,0.0
+hard,h06,holdout,playbook,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h06,holdout,llm_single,not_an_error,inconclusive,0,,1,3764,0,20.0
+hard,h06,holdout,agent,not_an_error,not_an_error,1,high,15,163281,92960,85.1
+hard,h07,dev,rules,unit_error raw.orders | unit_error raw.payments,unit_error raw.orders,1,,0,0,0,0.0
+hard,h07,dev,playbook,unit_error raw.orders | unit_error raw.payments,unit_error raw.orders,1,,0,0,0,0.0
+hard,h07,dev,llm_single,unit_error raw.orders | unit_error raw.payments,not_an_error,0,,1,3552,0,20.7
+hard,h07,dev,agent,unit_error raw.orders | unit_error raw.payments,unit_error raw.orders,1,high,10,141783,88480,63.7
+hard,h08,holdout,rules,unit_error raw.orders | unit_error raw.payments,unit_error raw.orders,1,,0,0,0,0.0
+hard,h08,holdout,playbook,unit_error raw.orders | unit_error raw.payments,unit_error raw.orders,1,,0,0,0,0.0
+hard,h08,holdout,llm_single,unit_error raw.orders | unit_error raw.payments,not_an_error,0,,1,2936,0,15.9
+hard,h08,holdout,agent,unit_error raw.orders | unit_error raw.payments,unit_error raw.orders,1,high,12,151709,107520,72.9
+hard,h09,dev,rules,not_an_error,unit_error raw.orders,0,,0,0,0,0.0
+hard,h09,dev,playbook,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h09,dev,llm_single,not_an_error,unit_error raw.orders,0,,1,6775,0,40.5
+hard,h09,dev,agent,not_an_error,orphan_key raw.orders,0,high,15,190323,120960,92.8
+hard,h10,holdout,rules,not_an_error,unit_error raw.orders,0,,0,0,0,0.0
+hard,h10,holdout,playbook,not_an_error,not_an_error,1,,0,0,0,0.1
+hard,h10,holdout,llm_single,not_an_error,not_an_error,1,,1,5398,0,35.5
+hard,h10,holdout,agent,not_an_error,orphan_key raw.orders,0,medium,15,186867,113120,73.3
+hard,h11,dev,rules,unit_error raw.orders,unit_error raw.orders,1,,0,0,0,0.0
+hard,h11,dev,playbook,unit_error raw.orders,unit_error raw.orders,1,,0,0,0,0.1
+hard,h11,dev,llm_single,unit_error raw.orders,not_an_error,0,,1,4815,0,46.4
+hard,h11,dev,agent,unit_error raw.orders,unit_error raw.orders,1,high,14,116047,72800,50.5
+hard,h12,holdout,rules,unit_error raw.orders,unit_error raw.orders,1,,0,0,0,0.0
+hard,h12,holdout,playbook,unit_error raw.orders,unit_error raw.orders,1,,0,0,0,0.1
+hard,h12,holdout,llm_single,unit_error raw.orders,unit_error raw.orders,1,,1,4681,0,23.1
+hard,h12,holdout,agent,unit_error raw.orders,unit_error raw.orders,1,high,8,74132,43680,51.5
+hard,h13,dev,rules,not_an_error,missing_data raw.orders,0,,0,0,0,0.0
+hard,h13,dev,playbook,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h13,dev,llm_single,not_an_error,missing_data raw.orders,0,,1,3528,0,20.0
+hard,h13,dev,agent,not_an_error,not_an_error,1,high,7,50797,22400,35.9
+hard,h14,holdout,rules,not_an_error,missing_data raw.orders,0,,0,0,0,0.0
+hard,h14,holdout,playbook,not_an_error,not_an_error,1,,0,0,0,0.1
+hard,h14,holdout,llm_single,not_an_error,missing_data raw.orders,0,,1,3703,0,20.6
+hard,h14,holdout,agent,not_an_error,not_an_error,1,high,5,48318,20160,28.3
+hard,h15,dev,rules,missing_data raw.orders | missing_data raw.order_items | missing_data raw.payments,missing_data raw.orders,1,,0,0,0,0.0
+hard,h15,dev,playbook,missing_data raw.orders | missing_data raw.order_items | missing_data raw.payments,missing_data raw.orders,1,,0,0,0,0.0
+hard,h15,dev,llm_single,missing_data raw.orders | missing_data raw.order_items | missing_data raw.payments,missing_data raw.orders,1,,1,4540,0,26.5
+hard,h15,dev,agent,missing_data raw.orders | missing_data raw.order_items | missing_data raw.payments,missing_data raw.orders,1,high,15,156980,96320,62.8
+hard,h16,holdout,rules,missing_data raw.orders | missing_data raw.order_items | missing_data raw.payments,missing_data raw.orders,1,,0,0,0,0.0
+hard,h16,holdout,playbook,missing_data raw.orders | missing_data raw.order_items | missing_data raw.payments,missing_data raw.orders,1,,0,0,0,0.1
+hard,h16,holdout,llm_single,missing_data raw.orders | missing_data raw.order_items | missing_data raw.payments,missing_data raw.orders,1,,1,4195,0,30.0
+hard,h16,holdout,agent,missing_data raw.orders | missing_data raw.order_items | missing_data raw.payments,not_an_error,0,medium,15,376135,277760,114.7
+hard,h17,dev,rules,not_an_error,missing_data raw.payments,0,,0,0,0,0.0
+hard,h17,dev,playbook,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h17,dev,llm_single,not_an_error,missing_data raw.payments,0,,1,2938,0,10.0
+hard,h17,dev,agent,not_an_error,not_an_error,1,high,11,90791,54880,45.9
+hard,h18,holdout,rules,not_an_error,missing_data raw.payments,0,,0,0,0,0.0
+hard,h18,holdout,playbook,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h18,holdout,llm_single,not_an_error,missing_data raw.payments,0,,1,2228,0,8.6
+hard,h18,holdout,agent,not_an_error,not_an_error,1,high,15,140249,78400,81.5
+hard,h19,dev,rules,missing_data raw.payments,missing_data raw.payments,1,,0,0,0,0.0
+hard,h19,dev,playbook,missing_data raw.payments,missing_data raw.payments,1,,0,0,0,0.0
+hard,h19,dev,llm_single,missing_data raw.payments,missing_data raw.payments,1,,1,3722,0,21.0
+hard,h19,dev,agent,missing_data raw.payments,missing_data raw.payments,1,high,10,78133,41440,56.2
+hard,h20,holdout,rules,missing_data raw.payments,missing_data raw.payments,1,,0,0,0,0.0
+hard,h20,holdout,playbook,missing_data raw.payments,missing_data raw.payments,1,,0,0,0,0.0
+hard,h20,holdout,llm_single,missing_data raw.payments,missing_data raw.payments,1,,1,2277,0,9.7
+hard,h20,holdout,agent,missing_data raw.payments,missing_data raw.payments,1,high,13,119277,71680,73.3
+hard,h21,dev,rules,not_an_error,missing_data raw.order_items,0,,0,0,0,0.0
+hard,h21,dev,playbook,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h21,dev,llm_single,not_an_error,missing_data raw.order_items,0,,1,2897,0,11.6
+hard,h21,dev,agent,not_an_error,missing_data raw.order_items,0,high,15,251782,165760,120.9
+hard,h22,holdout,rules,not_an_error,missing_data raw.order_items,0,,0,0,0,0.0
+hard,h22,holdout,playbook,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h22,holdout,llm_single,not_an_error,missing_data raw.order_items,0,,1,2271,0,6.7
+hard,h22,holdout,agent,not_an_error,not_an_error,1,medium,14,218611,159040,98.8
+hard,h23,dev,rules,missing_data raw.order_items,missing_data raw.order_items,1,,0,0,0,0.0
+hard,h23,dev,playbook,missing_data raw.order_items,missing_data raw.order_items,1,,0,0,0,0.0
+hard,h23,dev,llm_single,missing_data raw.order_items,missing_data raw.order_items,1,,1,3000,0,9.8
+hard,h23,dev,agent,missing_data raw.order_items,missing_data raw.order_items,1,high,15,148363,85120,60.5
+hard,h24,holdout,rules,missing_data raw.order_items,missing_data raw.order_items,1,,0,0,0,0.0
+hard,h24,holdout,playbook,missing_data raw.order_items,missing_data raw.order_items,1,,0,0,0,0.0
+hard,h24,holdout,llm_single,missing_data raw.order_items,missing_data raw.order_items,1,,1,2444,0,8.5
+hard,h24,holdout,agent,missing_data raw.order_items,missing_data raw.order_items,1,high,15,122275,64960,51.9
+hard,h25,dev,rules,not_an_error,duplicate_load raw.order_items,0,,0,0,0,0.0
+hard,h25,dev,playbook,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h25,dev,llm_single,not_an_error,duplicate_load raw.order_items,0,,1,2677,0,8.2
+hard,h25,dev,agent,not_an_error,not_an_error,1,high,15,149683,97440,52.4
+hard,h26,holdout,rules,not_an_error,duplicate_load raw.order_items,0,,0,0,0,0.0
+hard,h26,holdout,playbook,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h26,holdout,llm_single,not_an_error,duplicate_load raw.order_items,0,,1,2723,0,15.8
+hard,h26,holdout,agent,not_an_error,inconclusive,0,high,15,153687,96320,73.8
+hard,h27,dev,rules,duplicate_load raw.order_items,duplicate_load raw.order_items,1,,0,0,0,0.0
+hard,h27,dev,playbook,duplicate_load raw.order_items,duplicate_load raw.order_items,1,,0,0,0,0.0
+hard,h27,dev,llm_single,duplicate_load raw.order_items,duplicate_load raw.order_items,1,,1,2922,0,14.8
+hard,h27,dev,agent,duplicate_load raw.order_items,duplicate_load raw.order_items,1,high,3,17172,5600,16.2
+hard,h28,holdout,rules,duplicate_load raw.order_items,duplicate_load raw.order_items,1,,0,0,0,0.0
+hard,h28,holdout,playbook,duplicate_load raw.order_items,duplicate_load raw.order_items,1,,0,0,0,0.0
+hard,h28,holdout,llm_single,duplicate_load raw.order_items,duplicate_load raw.order_items,1,,1,4728,0,24.4
+hard,h28,holdout,agent,duplicate_load raw.order_items,duplicate_load raw.order_items,1,high,5,27884,8960,27.5
+hard,h29,dev,rules,not_an_error,duplicate_load raw.payments,0,,0,0,0,0.0
+hard,h29,dev,playbook,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h29,dev,llm_single,not_an_error,duplicate_load raw.payments,0,,1,2322,0,7.0
+hard,h29,dev,agent,not_an_error,not_an_error,1,high,15,140960,70560,69.8
+hard,h30,holdout,rules,not_an_error,duplicate_load raw.payments,0,,0,0,0,0.0
+hard,h30,holdout,playbook,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h30,holdout,llm_single,not_an_error,duplicate_load raw.payments,0,,1,2235,0,7.6
+hard,h30,holdout,agent,not_an_error,inconclusive raw.payments,0,medium,15,191106,106400,121.0
+hard,h31,dev,rules,duplicate_load raw.payments,duplicate_load raw.payments,1,,0,0,0,0.0
+hard,h31,dev,playbook,duplicate_load raw.payments,duplicate_load raw.payments,1,,0,0,0,0.0
+hard,h31,dev,llm_single,duplicate_load raw.payments,duplicate_load raw.payments,1,,1,2970,0,13.5
+hard,h31,dev,agent,duplicate_load raw.payments,duplicate_load raw.payments,1,high,7,48519,28000,26.5
+hard,h32,holdout,rules,duplicate_load raw.payments,duplicate_load raw.payments,1,,0,0,0,0.0
+hard,h32,holdout,playbook,duplicate_load raw.payments,duplicate_load raw.payments,1,,0,0,0,0.0
+hard,h32,holdout,llm_single,duplicate_load raw.payments,duplicate_load raw.payments,1,,1,4941,0,25.8
+hard,h32,holdout,agent,duplicate_load raw.payments,duplicate_load raw.payments,1,high,6,49064,29120,26.3
+hard,h33,dev,rules,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h33,dev,playbook,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h33,dev,llm_single,not_an_error,not_an_error,1,,1,2778,0,12.3
+hard,h33,dev,agent,not_an_error,not_an_error,1,medium,7,64330,31360,74.1
+hard,h34,holdout,rules,not_an_error,not_an_error,1,,0,0,0,0.0
+hard,h34,holdout,playbook,not_an_error,not_an_error,1,,0,0,0,0.3
+hard,h34,holdout,llm_single,not_an_error,not_an_error,1,,1,4090,0,25.0
+hard,h34,holdout,agent,not_an_error,not_an_error,1,high,10,77353,39200,49.8
+hard,h35,dev,rules,unit_error raw.orders | duplicate_load raw.payments,duplicate_load raw.payments,1,,0,0,0,0.0
+hard,h35,dev,playbook,unit_error raw.orders | duplicate_load raw.payments,duplicate_load raw.payments,1,,0,0,0,0.1
+hard,h35,dev,llm_single,unit_error raw.orders | duplicate_load raw.payments,unit_error raw.orders,1,,1,4682,0,25.2
+hard,h35,dev,agent,unit_error raw.orders | duplicate_load raw.payments,unit_error raw.orders,1,high,5,49220,25760,70.9
+hard,h36,dev,rules,schema_change raw.payments | missing_data raw.order_items,schema_change raw.payments,1,,0,0,0,0.0
+hard,h36,dev,playbook,schema_change raw.payments | missing_data raw.order_items,schema_change raw.payments,1,,0,0,0,0.0
+hard,h36,dev,llm_single,schema_change raw.payments | missing_data raw.order_items,schema_change raw.payments,1,,1,3577,0,16.5
+hard,h36,dev,agent,schema_change raw.payments | missing_data raw.order_items,schema_change raw.payments,1,high,10,70813,36960,29.7
+hard,h37,holdout,rules,duplicate_load raw.orders | orphan_key raw.customers,duplicate_load raw.orders,1,,0,0,0,0.0
+hard,h37,holdout,playbook,duplicate_load raw.orders | orphan_key raw.customers,duplicate_load raw.orders,1,,0,0,0,0.0
+hard,h37,holdout,llm_single,duplicate_load raw.orders | orphan_key raw.customers,duplicate_load raw.orders,1,,1,4112,0,17.6
+hard,h37,holdout,agent,duplicate_load raw.orders | orphan_key raw.customers,duplicate_load raw.orders,1,high,14,214919,151200,114.4
+hard,h38,holdout,rules,missing_data raw.order_items | unit_error raw.payments,missing_data raw.order_items,1,,0,0,0,0.0
+hard,h38,holdout,playbook,missing_data raw.order_items | unit_error raw.payments,missing_data raw.order_items,1,,0,0,0,0.1
+hard,h38,holdout,llm_single,missing_data raw.order_items | unit_error raw.payments,unit_error raw.payments,1,,1,16977,0,117.4
+hard,h38,holdout,agent,missing_data raw.order_items | unit_error raw.payments,unit_error raw.payments,1,high,15,116821,61600,51.5

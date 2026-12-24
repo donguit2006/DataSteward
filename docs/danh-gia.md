@@ -2,33 +2,55 @@
 
 Mọi lệnh `eval run` **xóa** dữ liệu trong `raw` và `ops` trước mỗi kịch bản. Kết quả lưu ở `eval` nên không mất.
 
-## Trạng thái
+## Kết quả chính thức (25/12/2026)
 
-| Phương pháp | Bộ chính (30 ca) | Bộ khó (38 ca) |
+Model `solar-pro-4` của Upstage, suy luận `medium`, tối đa 15 bước, prompt `investigate_v5` và `single_v3`, đã commit trước khi chạy holdout. Mỗi ca chạy **một lần**. Kết quả từng ca: [ket-qua/2026-12-25.csv](ket-qua/2026-12-25.csv).
+
+| | `rules` | `playbook` | `llm_single` | `agent` |
+| --- | :-: | :-: | :-: | :-: |
+| **Bộ chính** (30 ca) | 30 | 30 | 24 | 28 |
+| – dev (20) | 20 | 20 | 16 | 18 |
+| – holdout (10) | 10 | 10 | 8 | 10 |
+| **Bộ khó** (38 ca) | 22 | 38 | 21 | 30 |
+| – dev (19) | 11 | 19 | 10 | 16 |
+| – holdout (19) | 11 | 19 | 11 | 14 |
+| – ca có lỗi thật (20) | 20 | 20 | 17 | 19 |
+| – ca `not_an_error` (18) | 2 | 18 | 4 | 11 |
+| **Cặp đúng cả hai** (16) | 0 | 16 | 2 | 8 |
+| – cặp holdout (8) | 0 | 8 | 1 | 3 |
+| Chỉ đúng ca lỗi thật | 16 | 0 | 11 | 7 |
+| Chỉ đúng ca không phải lỗi | 0 | 0 | 0 | 1 |
+| Số bước trung bình | 0 | 0 | 1 | 11 |
+| Thời gian mỗi ca | dưới 0,1 giây | dưới 0,1 giây | 21 giây | 60 giây |
+| Tiền mỗi ca (giá niêm yết) | 0 | 0 | 0,002 USD | 0,025 USD |
+
+### Agent sai ở đâu
+
+| Ca | Đáp án | Agent trả lời |
 | --- | --- | --- |
-| `rules` | đã chạy thật: 30/30 | đã chạy thật: 22/38 (lỗi thật 20/20, không phải lỗi 2/18) |
-| `playbook` | đã chạy thật: 30/30 | đã chạy thật: 38/38, đúng 16/16 cặp |
-| `llm_single` | chưa chạy, cần API key | chưa chạy |
-| `agent` | chưa chấm điểm, mới chạy thử vài ca dev | chưa chấm điểm, mới chạy thử vài ca dev |
+| `s25`, `s28` | khóa mồ côi ở `raw.customers` | thiếu dữ liệu ở `raw.customers` |
+| `h02`, `h05` | không phải lỗi | sai đơn vị ở `raw.order_items` |
+| `h09`, `h10` | không phải lỗi | khóa mồ côi ở `raw.orders` |
+| `h21` | không phải lỗi | thiếu dữ liệu ở `raw.order_items` |
+| `h26`, `h30` | không phải lỗi | chưa kết luận được |
+| `h16` | thiếu dữ liệu ở cả ba bảng giao dịch | không phải lỗi |
 
-`rules` ở bộ khó đạt 11/19 trên dev và 11/19 trên holdout. Chấm theo cặp: đúng cả hai ca ở **0/16** cặp. Phần dev được chạy trước; luật, prompt và kịch bản đã commit rồi mới chạy holdout.
+### Nói được gì và không nói được gì
 
-`playbook` cũng chạy dev trước (20/20 và 19/19), commit, rồi chạy holdout một lần (10/10 và 19/19). Nhưng người viết đã đọc tham số của các ca holdout từ trước, nên đừng gọi đây là kết quả trên ca chưa từng thấy.
+- **Agent hơn `rules` và `llm_single` ở bộ khó.** So từng ca: 9 ca chỉ agent đúng, 1 ca chỉ `rules` đúng. Với `llm_single` là 11 và 2. Chênh như vậy khó do may rủi (kiểm định dấu, p khoảng 0,02 cho cả hai, nếu coi các ca là độc lập; thật ra 32 ca đi theo cặp nên hãy đọc con số này dè dặt).
+- **Agent không hơn `rules` ở bộ chính,** và thua `playbook` ở cả hai bộ.
+- **Nó mới phân biệt được một nửa số cặp.** Ở 7 cặp, nó đúng ca lỗi thật nhưng sai ca kinh doanh thật, tức vẫn nghiêng về đổ lỗi cho dữ liệu.
+- **Kết quả dao động.** 39 ca dev được chạy hai lần với đúng cấu hình này: lần đầu đúng 37, lần sau đúng 34, và có 3 ca đổi kết quả. Bảng trên lấy lần sau, là lần chạy chính thức.
+- **Độ tin cậy tự khai:** "cao" thì đúng 55/62, "trung bình" thì đúng 3/6.
+- **Chưa đo:** chất lượng lời giải thích (cần người chấm tay, xem bên dưới), model khác, và dữ liệu thật. 17 trên 68 kết luận có lẫn từ tiếng Trung, Hàn hoặc Nga dù prompt yêu cầu tiếng Việt.
 
-### Chạy thử với LLM thật (25/12/2026)
+Các lần chỉnh trước đó trên phần dev nằm ở [hoc/giai-doan-19.md](hoc/giai-doan-19.md).
 
-Model `solar-pro-4` của Upstage, prompt `investigate_v2`, bốn ca dev. Mục đích là kiểm tra vòng lặp, **không phải chấm điểm**: mỗi cấu hình chỉ chạy một lần, và vòng lặp được sửa giữa chừng.
+### Thứ tự đã làm
 
-| Ca | Đáp án | Không suy luận | Suy luận `medium` |
-| --- | --- | --- | --- |
-| `s01` | nạp trùng | đúng | đúng |
-| `s14` | đổi cấu trúc | đúng | đúng |
-| `h03` | sai đơn vị | không có kết luận | không có kết luận; chạy lại sau khi ép nộp thì đúng |
-| `h01` | không phải lỗi | sai: đổ cho sai đơn vị | không có kết luận; chạy lại vẫn không |
+Mọi phương pháp đều chạy dev trước, commit luật và prompt, rồi mới chạy holdout một lần. Riêng `playbook`: người viết đã đọc tham số của các ca holdout từ trước, nên đừng gọi đây là kết quả trên ca chưa từng thấy.
 
-- Trước đó `s01` trượt vì agent dùng hết 10 bước mà không nộp. Đó là lý do lượt cuối nay chỉ còn công cụ nộp kết luận.
-- `h01` và `h03` là một cặp có cùng cảnh báo. Ở `h01`, agent không so tổng đơn với tổng dòng hàng, là phép so phân biệt được hai ca.
-- Mỗi ca tốn khoảng 0,007 đến 0,023 USD theo giá niêm yết, mất 24 đến 73 giây.
+Sau lượt này holdout đã lộ. Muốn chỉnh prompt tiếp thì vẫn chỉ được xem dev, và khi báo cáo phải nói rõ đây không còn là lần đầu chạy holdout.
 
 ## Thứ tự chạy
 
@@ -126,7 +148,7 @@ Ghi điểm vào cột ghi chú khi duyệt, hoặc một bảng riêng. Với l
 - Báo cáo riêng bộ chính và bộ khó, riêng nhóm holdout, không cộng chung.
 - Ở bộ khó, luôn ghi riêng số ca lỗi thật và số ca `not_an_error`. Một phương pháp luôn đổ lỗi cho dữ liệu vẫn đúng khoảng một nửa số ca, nên con số chính của bộ khó là số cặp đúng cả hai.
 - Các lần lặp của cùng một kịch bản không phải là kịch bản mới. 38 ca chạy 3 lần vẫn chỉ là 38 ca, không phải 114 ca độc lập.
-- Nói rõ `rules` đã đạt 30/30 ở bộ chính, và `playbook` đạt tối đa ở cả hai bộ.
+- Nói rõ `rules` đạt 30/30 ở bộ chính, hơn agent, và `playbook` đạt tối đa ở cả hai bộ.
 - Không viết "agent thắng" nếu chỉ hơn `rules`. So với `playbook`, agent giỏi nhất cũng chỉ ngang điểm; cái đáng nói là nó đạt được bao nhiêu khi không được chỉ trước cách so.
 - Token có hai loại giá. Tính tiền bằng cả `tokens` và `cache_read_tokens`.
 - Ở bộ chính mỗi loại chỉ có 6 ca, nên lệch một ca là 17 điểm phần trăm. Không kết luận mạnh từ chênh lệch nhỏ.

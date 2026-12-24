@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "demo:save": "node scripts/save-demo.mjs",
+    "build:demo": "tsc -b && vite build --mode demo --base /DataSteward/ --outDir dist-demo",
     "lint": "oxlint",
     "test": "vitest run",
     "api": "uv run datasteward openapi && openapi-typescript openapi.json -o src/api/schema.d.ts"

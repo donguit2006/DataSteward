@@ -27,7 +27,12 @@ export default function App() {
           <NavLink to="/incidents">Sự cố</NavLink>
           <NavLink to="/lineage">Lineage</NavLink>
           <NavLink to="/evaluation">Đánh giá</NavLink>
-          {replayMode && <p className="replay-note">Bản phát lại, chỉ xem được</p>}
+          {replayMode && (
+            <p className="replay-note">
+              Bản phát lại, chỉ xem được
+              <a href="https://github.com/donguit2006/DataSteward">Mã nguồn và giải thích</a>
+            </p>
+          )}
         </nav>
       </div>
       <main>

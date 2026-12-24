@@ -18,7 +18,7 @@
 
 ![Trang tổng quan](docs/images/tong-quan.png)
 
-> **In English.** DataSteward is a daily ELT pipeline for sales data (PostgreSQL, dbt, Dagster) that checks data quality, opens an incident when numbers look wrong, and lets a read-only LLM agent investigate the root cause step by step. A person reviews every conclusion on a React web app. It ships with 68 labelled scenarios to compare the agent against simpler methods. The agent has not been scored with a real LLM yet. All data is synthetic.
+> **In English.** DataSteward is a daily ELT pipeline for sales data (PostgreSQL, dbt, Dagster) that checks data quality, opens an incident when numbers look wrong, and lets a read-only LLM agent investigate the root cause step by step. A person reviews every conclusion on a React web app. It ships with 68 labelled scenarios to compare the agent against simpler methods. On the 38 hard ones, where the same alert can have different causes, the agent solved 30, if/else rules 22 and a single LLM call 21; hand-written SQL by someone who knew the fault list solved all 38. All data is synthetic.
 
 ## Dự án này làm gì?
 
@@ -53,9 +53,9 @@ Cả trang web dùng một quy ước: **ô đặc là tin được, gạch ché
 | Dữ liệu chảy từ đâu tới đâu | So sánh các phương pháp điều tra |
 | --- | --- |
 | ![Trang lineage](docs/images/lineage.png) | ![Trang đánh giá](docs/images/danh-gia.png) |
-| Bảng gạch chéo đang có lỗi. Viền đứt là bảng lấy dữ liệu từ bảng lỗi nên bị kéo theo. | Ở bộ khó, luật if/else gần như luôn sai khi đáp án là "không phải lỗi". |
+| Bảng gạch chéo đang có lỗi. Viền đứt là bảng lấy dữ liệu từ bảng lỗi nên bị kéo theo. | Khác biệt nằm ở nhóm "không phải lỗi": agent đúng 11 trong 18 ca, luật if/else đúng 2. |
 
-<sub>Ảnh chụp từ dữ liệu demo. Các bước điều tra trong ảnh do chế độ <code>scripted</code> tạo ra: kịch bản viết sẵn để xem giao diện khi chưa có API key, <b>không phải LLM</b>. Ảnh đánh giá chỉ gồm phần dev, tức một nửa bộ khó.</sub>
+<sub>Ảnh chụp từ dữ liệu demo. Các bước điều tra trong ảnh do LLM thật thực hiện (<code>solar-pro-4</code>, suy luận <code>medium</code>), chữ giữ nguyên. Ảnh trang sự cố chỉ lấy phần trên của trang. Ảnh đánh giá là bộ khó, đủ 38 ca.</sub>
 
 ## Cách hoạt động
 
@@ -130,7 +130,7 @@ Mỗi lựa chọn đều có cái giá của nó:
 | **Giữ nguyên dữ liệu gốc ở `raw`,** mỗi dòng là một JSON | Nguồn đổi tên cột thì việc nạp không gãy, và vẫn còn bản gốc để tìm nguyên nhân | Phải thêm tầng `staging` để ép kiểu. Lỗi chỉ lộ ra ở bước kiểm tra, không chặn ngay lúc nạp |
 | **Chỉ tính lại ngày có thay đổi,** áp dụng cho hai bảng lớn nhất ở `mart` | Dữ liệu càng nhiều, tính lại từ đầu càng lâu | Code phức tạp hơn, và khi cần tính lại toàn bộ thì chậm hơn cách cũ |
 | **Tự viết vòng lặp agent,** không dùng framework | Vòng lặp ngắn, nên tự viết thì hiểu rõ, dễ test và lưu lại được từng bước ([`loop.py`](src/datasteward/agent/loop.py)) | Phải tự lo những phần framework làm sẵn, như kết nối từng nhà cung cấp LLM |
-| **So agent với cách đơn giản hơn,** gồm luật if/else và SQL viết sẵn | Nếu vài câu SQL đã đủ thì chưa chắc cần tới AI | Kết quả có thể bất lợi cho agent: SQL viết sẵn đã đúng hết cả hai bộ |
+| **So agent với cách đơn giản hơn,** gồm luật if/else và SQL viết sẵn | Nếu vài câu SQL đã đủ thì chưa chắc cần tới AI | Phải chấp nhận kết quả bất lợi: ở bộ chính, luật if/else còn hơn agent |
 
 Các quyết định khác nằm ở [docs/quyet-dinh.md](docs/quyet-dinh.md).
 
@@ -149,32 +149,39 @@ Dự án có 68 ca dựng sẵn, biết trước đáp án, gồm cả ca có l�
 
 | Bộ kịch bản | Luật if/else | SQL viết sẵn | LLM gọi một lần | Agent |
 | --- | :-: | :-: | :-: | :-: |
-| **Bộ chính:** 30 ca, mỗi lỗi một dấu vết riêng | 30/30 | 30/30 | chưa chạy | chưa chạy |
-| **Bộ khó:** 38 ca, cùng cảnh báo nhưng khác nguyên nhân | 22/38 | 38/38 | chưa chạy | chưa chạy |
-| &nbsp;&nbsp;– ca có lỗi thật | 20/20 | 20/20 | chưa chạy | chưa chạy |
-| &nbsp;&nbsp;– ca **không phải lỗi** | 2/18 | 18/18 | chưa chạy | chưa chạy |
+| **Bộ chính:** 30 ca, mỗi lỗi một dấu vết riêng | 30/30 | 30/30 | 24/30 | 28/30 |
+| **Bộ khó:** 38 ca, cùng cảnh báo nhưng khác nguyên nhân | 22/38 | 38/38 | 21/38 | **30/38** |
+| &nbsp;&nbsp;– ca có lỗi thật | 20/20 | 20/20 | 17/20 | 19/20 |
+| &nbsp;&nbsp;– ca **không phải lỗi** | 2/18 | 18/18 | 4/18 | 11/18 |
+
+<sub>Chấm ngày 25/12/2026, mỗi ca một lần, model <code>solar-pro-4</code> của Upstage bật suy luận <code>medium</code>. Kết quả từng ca: <a href="docs/ket-qua/2026-12-25.csv">docs/ket-qua/2026-12-25.csv</a>.</sub>
 
 Đọc bảng này thế nào:
 
-- **Bộ chính quá dễ** để phân biệt các phương pháp, vì luật if/else đã đúng hết.
-- **Bộ khó mới lộ ra khác biệt.** Luật if/else đổ lỗi cho dữ liệu ở 16 trong 18 ca kinh doanh thật, vì nó chỉ thấy cảnh báo.
+- **Ở bộ chính, luật if/else còn hơn agent.** Khi mỗi lỗi có dấu vết riêng thì không cần tới AI. Hai ca agent sai đều tìm đúng file, nhưng gọi khóa mồ côi là thiếu dữ liệu.
+- **Bộ khó mới lộ ra khác biệt.** Luật if/else đổ lỗi cho dữ liệu ở 16 trong 18 ca kinh doanh thật, vì nó chỉ thấy cảnh báo. Agent tự đi đối chiếu các bảng nên đúng 11 ca.
+- **Công cụ tạo ra khác biệt.** Cùng một model, gọi một lần không cho truy vấn thì đúng 21/38; cho tự truy vấn thì đúng 30/38.
 - **SQL viết sẵn đúng hết, nhưng không công bằng:** người viết đã biết trước các loại lỗi và đã đọc code tạo lỗi. Con số này cho biết đề giải được, và agent không thể hơn nó về độ chính xác trên hai bộ này.
-- **Agent giỏi tới đâu thì chưa biết.** Mới [chạy thử vài ca](docs/danh-gia.md#chạy-thử-với-llm-thật-25122026) với LLM thật để kiểm tra vòng lặp, chưa chấm điểm.
+- **Điểm yếu lớn nhất của agent:** 7 trong 8 ca khó bị sai là ngày kinh doanh khác thường. Nó đổ lỗi cho dữ liệu ở 5 ca, và 2 ca thì nói chưa kết luận được. Vì vậy vẫn cần người duyệt.
+- **Độ tin cậy agent tự khai chỉ để tham khảo.** Khi nó nói "cao" thì đúng 55 trên 62 lần.
+- **Chi phí:** mỗi ca khoảng 0,025 USD theo giá niêm yết và một phút.
 
 <details>
 <summary>Số liệu chi tiết: tách phần dev và holdout</summary>
 
 *Dev* là phần được xem khi chỉnh sửa. *Holdout* là phần để dành, chỉ dùng để chấm cuối, như đề thi thật so với đề ôn.
 
-| | Luật if/else | SQL viết sẵn |
-| --- | :-: | :-: |
-| Bộ chính, dev | 20/20 | 20/20 |
-| Bộ chính, holdout | 10/10 | 10/10 |
-| Bộ khó, dev | 11/19 | 19/19 |
-| Bộ khó, holdout | 11/19 | 19/19 |
-| Bộ khó, đúng cả hai ca trong cặp cùng cảnh báo | 0/16 | 16/16 |
+| | Luật if/else | SQL viết sẵn | LLM gọi một lần | Agent |
+| --- | :-: | :-: | :-: | :-: |
+| Bộ chính, dev | 20/20 | 20/20 | 16/20 | 18/20 |
+| Bộ chính, holdout | 10/10 | 10/10 | 8/10 | 10/10 |
+| Bộ khó, dev | 11/19 | 19/19 | 10/19 | 16/19 |
+| Bộ khó, holdout | 11/19 | 19/19 | 11/19 | 14/19 |
+| Bộ khó, đúng cả hai ca trong cặp cùng cảnh báo | 0/16 | 16/16 | 2/16 | 8/16 |
 
-Người viết SQL đã đọc cả phần holdout, nên điểm holdout của phương pháp này không phải là "chưa thấy bao giờ".
+- Prompt của agent được chỉnh trên dev và commit xong mới chạy holdout, đúng một lần. Ở bộ khó, holdout thấp hơn dev, nên 14/19 gần với thực lực hơn.
+- Người viết SQL đã đọc cả phần holdout, nên điểm holdout của phương pháp này không phải là "chưa thấy bao giờ".
+- LLM không trả lời giống hệt nhau mỗi lần: chạy lại đúng cấu hình này trên 39 ca dev thì có 3 ca đổi kết quả.
 
 </details>
 
@@ -264,6 +271,8 @@ Cả bốn sự cố chuyển sang "Đã xử lý". Chạy lại `datasteward de
 | `LLM_BASE_URL` | địa chỉ API, khi dùng nhà cung cấp khác OpenAI |
 | `LLM_REASONING_EFFORT` | mức suy luận (`low`, `medium`, `high`) nếu model có hỗ trợ; chỉ dùng với `openai` |
 
+Kết quả ở trên đo với `LLM_PROVIDER=openai`, `LLM_MODEL=solar-pro-4`, `LLM_BASE_URL=https://api.upstage.ai/v1` và `LLM_REASONING_EFFORT=medium`. Trên phần dev, tắt suy luận thì nhanh hơn nhưng chỉ đúng 29/39 thay vì 35/39.
+
 </details>
 
 <details>
@@ -351,7 +360,8 @@ uv run python benchmarks/run.py
 
 ## Giới hạn
 
-- **Agent chưa được chấm điểm với LLM thật,** mới chạy thử vài ca.
+- **Agent mới được chấm với một model, mỗi ca một lần.** Chưa ai chấm tay xem lời giải thích của nó có đúng hết không.
+- **Agent viết tiếng Việt chưa sạch:** 17 trên 68 kết luận có lẫn từ tiếng Trung, Hàn hoặc Nga.
 - **Chưa gửi cảnh báo tới Slack hay Discord thật,** mới thử với máy chủ giả trong test.
 - **Dữ liệu và lỗi đều là tổng hợp.** Kết quả không nói lên độ chính xác trên dữ liệu thật. Đã có [bộ nhập dữ liệu thật của Olist](docs/du-lieu-that.md) nhưng mới thử với vài đơn mẫu, chưa chạy với bộ đầy đủ.
 - **Chỉ có năm loại lỗi.** Không có đăng nhập, không xử lý dữ liệu theo thời gian thực, không tự sửa dữ liệu.

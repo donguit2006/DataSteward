@@ -84,7 +84,8 @@ function StepResult({ result }: { result: Record<string, unknown> }) {
     )
   }
   if (Array.isArray(result.loads)) {
-    const loads = result.loads as Record<string, unknown>[]
+    // Mới nhất lên trước: đó là ngày xảy ra sự cố, còn các ngày trước chỉ để so sánh.
+    const loads = [...(result.loads as Record<string, unknown>[])].reverse()
     // Cột lý do lỗi thường trống, chỉ hiện khi có lần nạp bị lỗi.
     const columns = LOAD_COLUMNS.filter((column) => loads.some((load) => (load[column] ?? null) !== null))
     const cell = (load: Record<string, unknown>, column: string) =>

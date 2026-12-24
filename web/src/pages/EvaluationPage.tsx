@@ -179,11 +179,9 @@ function Comparison({ details }: { details: EvalRunDetail[] }) {
       }),
     ),
   }))
-  const wrong = details.flatMap((run) =>
-    run.results
-      .filter((result) => !(result.type_correct && result.table_correct))
-      .map((result) => ({ run, result })),
-  )
+  const wrong = details
+    .map((run) => ({ run, results: run.results.filter((result) => !(result.type_correct && result.table_correct)) }))
+    .filter(({ results }) => results.length > 0)
   const holdout = (run: EvalRunDetail) => run.results.filter((result) => result.is_holdout)
 
   return (
@@ -264,8 +262,16 @@ function Comparison({ details }: { details: EvalRunDetail[] }) {
       {wrong.length === 0 ? (
         <Empty>Không có ca sai trong các lượt đang so sánh.</Empty>
       ) : (
-        wrong.map(({ run, result }) => (
-          <WrongCase key={`${run.run_id}-${result.scenario_id}-${result.attempt}`} run={run} result={result} />
+        wrong.map(({ run, results }) => (
+          // Chỉ mở sẵn phần của agent: các phương pháp khác có thể sai hàng chục ca.
+          <details key={run.run_id} className="wrong-group" open={run.method === 'agent'}>
+            <summary>
+              {methodLabels[run.method]}: sai {results.length} lần
+            </summary>
+            {results.map((result) => (
+              <WrongCase key={`${result.scenario_id}-${result.attempt}`} run={run} result={result} />
+            ))}
+          </details>
         ))
       )}
     </>
@@ -410,7 +416,7 @@ function WrongCase({ run, result }: { run: EvalRunDetail; result: EvalResult }) 
     <details className="card">
       <summary>
         {result.scenario_id}
-        {run.attempts > run.scenarios && ` lần ${result.attempt}`}, {methodLabels[run.method]}: đoán {name(result.predicted_type)}
+        {run.attempts > run.scenarios && ` lần ${result.attempt}`}: đoán {name(result.predicted_type)}
         {result.predicted_table && ` ở ${result.predicted_table}`}, đáp án là {scenarioLabels[result.fault_type] ?? result.fault_type}
         {result.root_cause_table && `, bảng gốc ${result.root_cause_table}`}
       </summary>

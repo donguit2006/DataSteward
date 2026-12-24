@@ -1,0 +1,50 @@
+# Đưa bản demo tĩnh lên GitHub Pages. Chỉ chạy khi bấm "Run workflow" trong tab Actions.
+# Cần bật một lần: Settings > Pages > Source: GitHub Actions. Cách làm: docs/demo-online.md.
+name: Demo online
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  demo:
+    name: Build và đưa lên Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Cài thư viện
+        run: npm ci
+        working-directory: web
+      - name: Build
+        run: npm run build:demo
+        working-directory: web
+      # Pages không biết các địa chỉ như /incidents/1. Trang 404 chính là trang web, để nó tự mở đúng chỗ.
+      - name: Mở được link tới từng trang
+        run: cp dist-demo/index.html dist-demo/404.html
+        working-directory: web
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/dist-demo
+      - uses: actions/deploy-pages@v5
+        id: deploy

@@ -164,6 +164,10 @@ it('hiện ngày và số dòng trước, cột lý do chỉ có khi lần nạp
   show([load, { ...load, load_id: 2, status: 'failed', error: 'không tìm thấy file' }])
   expect(await screen.findByRole('columnheader', { name: 'error' })).toBeTruthy()
   expect(screen.getByRole('cell', { name: 'không tìm thấy file' })).toBeTruthy()
+  // Lần nạp mới nhất nằm trên cùng, vì đó là ngày xảy ra sự cố.
+  const newest = screen.getByRole('cell', { name: 'failed' })
+  const oldest = screen.getByRole('cell', { name: 'success' })
+  expect(newest.compareDocumentPosition(oldest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
 it('dễ đọc: số có dấu ngăn, tên cột trong dấu ` là mã, thay đổi cấu trúc là chữ', async () => {

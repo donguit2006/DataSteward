@@ -73,9 +73,11 @@ it('so sánh theo loại lỗi, nói rõ phương pháp chưa chạy và cho xem
   expect(screen.getByRole('row', { name: /holdout/ }).textContent).toContain('0/1 (0%)')
   expect(screen.getByText(/Chưa có kết quả của: LLM gọi một lần, Luật if\/else, SQL viết sẵn/)).toBeTruthy()
   expect(screen.getByRole('row', { name: /đọc từ cache/ }).textContent).toContain('900')
-  expect(screen.getByText(/s02, Agent: đoán Thiếu dữ liệu/)).toBeTruthy()
+  const group = screen.getByText('Agent: sai 1 lần').closest('details') as HTMLDetailsElement
+  expect(group.open).toBe(true)
+  expect(within(group).getByText(/^s02: đoán Thiếu dữ liệu/)).toBeTruthy()
   expect(screen.getByText('Tưởng là thiếu dữ liệu')).toBeTruthy()
-  expect(screen.queryByText(/s01, Agent/)).toBeNull()
+  expect(screen.queryByText(/^s01/)).toBeNull()
 }, 15_000)
 
 it('báo cáo bộ khó riêng, kể cả ca không phải lỗi', async () => {
@@ -105,7 +107,9 @@ it('báo cáo bộ khó riêng, kể cả ca không phải lỗi', async () => {
   expect(within(main).getByRole('row', { name: /^Nạp trùng/ })).toBeTruthy()
   expect(main.contains(row)).toBe(false)
   expect(hardTable.contains(row)).toBe(true)
-  const summary = screen.getByText(/h01, Luật/)
+  const group = screen.getByText('Luật if/else: sai 1 lần').closest('details') as HTMLDetailsElement
+  expect(group.open).toBe(false) // chỉ mở sẵn phần của agent
+  const summary = within(group).getByText(/^h01/)
   expect(summary.textContent).toMatch(/đoán Sai đơn vị ở raw.orders, đáp án là Không phải lỗi$/)
 })
 
@@ -150,7 +154,7 @@ it('chấm theo cặp và cho thấy kịch bản lúc đúng lúc sai khi chạ
   expect(row(/^Chỉ đúng ca lỗi thật/)).toContain('3/6 (50%)')
   expect(row(/^Số lần chạy mỗi kịch bản/)).toContain('3')
   expect(row(/^Kịch bản lúc đúng lúc sai/)).toContain('1/4 (25%)')
-  expect(screen.getByText(/h01 lần 2, Agent/)).toBeTruthy()
+  expect(screen.getByText(/^h01 lần 2: đoán/)).toBeTruthy()
 })
 
 it('cho thấy độ tin cậy agent tự khai có đáng tin không', async () => {

@@ -182,7 +182,7 @@ Rút ra từ lần đầu chạy với LLM thật (`solar-pro-4`), trên các ca
 - **Cái giá với Anthropic:** đổi danh sách công cụ làm mất cache của lượt cuối, nên lượt đó tốn hơn.
 - **`LLM_REASONING_EFFORT` để trống theo mặc định.** Có model mặc định tắt suy luận, có model không nhận tham số này. Đặt cùng `anthropic` thì báo lỗi, không lặng lẽ bỏ qua.
 - **Mức suy luận ghi vào tên model đã lưu,** ví dụ `solar-pro-4 (suy luận: medium)`. Nhờ vậy không trộn hai cấu hình vào một lượt chấm khi dùng `--resume`.
-- **Kết luận bị từ chối ở lượt cuối thì được sửa một lần,** nên một cuộc điều tra có thể dài 11 bước. Đã gặp hai lần khi chạy thử: gửi `evidence` dưới dạng chuỗi, và dẫn tới một bước đã lỗi. Trước đây cả hai đều bị ghi là "chưa có kết luận", dù agent đã có câu trả lời. Chỉ một lần, để model hỏng định dạng không chạy mãi.
+- **Kết luận bị từ chối ở lượt cuối thì được sửa một lần,** nên một cuộc điều tra có thể dài hơn giới hạn một bước. Đã gặp hai lần khi chạy thử: gửi `evidence` dưới dạng chuỗi, và dẫn tới một bước đã lỗi. Trước đây cả hai đều bị ghi là "chưa có kết luận", dù agent đã có câu trả lời. Chỉ một lần, để model hỏng định dạng không chạy mãi.
 
 ## Trang doanh thu (25/12/2026)
 
@@ -248,3 +248,10 @@ Rút ra từ lần đầu chạy với LLM thật (`solar-pro-4`), trên các ca
 - **Sự cố tương tự là sự cố có đúng bộ luật không đạt này,** không tính giống một phần. Quy tắc này một câu SQL làm được và giải thích được ngay; chấm điểm giống nhau thì phải chọn ngưỡng.
 - **Không đưa sự cố tương tự cho agent.** Bộ khó cho thấy cùng cảnh báo vẫn có thể khác nguyên nhân, nên lời nhắc dễ làm agent đoán theo lần trước thay vì kiểm tra. Người duyệt thấy phần này, kèm câu nhắc rằng lần này có thể khác.
 - **Báo cáo sự cố soạn ở web, không thêm API.** Mọi thông tin cần có đã nằm trên trang. Báo cáo luôn ghi rõ kết luận đã có người duyệt hay chưa.
+
+## Bản demo tĩnh (25/12/2026)
+
+- **Lưu câu trả lời của API thành file JSON thay vì thuê máy chủ.** Bản demo chỉ để xem nên câu trả lời không đổi. Đặt được miễn phí trên GitHub Pages, không có database hay key nào để lộ.
+- **Dữ liệu demo commit vào git (khoảng 0,5 MB).** Nhờ vậy GitHub build được mà không cần PostgreSQL và LLM. Đổi lại, API đổi dạng thì phải chạy lại `npm run demo:save`.
+- **Workflow chỉ chạy khi bấm tay.** Tự chạy mỗi lần đẩy code thì sẽ báo đỏ cho tới khi chủ dự án bật Pages.
+- **Giữ địa chỉ `/incidents/1` và dùng `404.html`.** Địa chỉ dạng `#/incidents/1` làm hỏng link "Bước N", vốn đã dùng dấu `#`.

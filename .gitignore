@@ -13,6 +13,7 @@ logs/
 .dagster/
 node_modules/
 web/dist/
+web/dist-demo/
 *.tsbuildinfo
 *.dump
 .pytest_tmp/
