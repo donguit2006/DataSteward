@@ -3,10 +3,13 @@
   start_date và end_date, chúng chỉ xóa rồi tính lại các ngày đó; --full-refresh thì tính lại hết.
 
   Mỗi ngày của fact chỉ phụ thuộc file của chính ngày đó, nên thay một ngày cho kết quả giống hệt
-  build lại toàn bộ.
+  build lại toàn bộ. Bảng dùng lịch sử khách và sản phẩm thì một ngày sửa ảnh hưởng cả các ngày sau:
+  onward=true tính từ start_date trở đi.
 -#}
-{% macro in_build_range(column='business_date') -%}
-    {%- if is_incremental() -%}
+{% macro in_build_range(column='business_date', onward=false) -%}
+    {%- if is_incremental() and onward -%}
+        {{ column }} >= {{ build_start() }}
+    {%- elif is_incremental() -%}
         {{ column }} between {{ build_range() }}
     {%- else -%}
         true
@@ -14,17 +17,21 @@
 {%- endmacro %}
 
 {#- Dùng làm pre_hook: dbt chạy nó trong cùng transaction với lệnh insert phía sau. -#}
-{% macro delete_build_range() -%}
+{% macro delete_build_range(onward=false) -%}
     {%- if is_incremental() -%}
-        delete from {{ this }} where business_date between {{ build_range() }}
+        delete from {{ this }} where {{ in_build_range(onward=onward) }}
     {%- endif -%}
 {%- endmacro %}
 
-{% macro build_range() -%}
+{% macro build_start() -%}
     {%- if not var('start_date', none) or not var('end_date', none) -%}
         {{ exceptions.raise_compiler_error('Cần biến start_date và end_date, hoặc --full-refresh') }}
     {%- endif -%}
-    '{{ var("start_date") }}'::date and '{{ var("end_date") }}'::date
+    '{{ var("start_date") }}'::date
+{%- endmacro %}
+
+{% macro build_range() -%}
+    {{ build_start() }} and '{{ var("end_date") }}'::date
 {%- endmacro %}
 
 {#-

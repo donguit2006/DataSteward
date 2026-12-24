@@ -56,7 +56,8 @@ flowchart LR
 - DA thấy trạng thái ngày mới nhất: số luật đạt và lỗi, sự cố đang mở, số dòng nạp theo ngày.
 
 ### UC5. Xem sự cố
-- Danh sách lọc theo trạng thái và ngày. Chi tiết gồm luật lỗi, giá trị đo, các lần điều tra.
+- Danh sách lọc theo trạng thái và ngày. Chi tiết gồm luật lỗi, giá trị đo, các bảng báo cáo bị kéo theo, các lần điều tra.
+- Nếu trước đây có sự cố với đúng bộ luật không đạt này và kết luận đã được xác nhận, hiện tối đa ba sự cố gần nhất kèm nguyên nhân.
 
 ### UC6. Điều tra bằng agent
 - **Kích hoạt:** DE bấm "Điều tra" hoặc chạy CLI.
@@ -70,12 +71,14 @@ flowchart LR
 
 ### UC8. Duyệt kết luận
 - DE chọn `confirmed` hoặc `rejected`, kèm ghi chú. Hệ thống không tự sửa dữ liệu.
+- Chép được báo cáo dạng Markdown để gửi bên cung cấp dữ liệu. Báo cáo ghi rõ kết luận đã có người duyệt hay chưa.
 
 ### UC9. Xem lineage
-- Đồ thị cấp bảng từ `manifest.json` của dbt; tô màu bảng đang có luật lỗi.
+- Đồ thị cấp bảng từ `manifest.json` của dbt; đánh dấu bảng đang có luật lỗi và các bảng lấy dữ liệu từ đó.
 
 ### UC10. Đánh giá
 - DE chạy bộ kịch bản cho bốn phương pháp: `agent`, `llm_single`, `rules`, `playbook`. Web hiện bảng so sánh.
+- Web cũng cho biết độ tin cậy agent tự khai có khớp thực tế không, và người duyệt đã đồng ý bao nhiêu lần trên sự cố thật.
 - Hai bộ kịch bản: `main` (30 ca, mỗi ca một lỗi) và `hard` (38 ca, cùng cảnh báo nhưng khác nguyên nhân). Báo cáo riêng, không cộng chung.
 
 ### UC11. Xử lý xong sự cố
@@ -87,12 +90,13 @@ flowchart LR
 ### UC12. Xem doanh thu
 - DA xem doanh thu và tiền đã thu theo ngày. Mỗi ngày ghi rõ: tin được, chưa tin được, hoặc chưa kiểm tra.
 - **Quy tắc:** ngày còn sự cố chưa `resolved` là chưa tin được, không cộng vào tổng, và có đường dẫn tới sự cố.
-- **Chấp nhận:** ngày mới nhất không có file đơn hàng vẫn hiện ra và bị đánh dấu.
+- **Theo thành phố và nhóm hàng:** đơn tính cho nơi khách ở lúc mua. Khách chuyển nhà thì đơn cũ vẫn thuộc thành phố cũ.
+- **Chấp nhận:** ngày mới nhất không có file đơn hàng vẫn hiện ra và bị đánh dấu. Cộng doanh thu mọi thành phố trong một ngày bằng đúng doanh thu ngày đó.
 
 ## Yêu cầu phi chức năng
 
 - `docker compose up` là chạy được trên máy mới.
-- Tối đa 10 bước mỗi lần điều tra (thêm một lượt nếu kết luận ở lượt cuối bị từ chối), 10 giây mỗi truy vấn, 100 dòng mỗi kết quả.
+- Tối đa 15 bước mỗi lần điều tra (thêm một lượt nếu kết luận ở lượt cuối bị từ chối), 10 giây mỗi truy vấn, 100 dòng mỗi kết quả.
 - Mọi bước của agent đều được lưu.
 
 ## Ngoài phạm vi

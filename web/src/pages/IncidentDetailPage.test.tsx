@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { incident, investigation, investigationSummary, mockApi, renderApp, step } from '../test-utils'
@@ -96,7 +96,7 @@ it('bản demo chỉ đọc thì không hiện nút ghi nào', async () => {
   renderApp('/incidents/1')
   expect(await screen.findByText('Kết luận của agent')).toBeTruthy()
   expect(await screen.findByText('Bản phát lại, chỉ xem được')).toBeTruthy()
-  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Phát lại từng bước'])
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Phát lại từng bước', 'Chép báo cáo'])
 })
 
 it('đóng bằng tay một sự cố không cần sửa dữ liệu, phải có lý do', async () => {
@@ -136,11 +136,14 @@ it('sự cố tự đóng thì nói rõ vì mọi luật đã đạt', async () 
   renderApp('/incidents/1')
   expect(await screen.findByText(/mọi luật đều đạt/)).toBeTruthy()
   expect(screen.getByRole('cell', { name: 'unique_order_id' })).toBeTruthy()
+  const affected = screen.getByRole('link', { name: 'mart.agg_daily_revenue' })
+  expect(affected.getAttribute('href')).toBe('/lineage?table=mart.agg_daily_revenue')
   expect(screen.queryByRole('button', { name: /Điều tra|Đóng/ })).toBeNull()
 })
 
-it('chỉ hiện cột lý do khi có lần nạp bị lỗi', async () => {
-  const load = { load_id: 1, status: 'success', error: null as string | null }
+it('hiện ngày và số dòng trước, cột lý do chỉ có khi lần nạp bị lỗi', async () => {
+  // Thứ tự khóa giống JSONB trả về: tên ngắn trước.
+  const load = { error: null as string | null, status: 'success', load_id: 1, row_count: 257, business_date: '2026-10-16' }
   const show = (loads: (typeof load)[]) => {
     mockApi({
       'GET /api/incidents/1': {
@@ -154,12 +157,64 @@ it('chỉ hiện cột lý do khi có lần nạp bị lỗi', async () => {
   }
   show([load])
   expect(await screen.findByText('1 lần nạp')).toBeTruthy()
-  expect(screen.queryByRole('columnheader', { name: 'error' })).toBeNull()
+  const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+  expect(headers.slice(-4)).toEqual(['business_date', 'load_id', 'row_count', 'status']) // không có error
   cleanup()
 
-  show([load, { load_id: 2, status: 'failed', error: 'không tìm thấy file' }])
+  show([load, { ...load, load_id: 2, status: 'failed', error: 'không tìm thấy file' }])
   expect(await screen.findByRole('columnheader', { name: 'error' })).toBeTruthy()
   expect(screen.getByRole('cell', { name: 'không tìm thấy file' })).toBeTruthy()
+})
+
+it('dễ đọc: số có dấu ngăn, tên cột trong dấu ` là mã, thay đổi cấu trúc là chữ', async () => {
+  const changes = {
+    added: ['paid_amount'],
+    removed: ['amount'],
+    type_changed: [{ column: 'method', from: 'text', to: 'integer' }],
+  }
+  mockApi({
+    'GET /api/incidents/1': {
+      body: {
+        ...incident,
+        checks: [{ ...incident.checks[0], expected: 'từ 489462 đến 12236562 VND' }],
+        investigations: [investigationSummary],
+      },
+    },
+    'GET /api/investigations/7': {
+      body: {
+        ...investigation,
+        summary: 'Nguồn đổi tên cột `amount`.',
+        steps: [{ ...step, tool_name: 'diff_schema', tool_args: {}, tool_result: { ...changes, current: {} } }],
+      },
+    },
+  })
+  renderApp('/incidents/1')
+  expect(await screen.findByText('từ 489.462 đến 12.236.562 VND')).toBeTruthy()
+  const conclusion = await screen.findByRole('region', { name: 'Kết luận' })
+  expect(within(conclusion).getByText('amount').tagName).toBe('CODE')
+  expect(conclusion.textContent).toContain('Nguồn đổi tên cột amount.')
+  expect(screen.getByText('method (text → integer)')).toBeTruthy()
+  expect(screen.getByText('paid_amount')).toBeTruthy()
+})
+
+it('nhắc lại sự cố trước có cùng cảnh báo, chỉ khi có', async () => {
+  const past = {
+    incident_id: 4,
+    business_date: '2026-10-12',
+    root_cause_type: 'duplicate_load',
+    root_cause_table: 'raw.orders',
+  }
+  mockApi({ 'GET /api/incidents/1': { body: { ...incident, similar: [past] } } })
+  renderApp('/incidents/1')
+  const section = await screen.findByRole('region', { name: 'Cảnh báo giống hệt từng gặp' })
+  expect(within(section).getByRole('link', { name: 'Ngày 12/10/2026' }).getAttribute('href')).toBe('/incidents/4')
+  expect(section.textContent).toContain('Nạp trùng')
+  cleanup()
+
+  mockApi({ 'GET /api/incidents/1': { body: incident } })
+  renderApp('/incidents/1')
+  await screen.findByText('unique_order_id')
+  expect(screen.queryByText('Cảnh báo giống hệt từng gặp')).toBeNull()
 })
 
 it('hiện thẳng lý do file không dùng được, không bắt bấm Xem', async () => {
@@ -172,4 +227,22 @@ it('hiện thẳng lý do file không dùng được, không bắt bấm Xem', a
   renderApp('/incidents/1')
   expect(await screen.findByText(reason)).toBeTruthy()
   expect(screen.getAllByText('Xem')).toHaveLength(1)
+})
+
+it('chép báo cáo, hoặc đưa chữ ra để chép tay khi trình duyệt không cho', async () => {
+  mockApi({
+    'GET /api/incidents/1': { body: { ...incident, investigations: [investigationSummary] } },
+    'GET /api/investigations/7': { body: investigation },
+  })
+  const user = userEvent.setup() // giả lập luôn clipboard
+  renderApp('/incidents/1')
+  const button = await screen.findByRole('button', { name: 'Chép báo cáo' })
+  await user.click(button)
+  expect(await screen.findByText(/Đã chép/)).toBeTruthy()
+  expect(await navigator.clipboard.readText()).toContain('**Nạp trùng** ở `raw.orders`')
+
+  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('không được phép'))
+  await user.click(button)
+  const manual = await screen.findByLabelText<HTMLTextAreaElement>(/Trình duyệt không cho chép/)
+  expect(manual.value).toContain('**Nạp trùng** ở `raw.orders`')
 })

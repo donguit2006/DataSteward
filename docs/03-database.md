@@ -69,14 +69,16 @@ erDiagram
 | payments | `payment_id, order_id, paid_at, method, amount` |
 
 - Tiền tệ là VND, số nguyên.
-- Mỗi ngày, `customers` và `products` chỉ chứa bản ghi mới; ba file còn lại chứa giao dịch trong ngày.
+- Mỗi ngày, `customers` và `products` chứa bản ghi mới và bản ghi vừa đổi (khách chuyển thành phố, sản phẩm đổi giá); ba file còn lại chứa giao dịch trong ngày.
 - Lịch sử nền: 14 ngày, khoảng 200–300 đơn mỗi ngày.
 
 ## Model dbt
 
 - `staging`: `stg_customers`, `stg_products`, `stg_orders`, `stg_order_items`, `stg_payments`. Giữ cột `load_id` để truy vết. Ép kiểu bằng macro an toàn.
 - `mart`: `dim_customer`, `dim_product`, `dim_date`, `fct_order_line` (grain: một dòng hàng), `fct_payment`, `agg_daily_revenue`.
-- Hai bảng fact có cột `business_date` (ngày của file) và build được theo khoảng ngày: xóa các ngày đó rồi chèn lại, trong một transaction. Các bảng mart còn lại nhỏ nên luôn build lại hết.
+- Lịch sử (SCD loại 2): `dim_customer_history` và `dim_product_history`, mỗi phiên bản một dòng, có hiệu lực từ `valid_from` tới trước `valid_to`. `dim_customer` và `dim_product` là các dòng đang hiệu lực.
+- `agg_daily_sales`: doanh thu theo ngày, thành phố và nhóm hàng, lấy theo thông tin **lúc mua**.
+- Hai bảng fact có cột `business_date` (ngày của file) và build được theo khoảng ngày: xóa các ngày đó rồi chèn lại, trong một transaction. `agg_daily_sales` thì tính lại từ ngày bắt đầu trở đi, vì sửa thông tin khách ở một ngày ảnh hưởng cả các ngày sau. Các bảng mart còn lại nhỏ nên luôn build lại hết.
 
 ## Luật kiểm tra
 

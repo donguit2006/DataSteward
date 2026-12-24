@@ -45,8 +45,11 @@ const result = {
   steps: 4,
   tokens: 1200,
   duration_ms: 2500,
+  confidence: null as string | null,
   trace: null,
 }
+
+const noReviews = { 'GET /api/reviews/totals': { body: [] } }
 
 it('so sánh theo loại lỗi, nói rõ phương pháp chưa chạy và cho xem lại ca sai', async () => {
   const wrong = {
@@ -55,9 +58,10 @@ it('so sánh theo loại lỗi, nói rõ phương pháp chưa chạy và cho xem
     is_holdout: true,
     predicted_type: 'missing_data',
     type_correct: false,
-    trace: { steps: [step], prediction: { summary: 'Tưởng là thiếu dữ liệu' } },
+    trace: { steps: [step], prediction: { reason: 'Tưởng là thiếu dữ liệu' } },
   }
   mockApi({
+    ...noReviews,
     'GET /api/eval/runs': { body: [run] },
     'GET /api/eval/runs/1': {
       body: { ...run, ...extra, by_fault_type: [{ ...totals, fault_type: 'duplicate_load' }], results: [result, wrong] },
@@ -86,6 +90,7 @@ it('báo cáo bộ khó riêng, kể cả ca không phải lỗi', async () => {
     table_correct: false,
   }
   mockApi({
+    ...noReviews,
     'GET /api/eval/runs': { body: [hard, run] },
     'GET /api/eval/runs/1': {
       body: { ...run, ...extra, by_fault_type: [{ ...totals, fault_type: 'duplicate_load' }], results: [] },
@@ -106,6 +111,7 @@ it('báo cáo bộ khó riêng, kể cả ca không phải lỗi', async () => {
 
 it('bộ khó chưa chạy thì nói là chưa có kết quả', async () => {
   mockApi({
+    ...noReviews,
     'GET /api/eval/runs': { body: [run] },
     'GET /api/eval/runs/1': { body: { ...run, ...extra, by_fault_type: [], results: [] } },
   })
@@ -120,6 +126,7 @@ it('chấm theo cặp và cho thấy kịch bản lúc đúng lúc sai khi chạ
   const repeated = { ...run, suite: 'hard', scenarios: 4, attempts: 12, both_correct: 9 }
   const wrong = { ...result, scenario_id: 'h01', attempt: 2, type_correct: false }
   mockApi({
+    ...noReviews,
     'GET /api/eval/runs': { body: [repeated] },
     'GET /api/eval/runs/1': {
       body: {
@@ -144,6 +151,44 @@ it('chấm theo cặp và cho thấy kịch bản lúc đúng lúc sai khi chạ
   expect(row(/^Số lần chạy mỗi kịch bản/)).toContain('3')
   expect(row(/^Kịch bản lúc đúng lúc sai/)).toContain('1/4 (25%)')
   expect(screen.getByText(/h01 lần 2, Agent/)).toBeTruthy()
+})
+
+it('cho thấy độ tin cậy agent tự khai có đáng tin không', async () => {
+  const said = (attempt: number, confidence: string | null, right: boolean) => ({
+    ...result,
+    attempt,
+    type_correct: right,
+    confidence,
+    trace: right ? null : { steps: [] }, // API chỉ gửi các bước của ca sai
+  })
+  const results = [said(1, 'high', true), said(2, 'high', true), said(3, 'high', false), said(4, 'low', false), said(5, null, false)]
+  mockApi({
+    ...noReviews,
+    'GET /api/eval/runs': { body: [run] },
+    'GET /api/eval/runs/1': { body: { ...run, ...extra, by_fault_type: [], results } },
+  })
+  renderApp('/evaluation')
+  await screen.findByText('Độ tin cậy agent tự khai có đáng tin không')
+  expect(screen.getByRole('row', { name: /^cao/ }).textContent).toBe('cao32/3 (67%)')
+  expect(screen.getByRole('row', { name: /^thấp/ }).textContent).toBe('thấp10/1 (0%)')
+  expect(screen.queryByRole('row', { name: /^trung bình/ })).toBeNull()
+})
+
+it('đếm số lần người duyệt đồng ý, kể cả khi chưa chạy đánh giá', async () => {
+  const row = { prompt_version: 'v1', rejected: 1 }
+  mockApi({
+    'GET /api/eval/runs': { body: [] },
+    'GET /api/reviews/totals': {
+      body: [
+        { ...row, model: 'model-a', concluded: 6, confirmed: 3 },
+        { ...row, model: 'model-b', concluded: 2, confirmed: 0, rejected: 0 },
+      ],
+    },
+  })
+  renderApp('/evaluation')
+  const first = await screen.findByRole('row', { name: /^model-a/ })
+  expect(first.textContent).toBe('model-av1623/4 (75%)')
+  expect(screen.getByRole('row', { name: /^model-b/ }).textContent).toContain('chưa ai duyệt')
 })
 
 it('chọn lượt nhiều kịch bản nhất, rồi nhiều lần lặp nhất, rồi mới nhất', () => {

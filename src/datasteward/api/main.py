@@ -10,6 +10,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Header, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
+from psycopg import sql
 from starlette.exceptions import HTTPException
 
 from datasteward.agent.llm import LLMError, create_llm_client
@@ -25,7 +26,7 @@ from datasteward.api import models
 from datasteward.config import get_settings
 from datasteward.db import DictConnection, connect
 from datasteward.evaluation.report import list_results, list_runs, pair_totals, stability, totals_by
-from datasteward.lineage import ManifestMissingError, load_lineage
+from datasteward.lineage import ManifestMissingError, load_lineage, upstream_of
 
 
 class ApiError(Exception):
@@ -117,8 +118,10 @@ def get_overview(days: Annotated[int, Query(ge=1, le=90)] = 30) -> Any:
                SELECT c.*, coalesce(
                           (SELECT json_agg(json_build_object('table', l.table, 'rows', l.rows)
                                            ORDER BY l.table)
-                           FROM loads l WHERE l.business_date = c.business_date), '[]') AS tables
-               FROM checks c ORDER BY business_date""",
+                           FROM loads l WHERE l.business_date = c.business_date), '[]') AS tables,
+                      to_jsonb(i) AS incident
+               FROM checks c LEFT JOIN ops.incident i USING (business_date)
+               ORDER BY business_date""",
             (days,),
         ).fetchall()
         incidents = conn.execute(
@@ -133,9 +136,8 @@ def get_overview(days: Annotated[int, Query(ge=1, le=90)] = 30) -> Any:
 def get_revenue(days: Annotated[int, Query(ge=1, le=90)] = 30) -> Any:
     with connect() as conn:
         # Bảng do dbt tạo nên chưa có cho tới lần build đầu tiên.
-        exists = conn.execute("SELECT to_regclass('mart.agg_daily_revenue') AS t").fetchone()["t"]
-        if exists is None:
-            return {"days": []}
+        if not _exists(conn, "mart.agg_daily_revenue"):
+            return {"days": [], "by_city": [], "by_category": []}
         rows = conn.execute(
             # Xét theo sự cố, không theo luật: số liệu lạ mà người phụ trách đã đóng với lý do
             # "không phải lỗi" thì luật vẫn không đạt, nhưng số đó tin được.
@@ -144,8 +146,8 @@ def get_revenue(days: Annotated[int, Query(ge=1, le=90)] = 30) -> Any:
             """SELECT * FROM (
                    SELECT coalesce(r.order_date, i.business_date) AS order_date,
                           coalesce(r.completed_orders, 0) AS completed_orders,
-                          coalesce(r.revenue, 0) AS revenue,
-                          coalesce(r.paid_amount, 0) AS paid_amount, to_jsonb(i) AS incident,
+                          round(coalesce(r.revenue, 0)) AS revenue,
+                          round(coalesce(r.paid_amount, 0)) AS paid_amount, to_jsonb(i) AS incident,
                           CASE WHEN i.status <> 'resolved' THEN 'suspect'
                                WHEN i.status IS NULL AND NOT EXISTS (
                                    SELECT FROM ops.check_result c
@@ -157,7 +159,79 @@ def get_revenue(days: Annotated[int, Query(ge=1, le=90)] = 30) -> Any:
                ) AS latest ORDER BY order_date""",
             (days,),
         ).fetchall()
-    return {"days": rows}
+        trusted = [row["order_date"] for row in rows if row["trust"] == "ok"]
+        shares = {"city": [], "category": []}
+        if _exists(conn, "mart.agg_daily_sales"):
+            for column in shares:
+                shares[column] = conn.execute(
+                    sql.SQL(
+                        """SELECT {} AS name, round(sum(revenue)) AS revenue
+                           FROM mart.agg_daily_sales WHERE order_date = ANY(%s)
+                           GROUP BY 1 ORDER BY 2 DESC, 1"""
+                    ).format(sql.Identifier(column)),
+                    (trusted,),
+                ).fetchall()
+    return {
+        "days": rows,
+        "by_city": _largest(shares["city"], "Các nơi khác"),
+        "by_category": _largest(shares["category"], "Các nhóm khác"),
+    }
+
+
+def _largest(shares: list[dict[str, Any]], rest_name: str, limit: int = 8) -> list[dict[str, Any]]:
+    """Giữ các mục lớn nhất, gộp phần còn lại: dữ liệu thật có thể có hàng nghìn thành phố."""
+    if len(shares) <= limit:
+        return shares
+    rest = sum(share["revenue"] for share in shares[limit - 1 :])
+    return [*shares[: limit - 1], {"name": rest_name, "revenue": rest}]
+
+
+@app.get("/api/changes", response_model=models.Changes)
+def list_changes(limit: Annotated[int, Query(ge=1, le=200)] = 30) -> Any:
+    """So mỗi phiên bản với phiên bản ngay trước nó. Phiên bản đầu tiên không phải là thay đổi."""
+    with connect() as conn:
+        if not _exists(conn, "mart.dim_customer_history"):
+            return {"prices": [], "cities": []}
+        prices = conn.execute(
+            """SELECT * FROM (
+                   SELECT valid_from AS changed_on, product_id, product_name,
+                          round(lag(unit_price) OVER versions) AS old_price,
+                          round(unit_price) AS new_price
+                   FROM mart.dim_product_history
+                   WINDOW versions AS (PARTITION BY product_id ORDER BY valid_from)
+               ) AS versions WHERE old_price <> new_price
+               ORDER BY changed_on DESC, product_id LIMIT %s""",
+            (limit,),
+        ).fetchall()
+        cities = conn.execute(
+            """SELECT * FROM (
+                   SELECT valid_from AS changed_on, customer_id, full_name,
+                          lag(city) OVER versions AS old_city, city AS new_city
+                   FROM mart.dim_customer_history
+                   WINDOW versions AS (PARTITION BY customer_id ORDER BY valid_from)
+               ) AS versions WHERE old_city <> new_city
+               ORDER BY changed_on DESC, customer_id LIMIT %s""",
+            (limit,),
+        ).fetchall()
+    return {"prices": prices, "cities": cities}
+
+
+def _exists(conn: DictConnection, table: str) -> bool:
+    return conn.execute("SELECT to_regclass(%s) AS found", (table,)).fetchone()["found"] is not None
+
+
+@app.get("/api/reviews/totals", response_model=list[models.ReviewTotals])
+def get_review_totals() -> Any:
+    """Người duyệt đồng ý với agent bao nhiêu lần, tính riêng từng model và phiên bản prompt."""
+    with connect() as conn:
+        return conn.execute(
+            """SELECT model, prompt_version, count(*) AS concluded,
+                      count(*) FILTER (WHERE verdict = 'confirmed') AS confirmed,
+                      count(*) FILTER (WHERE verdict = 'rejected') AS rejected
+               FROM ops.investigation LEFT JOIN ops.review USING (investigation_id)
+               WHERE status = 'done'
+               GROUP BY model, prompt_version ORDER BY max(investigation_id) DESC"""
+        ).fetchall()
 
 
 @app.get("/api/eval/runs", response_model=list[models.EvalRun])
@@ -217,7 +291,50 @@ def get_incident(incident_id: int) -> Any:
                WHERE incident_id = %s ORDER BY investigation_id DESC""",
             (incident_id,),
         ).fetchall()
-    return incident | {"checks": checks, "investigations": investigations}
+        similar = _similar_incidents(conn, incident_id)
+    return incident | {
+        "checks": checks,
+        "similar": similar,
+        "affected_tables": _mart_tables_after({check["table_name"] for check in checks}),
+        "investigations": investigations,
+    }
+
+
+def _similar_incidents(conn: DictConnection, incident_id: int) -> list[dict[str, Any]]:
+    """Sự cố khác có đúng bộ luật không đạt này, kèm kết luận người duyệt đã xác nhận."""
+    return conn.execute(
+        """WITH pattern AS (
+               SELECT incident_id, array_agg(DISTINCT rule ORDER BY rule) AS failed
+               FROM ops.incident_check JOIN ops.check_result USING (check_id),
+                    concat(check_name, ' ', table_name) AS rule
+               GROUP BY incident_id
+           )
+           SELECT DISTINCT ON (business_date)
+                  incident_id, business_date, root_cause_type, root_cause_table
+           FROM pattern
+           JOIN ops.incident USING (incident_id)
+           JOIN ops.investigation USING (incident_id)
+           JOIN ops.review USING (investigation_id)
+           WHERE verdict = 'confirmed' AND root_cause_type <> 'inconclusive'
+             AND incident_id <> %(id)s
+             AND failed = (SELECT failed FROM pattern WHERE incident_id = %(id)s)
+           ORDER BY business_date DESC, investigation_id DESC
+           LIMIT 3""",
+        {"id": incident_id},
+    ).fetchall()
+
+
+def _mart_tables_after(tables: set[str]) -> list[str]:
+    try:
+        lineage = load_lineage()
+    except ManifestMissingError:
+        return []  # dbt chưa chạy: vẫn xem được sự cố, chỉ thiếu phần này
+    return [
+        node.name
+        for node in lineage.values()
+        if node.schema == "mart"
+        and (node.name in tables or tables & {p.name for p in upstream_of(lineage, node.name)})
+    ]
 
 
 @app.post(
@@ -384,6 +501,7 @@ def get_lineage() -> Any:
                WHERE run_id = %s AND NOT passed ORDER BY check_id""",
             (latest["run_id"] if latest else None,),
         ).fetchall()
+    failing_tables = {check["table_name"] for check in failing}
     nodes = [
         {
             "name": node.name,
@@ -392,6 +510,11 @@ def get_lineage() -> Any:
             "sql": node.sql,
             "depends_on": node.depends_on,
             "failing_checks": [check for check in failing if check["table_name"] == node.name],
+            "affected_by": [
+                parent.name
+                for parent in upstream_of(lineage, node.name)
+                if parent.name in failing_tables
+            ],
         }
         for node in lineage.values()
     ]

@@ -1,5 +1,5 @@
 import type { Step } from '../api/client'
-import { formatNumber, toolLabels } from '../lib/labels'
+import { formatNumber, formatTime, toolLabels } from '../lib/labels'
 import { SqlBlock } from './SqlBlock'
 
 export function StepTimeline({ steps, running }: { steps: Step[]; running: boolean }) {
@@ -56,6 +56,19 @@ function StepArguments({ step }: { step: Step }) {
   )
 }
 
+// JSONB xếp khóa theo độ dài tên, nên cột cần xem trước (ngày, số dòng) lại nằm cuối bảng.
+const LOAD_COLUMNS = [
+  'business_date',
+  'table',
+  'load_id',
+  'row_count',
+  'checksum',
+  'status',
+  'error',
+  'file_name',
+  'loaded_at',
+]
+
 /** Kết quả dạng bảng thì hiện bảng, SQL của model thì tô màu, còn lại hiện JSON. */
 function StepResult({ result }: { result: Record<string, unknown> }) {
   if (Array.isArray(result.rows) && Array.isArray(result.columns)) {
@@ -73,13 +86,18 @@ function StepResult({ result }: { result: Record<string, unknown> }) {
   if (Array.isArray(result.loads)) {
     const loads = result.loads as Record<string, unknown>[]
     // Cột lý do lỗi thường trống, chỉ hiện khi có lần nạp bị lỗi.
-    const columns = Object.keys(loads[0] ?? {}).filter((column) => loads.some((load) => load[column] !== null))
+    const columns = LOAD_COLUMNS.filter((column) => loads.some((load) => (load[column] ?? null) !== null))
+    const cell = (load: Record<string, unknown>, column: string) =>
+      column === 'loaded_at' ? formatTime(String(load[column])) : load[column]
     return (
       <details open={loads.length <= 10}>
         <summary>{loads.length} lần nạp</summary>
-        <ResultTable columns={columns} rows={loads.map((load) => columns.map((column) => load[column]))} />
+        <ResultTable columns={columns} rows={loads.map((load) => columns.map((column) => cell(load, column)))} />
       </details>
     )
+  }
+  if (Array.isArray(result.added) && Array.isArray(result.removed) && Array.isArray(result.type_changed)) {
+    return <SchemaDiff {...(result as SchemaChanges)} />
   }
   if (typeof result.sql === 'string') {
     return (
@@ -94,6 +112,30 @@ function StepResult({ result }: { result: Record<string, unknown> }) {
       <summary>Kết quả</summary>
       <pre className="json">{JSON.stringify(result, null, 2)}</pre>
     </details>
+  )
+}
+
+type SchemaChanges = {
+  added: string[]
+  removed: string[]
+  type_changed: { column: string; from: string; to: string }[]
+}
+
+function SchemaDiff({ added, removed, type_changed }: SchemaChanges) {
+  const changes = [
+    { label: 'Cột mới', columns: added },
+    { label: 'Cột bị mất', columns: removed },
+    { label: 'Đổi kiểu', columns: type_changed.map(({ column, from, to }) => `${column} (${from} → ${to})`) },
+  ].filter((change) => change.columns.length > 0)
+  if (changes.length === 0) return <p>Cột và kiểu dữ liệu giống lần nạp trước.</p>
+  return (
+    <p className="arguments">
+      {changes.map(({ label, columns }) => (
+        <span key={label}>
+          {label}: <code>{columns.join(', ')}</code>
+        </span>
+      ))}
+    </p>
   )
 }
 

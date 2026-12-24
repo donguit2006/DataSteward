@@ -95,6 +95,7 @@ def list_results(conn: DictConnection, run_id: int) -> list[dict[str, Any]]:
         """SELECT r.scenario_id, r.attempt, s.is_holdout, s.fault_type, s.root_cause_table,
                   r.predicted_type, r.predicted_table, r.type_correct, r.table_correct,
                   r.steps, r.tokens, r.duration_ms,
+                  r.trace->'conclusion'->>'confidence' AS confidence,
                   CASE WHEN NOT (r.type_correct AND r.table_correct) THEN r.trace END AS trace
            FROM eval.result r JOIN eval.scenario s USING (scenario_id)
            WHERE run_id = %s ORDER BY scenario_id, attempt""",

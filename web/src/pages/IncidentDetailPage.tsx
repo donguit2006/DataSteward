@@ -5,6 +5,7 @@ import { api, unwrap, type Check, type Incident, type Investigation } from '../a
 import { useReplayMode } from '../api/useReplayMode'
 import { useInvestigation } from '../api/useInvestigation'
 import { ConclusionCard } from '../components/ConclusionCard'
+import { CopyReport } from '../components/CopyReport'
 import { Empty, QueryState } from '../components/QueryState'
 import { ResolutionCard } from '../components/ResolutionCard'
 import { ReviewCard } from '../components/ReviewCard'
@@ -13,6 +14,7 @@ import { StepTimeline } from '../components/StepTimeline'
 import {
   causeLabels,
   formatDate,
+  formatExpected,
   formatNumber,
   formatTime,
   incidentStatusLabels,
@@ -28,7 +30,7 @@ export function IncidentDetailPage() {
   })
   return (
     <>
-      <p>
+      <p className="back-link">
         <Link to="/incidents">← Danh sách sự cố</Link>
       </p>
       <QueryState query={query}>{(incident) => <IncidentView incident={incident} />}</QueryState>
@@ -82,6 +84,20 @@ function IncidentView({ incident }: { incident: Incident }) {
 
       <h2>Luật không đạt</h2>
       <ChecksTable checks={incident.checks} />
+      {incident.affected_tables.length > 0 && (
+        <p className="affected">
+          Đừng dùng số ngày này ở các bảng báo cáo:{' '}
+          {incident.affected_tables.map((table, index) => (
+            <span key={table}>
+              {index > 0 && ', '}
+              <Link to={`/lineage?table=${table}`}>{table}</Link>
+            </span>
+          ))}
+          .
+        </p>
+      )}
+
+      {incident.similar.length > 0 && <SimilarIncidents similar={incident.similar} />}
 
       <h2>Xử lý</h2>
       <ResolutionCard incident={incident} />
@@ -110,10 +126,30 @@ function IncidentView({ incident }: { incident: Incident }) {
               </label>
             </div>
           )}
-          <InvestigationView key={selected} investigationId={selected} />
+          <InvestigationView key={selected} incident={incident} investigationId={selected} />
         </>
       )}
     </>
+  )
+}
+
+function SimilarIncidents({ similar }: { similar: Incident['similar'] }) {
+  return (
+    <section aria-labelledby="similar">
+      <h2 id="similar">Cảnh báo giống hệt từng gặp</h2>
+      <ul className="similar">
+        {similar.map((past) => (
+          <li key={past.incident_id}>
+            <Link to={`/incidents/${past.incident_id}`}>Ngày {formatDate(past.business_date)}</Link>
+            <strong>{causeLabels[past.root_cause_type]}</strong>
+            {past.root_cause_table && <code>{past.root_cause_table}</code>}
+          </li>
+        ))}
+      </ul>
+      <p className="muted">
+        Nguyên nhân do người duyệt đã xác nhận. Lần này vẫn có thể khác, nên hãy xem bằng chứng bên dưới.
+      </p>
+    </section>
   )
 }
 
@@ -141,7 +177,7 @@ function ChecksTable({ checks }: { checks: Check[] }) {
             <td className="number">
               {check.observed_value === null ? 'không đo được' : formatNumber(check.observed_value)}
             </td>
-            <td>{check.expected}</td>
+            <td>{formatExpected(check.expected)}</td>
             <td>
               {Object.keys(check.details).length > 0 && (
                 <details>
@@ -157,18 +193,18 @@ function ChecksTable({ checks }: { checks: Check[] }) {
   )
 }
 
-function InvestigationView({ investigationId }: { investigationId: number }) {
+function InvestigationView({ incident, investigationId }: { incident: Incident; investigationId: number }) {
   const query = useInvestigation(investigationId)
   return (
     <QueryState query={query}>
-      {(investigation) => <InvestigationDetail investigation={investigation} />}
+      {(investigation) => <InvestigationDetail incident={incident} investigation={investigation} />}
     </QueryState>
   )
 }
 
 const REPLAY_STEP_MS = 1500
 
-function InvestigationDetail({ investigation }: { investigation: Investigation }) {
+function InvestigationDetail({ incident, investigation }: { incident: Incident; investigation: Investigation }) {
   // Số bước đang hiện khi phát lại; null là không phát lại, hiện tất cả.
   const [shown, setShown] = useState<number | null>(null)
   const replaying = shown !== null
@@ -216,6 +252,7 @@ function InvestigationDetail({ investigation }: { investigation: Investigation }
           <aside>
             <ConclusionCard investigation={investigation} />
             <ReviewCard investigation={investigation} />
+            <CopyReport incident={incident} investigation={investigation} />
           </aside>
         )}
       </div>

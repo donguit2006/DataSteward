@@ -27,7 +27,8 @@ def test_clean_data_is_consistent():
     customers, products, order_ids = set(), {}, set()
     for day in generate_days(42, START, 14):
         tables = day.tables
-        customers |= {c["customer_id"] for c in tables["customers"]}
+        new = {c["customer_id"] for c in tables["customers"]} - customers
+        customers |= new
         products |= {p["product_id"]: p["unit_price"] for p in tables["products"]}
 
         assert 200 <= len(tables["orders"]) <= 300
@@ -37,7 +38,6 @@ def test_clean_data_is_consistent():
 
         assert {o["customer_id"] for o in tables["orders"]} <= customers
         # Mỗi khách mới phải có đơn trong ngày, nếu không kịch bản orphan_key sẽ không lộ ra.
-        new = {c["customer_id"] for c in tables["customers"]}
         assert new <= {o["customer_id"] for o in tables["orders"]}
 
         sums = dict.fromkeys(totals, 0)
@@ -46,3 +46,24 @@ def test_clean_data_is_consistent():
             sums[item["order_id"]] += item["quantity"] * item["unit_price"]
         assert sums == totals
         assert all(p["amount"] == totals[p["order_id"]] for p in tables["payments"])
+
+
+def test_known_customers_move_and_known_products_change_price():
+    first, *later = generate_days(42, START, 14)
+    known = {
+        table: {row[key]: row for row in first.tables[table]}
+        for table, key in (("customers", "customer_id"), ("products", "product_id"))
+    }
+    changed = {"customers": 0, "products": 0}
+    for day in later:
+        for table, column, key in (
+            ("customers", "city", "customer_id"),
+            ("products", "unit_price", "product_id"),
+        ):
+            for row in day.tables[table]:
+                if old := known[table].get(row[key]):
+                    # Chỉ đúng một cột đổi, và phải đổi thật.
+                    assert [c for c in row if row[c] != old[c]] == [column]
+                    changed[table] += 1
+                known[table][row[key]] = row
+    assert changed["customers"] >= 26 and changed["products"] > 0  # ít nhất 2 khách mỗi ngày

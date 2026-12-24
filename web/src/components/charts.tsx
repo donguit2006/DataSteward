@@ -14,7 +14,7 @@ import {
 import type { RevenueDay } from '../api/client'
 import { formatDate, formatMoney, formatNumber, trustLabels } from '../lib/labels'
 
-const axis = { stroke: 'var(--border)', tick: { fill: 'var(--muted)', fontSize: 12 }, tickLine: false }
+const axis = { stroke: 'var(--border)', tick: { fill: 'var(--muted)', fontSize: 13 }, tickLine: false }
 const tooltip = {
   contentStyle: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 6 },
   itemStyle: { color: 'var(--text)' },
@@ -49,43 +49,6 @@ export function RowsChart({ data }: { data: { business_date: string; rows: numbe
   )
 }
 
-/** Luật đạt dùng màu trung tính để luật không đạt nổi lên; đỏ cạnh xanh lá khó phân biệt với người mù màu. */
-export function ChecksChart({ data }: { data: { business_date: string; passed: number; failed: number }[] }) {
-  return (
-    <ResponsiveContainer width="100%" height={220}>
-      <BarChart data={data} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke="var(--border)" />
-        <XAxis dataKey="business_date" tickFormatter={shortDate} minTickGap={30} {...axis} />
-        <YAxis width={32} allowDecimals={false} axisLine={false} {...axis} />
-        <Tooltip
-          {...tooltip}
-          cursor={{ fill: 'var(--code)' }}
-          labelFormatter={(label) => formatDate(String(label))}
-        />
-        <Legend formatter={legendText} iconType="square" />
-        <Bar
-          dataKey="failed"
-          name="Không đạt"
-          stackId="checks"
-          fill="var(--critical)"
-          stroke="var(--surface)"
-          maxBarSize={24}
-          isAnimationActive={false}
-        />
-        <Bar
-          dataKey="passed"
-          name="Đạt"
-          stackId="checks"
-          fill="var(--neutral)"
-          stroke="var(--surface)"
-          maxBarSize={24}
-          isAnimationActive={false}
-        />
-      </BarChart>
-    </ResponsiveContainer>
-  )
-}
-
 const TRUST_FILLS: Record<RevenueDay['trust'], string> = {
   ok: 'var(--series-1)',
   suspect: 'url(#suspect)',
@@ -103,7 +66,7 @@ export function RevenueChart({ data }: { data: RevenueDay[] }) {
         <defs>
           <pattern id="suspect" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="7" height="7" fill="var(--critical)" />
-            <rect width="2" height="7" fill="var(--surface)" />
+            <rect width="3" height="7" fill="var(--critical-soft)" />
           </pattern>
         </defs>
         <CartesianGrid vertical={false} stroke="var(--border)" />
@@ -111,7 +74,7 @@ export function RevenueChart({ data }: { data: RevenueDay[] }) {
         <YAxis width={80} tickFormatter={formatMoney} axisLine={false} {...axis} />
         <Tooltip
           {...tooltip}
-          cursor={{ fill: 'var(--code)' }}
+          cursor={{ fill: 'var(--tint)' }}
           labelFormatter={(label) => formatDate(String(label))}
           formatter={(value, name) => [`${formatNumber(Number(value))} VND`, name]}
         />
@@ -153,7 +116,7 @@ export function AccuracyChart({ data, series }: { data: Record<string, unknown>[
         <YAxis width={48} domain={[0, 100]} unit="%" axisLine={false} {...axis} />
         <Tooltip
           {...tooltip}
-          cursor={{ fill: 'var(--code)' }}
+          cursor={{ fill: 'var(--tint)' }}
           formatter={(value, name) => [`${formatNumber(Number(value))}%`, name]}
         />
         <Legend formatter={legendText} iconType="square" />

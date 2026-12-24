@@ -6,7 +6,7 @@ ngẫu nhiên, nên sinh 15 ngày sẽ cho 14 ngày đầu giống hệt khi sin
 
 import csv
 import random
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -47,15 +47,19 @@ class DayData:
 
 def generate_days(seed: int, start: date, days: int) -> Iterator[DayData]:
     rng = random.Random(seed)
-    customer_ids: list[int] = []
+    # Bộ riêng cho việc đổi thông tin, để nó không làm xáo trộn đơn hàng.
+    changes = random.Random(f"{seed}-changes")
+    customers: list[Row] = []
     products: list[Row] = []
 
     for offset in range(days):
         day = start + timedelta(days=offset)
 
-        # Ngày đầu nạp danh mục ban đầu, các ngày sau chỉ có bản ghi mới.
+        # Ngày đầu nạp danh mục ban đầu, các ngày sau chỉ có bản ghi mới và bản ghi vừa đổi.
+        moved = _change(changes, customers, changes.randint(2, 5), _move)
+        repriced = _change(changes, products, changes.randint(0, 2), _reprice)
         new_customers = [
-            _customer(rng, len(customer_ids) + i + 1, day)
+            _customer(rng, len(customers) + i + 1, day)
             for i in range(200 if offset == 0 else rng.randint(8, 15))
         ]
         new_products = [
@@ -63,14 +67,15 @@ def generate_days(seed: int, start: date, days: int) -> Iterator[DayData]:
             for i in range(40 if offset == 0 else rng.randint(1, 3))
         ]
         new_ids = [c["customer_id"] for c in new_customers]
-        customer_ids += new_ids
+        customers += new_customers
         products += new_products
 
         # 210–290 đơn: ngày lệch nhất vẫn dưới ngưỡng 40% của luật row_count_daily.
         order_count = rng.randint(210, 290)
         # Mỗi khách mới có ít nhất một đơn trong ngày, phần còn lại là khách bất kỳ.
         buyers = new_ids[:order_count]
-        buyers += rng.choices(customer_ids, k=order_count - len(buyers))
+        everyone = [customer["customer_id"] for customer in customers]
+        buyers += rng.choices(everyone, k=order_count - len(buyers))
         rng.shuffle(buyers)
 
         orders, items, payments = [], [], []
@@ -112,8 +117,8 @@ def generate_days(seed: int, start: date, days: int) -> Iterator[DayData]:
         yield DayData(
             day,
             {
-                "customers": new_customers,
-                "products": new_products,
+                "customers": new_customers + moved,
+                "products": new_products + repriced,
                 "orders": orders,
                 "order_items": items,
                 "payments": payments,
@@ -155,6 +160,28 @@ def _product(rng: random.Random, product_id: int) -> Row:
         "category": category,
         "unit_price": rng.randint(20, 900) * 1000,
     }
+
+
+def _change(
+    rng: random.Random, records: list[Row], count: int, change: Callable[[random.Random, Row], Row]
+) -> list[Row]:
+    """Đổi vài bản ghi đang có, trả về bản mới. Danh sách rỗng (ngày đầu) thì không đổi gì."""
+    changed = []
+    for index in rng.sample(range(len(records)), min(count, len(records))):
+        records[index] = change(rng, records[index])
+        changed.append(records[index])
+    return changed
+
+
+def _move(rng: random.Random, customer: Row) -> Row:
+    return customer | {"city": rng.choice([city for city in CITIES if city != customer["city"]])}
+
+
+def _reprice(rng: random.Random, product: Row) -> Row:
+    old = product["unit_price"]
+    new = round(old * rng.choice([0.85, 0.9, 0.95, 1.05, 1.1, 1.15]) / 1000) * 1000
+    # Giá thấp thì vài phần trăm có thể làm tròn về đúng giá cũ.
+    return product | {"unit_price": new if new != old else old + 1000}
 
 
 def _moment(rng: random.Random, day: date) -> datetime:

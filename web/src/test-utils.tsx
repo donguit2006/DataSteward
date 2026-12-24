@@ -72,6 +72,8 @@ export const incident = {
       details: {},
     },
   ],
+  affected_tables: ['mart.agg_daily_revenue'],
+  similar: [] as unknown[],
   investigations: [] as unknown[],
 }
 

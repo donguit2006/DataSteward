@@ -205,3 +205,46 @@ Rút ra từ lần đầu chạy với LLM thật (`solar-pro-4`), trên các ca
 - **File chỉ có dòng tiêu đề không bị coi là gửi nhầm.** Hai ngày không có sản phẩm mới thì hai file giống hệt nhau. Trước đây ngày thứ hai bị bỏ qua và bị báo lỗi.
 - **Chưa thêm ca đánh giá cho loại này.** 68 ca hiện có không ca nào có file hỏng, nên luật mới luôn đạt ở đó và cảnh báo của chúng không đổi.
 - **Database tạo trước thay đổi này cần thêm cột** `error` vào `ops.load_history` thì code mới mới nạp được.
+
+## Lịch sử khách hàng và sản phẩm (25/12/2026)
+
+- **Tính lịch sử từ `raw`, không dùng `dbt snapshot`.** Snapshot ghi theo lúc chạy lệnh, nên nạp bù hay sửa một ngày cũ sẽ cho lịch sử sai. `raw` giữ đủ mọi bản ghi kèm ngày của file.
+- **`valid_to` là ngày bắt đầu của phiên bản sau,** không tính ngày đó. Ghép bằng `>= valid_from` và `< valid_to` thì mỗi ngày khớp đúng một phiên bản.
+- **Gửi lại y như cũ không tạo phiên bản mới.**
+- **`agg_daily_sales` tính lại từ ngày bắt đầu trở đi,** không chỉ trong khoảng build. Sửa thành phố của khách ở ngày 2 làm đổi doanh thu ngày 4. Test so kết quả build một phần với build toàn bộ.
+- **Khách hoặc sản phẩm không có trong danh mục thì ghi "Không rõ",** không bỏ dòng. Bỏ đi thì tổng theo thành phố sẽ thấp hơn tổng cả ngày mà không ai biết vì sao.
+- **Dữ liệu sinh ra có thêm thay đổi:** mỗi ngày 2 đến 5 khách chuyển thành phố, 0 đến 2 sản phẩm đổi giá. Dùng bộ số ngẫu nhiên riêng nên số đơn, khách mua và món hàng giữ như cũ; chỉ tiền của sản phẩm đã đổi giá là khác.
+- **Không cần nâng cấp database.** Các bảng mới đều ở `mart`, dbt tự tạo ở lần build kế tiếp. Database đang có chỉ cần chạy `datasteward transform` một lần.
+
+## Giao diện (25/12/2026)
+
+- **Một quy ước cho mọi trang:** ô đặc là tin được, gạch chéo là chưa tin được. Gạch chéo không dùng để trang trí, và luôn đi kèm chữ.
+- **Trang tổng quan mở đầu bằng câu trả lời,** "Dữ liệu ngày … tin được" hay "chưa tin được", rồi tới dải 30 ngày. Biểu đồ số luật đạt bị bỏ vì ngày nào cũng gần bằng nhau.
+- **Tổng quan và doanh thu dùng chung định nghĩa "tin được".** Trước đây ngày đã đóng với lý do "không phải lỗi" vẫn bị ghi "Có vấn đề" ở trang tổng quan nhưng "Tin được" ở trang doanh thu.
+- **"Bị ảnh hưởng" tính theo bảng, không theo từng dòng hay từng cột.** Sơ đồ của dbt chỉ biết tới bảng. Vì vậy `dim_date` cũng bị đánh dấu khi đơn hàng lỗi, dù thực ra ngày tháng vẫn đúng. Báo thừa an toàn hơn báo thiếu.
+- **Dùng font có sẵn của hệ điều hành,** không thêm thư viện và không tải từ bên ngoài.
+- **Gộp các mục nhỏ thành "Các nơi khác"** khi có hơn 8 thành phố. Dữ liệu thật có thể có hàng nghìn.
+
+## Dữ liệu thật (25/12/2026)
+
+- **Chọn bộ Olist** vì có đủ năm loại file dự án cần, gồm cả thanh toán. Nơi ở ghi theo từng đơn và giá ghi theo từng món, nên theo dõi được thay đổi.
+- **Đổi về đúng dạng file đang có,** không thêm nhánh riêng trong pipeline. Quy đổi cụ thể nằm ở [du-lieu-that.md](du-lieu-that.md).
+- **Không đưa dữ liệu vào repository.** Giấy phép CC BY-NC-SA 4.0 và file lớn. Người dùng tự tải.
+- **Chưa chỉnh ngưỡng cảnh báo cho dữ liệu này,** vì chưa chạy với bộ đầy đủ nên chưa có số để chỉnh.
+
+## Chấm agent bằng LLM thật (25/12/2026)
+
+- **Sửa công cụ và vòng lặp trước, sửa câu chữ sau.** Xem lại từng bước của các ca dev sai thì phần lớn là hết lượt hoặc bị bỏ kết luận vì lỗi hình thức, không phải suy luận kém.
+- **`get_load_history` xem được mọi bảng trong một lần gọi,** và ngữ cảnh có thêm `passed_checks`. `llm_single` cũng nhận phần ngữ cảnh này để so sánh công bằng.
+- **Lần sửa cuối bỏ riêng bằng chứng trỏ sai bước,** giữ kết luận nếu còn bằng chứng thật và hạ độ tin cậy xuống `low`. Trước đây một số bước ghi nhầm làm mất cả cuộc điều tra.
+- **Bảng gốc phải là bảng `raw`.** Trước đây agent trả lời một bảng `mart` thì code vẫn nhận.
+- **Tối đa 15 bước thay vì 10.** Khi chưa bật suy luận, hai mức này cho điểm gần như nhau (29 và 26 trên 39 ca dev). Giữ 15 vì ca khó cần 12 đến 15 bước khi có suy luận, còn ca dễ thì agent tự dừng sớm.
+- **`investigate_v5` thêm hai câu so với v4.** Một câu yêu cầu viết bằng tiếng Việt, vì v4 có lúc viết tiếng Anh hoặc lẫn chữ Trung. Một câu nói rõ `not_an_error` không đòi phải biết lý do kinh doanh: agent từng thấy mọi bảng khớp nhau mà vẫn trả lời "chưa kết luận được" vì không biết hôm đó cửa hàng có chuyện gì. Câu này cũng có trong `single_v3`.
+- **Bật suy luận `medium` khi chấm chính thức.** Với cùng prompt v4, trên dev được 35/39, so với 29/39 khi tắt. Mỗi ca mất khoảng một phút thay vì 38 giây, chấp nhận được vì agent chạy nền.
+- **Không ép agent phân biệt "khóa mồ côi" với "thiếu dữ liệu" bằng luật trong code.** Với v4, hai ca dev sai ở đây đã tìm đúng file, chỉ gọi sai tên. Viết luật cho đúng hai ca đó là chỉnh theo đề.
+- **Hai prompt `investigate_v5` và `single_v3` dùng chung một đoạn định nghĩa loại lỗi.** Khác nhau ở đó thì điểm chênh do đề bài chứ không do cách làm.
+- **Không ép agent phải chọn một loại lỗi.** "Chưa kết luận được" vẫn bị tính là sai khi chấm, nhưng với người dùng thì đổ lỗi nhầm là kiểu sai tệ hơn.
+- **Độ tin cậy và số lần được duyệt nằm ở trang Đánh giá.** Độ tin cậy lấy từ kết quả chấm; số lần được duyệt lấy từ sự cố của hệ thống. Hai con số trả lời hai câu hỏi khác nhau nên không gộp.
+- **Sự cố tương tự là sự cố có đúng bộ luật không đạt này,** không tính giống một phần. Quy tắc này một câu SQL làm được và giải thích được ngay; chấm điểm giống nhau thì phải chọn ngưỡng.
+- **Không đưa sự cố tương tự cho agent.** Bộ khó cho thấy cùng cảnh báo vẫn có thể khác nguyên nhân, nên lời nhắc dễ làm agent đoán theo lần trước thay vì kiểm tra. Người duyệt thấy phần này, kèm câu nhắc rằng lần này có thể khác.
+- **Báo cáo sự cố soạn ở web, không thêm API.** Mọi thông tin cần có đã nằm trên trang. Báo cáo luôn ghi rõ kết luận đã có người duyệt hay chưa.

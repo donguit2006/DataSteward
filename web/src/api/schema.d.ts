@@ -55,6 +55,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Changes
+         * @description So mỗi phiên bản với phiên bản ngay trước nó. Phiên bản đầu tiên không phải là thay đổi.
+         */
+        get: operations["list_changes_api_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reviews/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Review Totals
+         * @description Người duyệt đồng ý với agent bao nhiêu lần, tính riêng từng model và phiên bản prompt.
+         */
+        get: operations["get_review_totals_api_reviews_totals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eval/runs": {
         parameters: {
             query?: never;
@@ -242,6 +282,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Changes */
+        Changes: {
+            /**
+             * Prices
+             * @description Sản phẩm đổi giá, mới trước cũ sau
+             */
+            prices: components["schemas"]["PriceChange"][];
+            /**
+             * Cities
+             * @description Khách chuyển thành phố, mới trước cũ sau
+             */
+            cities: components["schemas"]["CityChange"][];
+        };
         /** Check */
         Check: {
             /** Check Id */
@@ -259,6 +312,22 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** CityChange */
+        CityChange: {
+            /**
+             * Changed On
+             * Format: date
+             */
+            changed_on: string;
+            /** Customer Id */
+            customer_id: number;
+            /** Full Name */
+            full_name: string | null;
+            /** Old City */
+            old_city: string;
+            /** New City */
+            new_city: string;
+        };
         /** DayOverview */
         DayOverview: {
             /**
@@ -275,6 +344,8 @@ export interface components {
              * @description Số dòng đang có trong raw, tính cả các lần nạp trùng
              */
             tables: components["schemas"]["TableRows"][];
+            /** @description Sự cố của ngày này. Còn sự cố chưa xử lý xong thì chưa tin được dữ liệu */
+            incident: components["schemas"]["IncidentSummary"] | null;
         };
         /** ErrorBody */
         ErrorBody: {
@@ -316,6 +387,11 @@ export interface components {
             tokens: number;
             /** Duration Ms */
             duration_ms: number | null;
+            /**
+             * Confidence
+             * @description Độ tin cậy agent tự khai; null ở phương pháp khác
+             */
+            confidence: string | null;
             /**
              * Trace
              * @description Chỉ có ở ca sai, để xem lại
@@ -535,6 +611,16 @@ export interface components {
             resolution_note: string | null;
             /** Checks */
             checks: components["schemas"]["Check"][];
+            /**
+             * Affected Tables
+             * @description Các bảng mart lấy dữ liệu, trực tiếp hoặc qua bảng khác, từ bảng có cảnh báo
+             */
+            affected_tables: string[];
+            /**
+             * Similar
+             * @description Tối đa 3 sự cố khác có đúng các luật này không đạt, đã được xác nhận kết luận
+             */
+            similar: components["schemas"]["SimilarIncident"][];
             /** Investigations */
             investigations: components["schemas"]["InvestigationSummary"][];
         };
@@ -687,6 +773,11 @@ export interface components {
             depends_on: string[];
             /** Failing Checks */
             failing_checks: components["schemas"]["FailingCheck"][];
+            /**
+             * Affected By
+             * @description Các bảng thượng nguồn đang có luật không đạt, nên số ở bảng này cũng khó tin
+             */
+            affected_by: string[];
         };
         /** Overview */
         Overview: {
@@ -724,6 +815,22 @@ export interface components {
             /** None Correct */
             none_correct: number;
         };
+        /** PriceChange */
+        PriceChange: {
+            /**
+             * Changed On
+             * Format: date
+             */
+            changed_on: string;
+            /** Product Id */
+            product_id: number;
+            /** Product Name */
+            product_name: string | null;
+            /** Old Price */
+            old_price: number;
+            /** New Price */
+            new_price: number;
+        };
         /** ResolutionRequest */
         ResolutionRequest: {
             /** Note */
@@ -736,6 +843,16 @@ export interface components {
              * @description Các ngày gần nhất, cũ trước mới sau
              */
             days: components["schemas"]["RevenueDay"][];
+            /**
+             * By City
+             * @description Theo thành phố của khách lúc mua, nhiều trước. Chỉ cộng các ngày tin được
+             */
+            by_city: components["schemas"]["RevenueShare"][];
+            /**
+             * By Category
+             * @description Theo nhóm hàng lúc mua, nhiều trước. Chỉ cộng các ngày tin được
+             */
+            by_category: components["schemas"]["RevenueShare"][];
         };
         /** RevenueDay */
         RevenueDay: {
@@ -764,6 +881,13 @@ export interface components {
             trust: "ok" | "suspect" | "unchecked";
             incident: components["schemas"]["IncidentSummary"] | null;
         };
+        /** RevenueShare */
+        RevenueShare: {
+            /** Name */
+            name: string;
+            /** Revenue */
+            revenue: number;
+        };
         /** Review */
         Review: {
             /**
@@ -788,6 +912,39 @@ export interface components {
             verdict: "confirmed" | "rejected";
             /** Note */
             note?: string | null;
+        };
+        /** ReviewTotals */
+        ReviewTotals: {
+            /** Model */
+            model: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /**
+             * Concluded
+             * @description Số lần điều tra đã có kết luận, kể cả chưa ai duyệt
+             */
+            concluded: number;
+            /** Confirmed */
+            confirmed: number;
+            /** Rejected */
+            rejected: number;
+        };
+        /** SimilarIncident */
+        SimilarIncident: {
+            /** Incident Id */
+            incident_id: number;
+            /**
+             * Business Date
+             * Format: date
+             */
+            business_date: string;
+            /**
+             * Root Cause Type
+             * @enum {string}
+             */
+            root_cause_type: "duplicate_load" | "missing_data" | "schema_change" | "unit_error" | "orphan_key" | "not_an_error" | "inconclusive";
+            /** Root Cause Table */
+            root_cause_table: string | null;
         };
         /** Step */
         Step: {
@@ -927,6 +1084,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Revenue"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_changes_api_changes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Changes"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_review_totals_api_reviews_totals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewTotals"][];
                 };
             };
             /** @description Client Error */

@@ -147,6 +147,102 @@
         }
       }
     },
+    "/api/changes": {
+      "get": {
+        "summary": "List Changes",
+        "description": "So mỗi phiên bản với phiên bản ngay trước nó. Phiên bản đầu tiên không phải là thay đổi.",
+        "operationId": "list_changes_api_changes_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Changes"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/api/reviews/totals": {
+      "get": {
+        "summary": "Get Review Totals",
+        "description": "Người duyệt đồng ý với agent bao nhiêu lần, tính riêng từng model và phiên bản prompt.",
+        "operationId": "get_review_totals_api_reviews_totals_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewTotals"
+                  },
+                  "type": "array",
+                  "title": "Response Get Review Totals Api Reviews Totals Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/eval/runs": {
       "get": {
         "summary": "List Eval Runs",
@@ -706,6 +802,32 @@
   },
   "components": {
     "schemas": {
+      "Changes": {
+        "properties": {
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/PriceChange"
+            },
+            "type": "array",
+            "title": "Prices",
+            "description": "Sản phẩm đổi giá, mới trước cũ sau"
+          },
+          "cities": {
+            "items": {
+              "$ref": "#/components/schemas/CityChange"
+            },
+            "type": "array",
+            "title": "Cities",
+            "description": "Khách chuyển thành phố, mới trước cũ sau"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prices",
+          "cities"
+        ],
+        "title": "Changes"
+      },
       "Check": {
         "properties": {
           "check_id": {
@@ -759,6 +881,47 @@
         ],
         "title": "Check"
       },
+      "CityChange": {
+        "properties": {
+          "changed_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Changed On"
+          },
+          "customer_id": {
+            "type": "integer",
+            "title": "Customer Id"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "old_city": {
+            "type": "string",
+            "title": "Old City"
+          },
+          "new_city": {
+            "type": "string",
+            "title": "New City"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed_on",
+          "customer_id",
+          "full_name",
+          "old_city",
+          "new_city"
+        ],
+        "title": "CityChange"
+      },
       "DayOverview": {
         "properties": {
           "business_date": {
@@ -781,6 +944,17 @@
             "type": "array",
             "title": "Tables",
             "description": "Số dòng đang có trong raw, tính cả các lần nạp trùng"
+          },
+          "incident": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IncidentSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sự cố của ngày này. Còn sự cố chưa xử lý xong thì chưa tin được dữ liệu"
           }
         },
         "type": "object",
@@ -788,7 +962,8 @@
           "business_date",
           "passed",
           "failed",
-          "tables"
+          "tables",
+          "incident"
         ],
         "title": "DayOverview"
       },
@@ -901,6 +1076,18 @@
             ],
             "title": "Duration Ms"
           },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence",
+            "description": "Độ tin cậy agent tự khai; null ở phương pháp khác"
+          },
           "trace": {
             "anyOf": [
               {
@@ -929,6 +1116,7 @@
           "steps",
           "tokens",
           "duration_ms",
+          "confidence",
           "trace"
         ],
         "title": "EvalResult"
@@ -1407,6 +1595,22 @@
             "type": "array",
             "title": "Checks"
           },
+          "affected_tables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Affected Tables",
+            "description": "Các bảng mart lấy dữ liệu, trực tiếp hoặc qua bảng khác, từ bảng có cảnh báo"
+          },
+          "similar": {
+            "items": {
+              "$ref": "#/components/schemas/SimilarIncident"
+            },
+            "type": "array",
+            "title": "Similar",
+            "description": "Tối đa 3 sự cố khác có đúng các luật này không đạt, đã được xác nhận kết luận"
+          },
           "investigations": {
             "items": {
               "$ref": "#/components/schemas/InvestigationSummary"
@@ -1425,6 +1629,8 @@
           "resolved_at",
           "resolution_note",
           "checks",
+          "affected_tables",
+          "similar",
           "investigations"
         ],
         "title": "IncidentDetail"
@@ -1903,6 +2109,14 @@
             },
             "type": "array",
             "title": "Failing Checks"
+          },
+          "affected_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Affected By",
+            "description": "Các bảng thượng nguồn đang có luật không đạt, nên số ở bảng này cũng khó tin"
           }
         },
         "type": "object",
@@ -1912,7 +2126,8 @@
           "description",
           "sql",
           "depends_on",
-          "failing_checks"
+          "failing_checks",
+          "affected_by"
         ],
         "title": "LineageNode"
       },
@@ -1987,6 +2202,47 @@
         "title": "PairTotals",
         "description": "Hai ca cùng cảnh báo: một ca lỗi thật, một ca không phải lỗi."
       },
+      "PriceChange": {
+        "properties": {
+          "changed_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Changed On"
+          },
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "old_price": {
+            "type": "integer",
+            "title": "Old Price"
+          },
+          "new_price": {
+            "type": "integer",
+            "title": "New Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed_on",
+          "product_id",
+          "product_name",
+          "old_price",
+          "new_price"
+        ],
+        "title": "PriceChange"
+      },
       "ResolutionRequest": {
         "properties": {
           "note": {
@@ -2011,11 +2267,29 @@
             "type": "array",
             "title": "Days",
             "description": "Các ngày gần nhất, cũ trước mới sau"
+          },
+          "by_city": {
+            "items": {
+              "$ref": "#/components/schemas/RevenueShare"
+            },
+            "type": "array",
+            "title": "By City",
+            "description": "Theo thành phố của khách lúc mua, nhiều trước. Chỉ cộng các ngày tin được"
+          },
+          "by_category": {
+            "items": {
+              "$ref": "#/components/schemas/RevenueShare"
+            },
+            "type": "array",
+            "title": "By Category",
+            "description": "Theo nhóm hàng lúc mua, nhiều trước. Chỉ cộng các ngày tin được"
           }
         },
         "type": "object",
         "required": [
-          "days"
+          "days",
+          "by_city",
+          "by_category"
         ],
         "title": "Revenue"
       },
@@ -2071,6 +2345,24 @@
           "incident"
         ],
         "title": "RevenueDay"
+      },
+      "RevenueShare": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "revenue": {
+            "type": "integer",
+            "title": "Revenue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "revenue"
+        ],
+        "title": "RevenueShare"
       },
       "Review": {
         "properties": {
@@ -2135,6 +2427,85 @@
           "verdict"
         ],
         "title": "ReviewRequest"
+      },
+      "ReviewTotals": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          },
+          "concluded": {
+            "type": "integer",
+            "title": "Concluded",
+            "description": "Số lần điều tra đã có kết luận, kể cả chưa ai duyệt"
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed"
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "prompt_version",
+          "concluded",
+          "confirmed",
+          "rejected"
+        ],
+        "title": "ReviewTotals"
+      },
+      "SimilarIncident": {
+        "properties": {
+          "incident_id": {
+            "type": "integer",
+            "title": "Incident Id"
+          },
+          "business_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Business Date"
+          },
+          "root_cause_type": {
+            "type": "string",
+            "enum": [
+              "duplicate_load",
+              "missing_data",
+              "schema_change",
+              "unit_error",
+              "orphan_key",
+              "not_an_error",
+              "inconclusive"
+            ],
+            "title": "Root Cause Type"
+          },
+          "root_cause_table": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Root Cause Table"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_id",
+          "business_date",
+          "root_cause_type",
+          "root_cause_table"
+        ],
+        "title": "SimilarIncident"
       },
       "Step": {
         "properties": {

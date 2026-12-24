@@ -23,7 +23,7 @@ export function ResolutionCard({ incident }: { incident: Incident }) {
   if (incident.resolved_at) {
     return (
       <section className="card" aria-label="Xử lý">
-        <p className="eyebrow">Đã xử lý lúc {formatTime(incident.resolved_at)}</p>
+        <p className="card-label">Đã xử lý lúc {formatTime(incident.resolved_at)}</p>
         <p>
           {incident.resolution_note
             ? `Người dùng tự đóng: ${incident.resolution_note}`

@@ -75,6 +75,9 @@ export const toolLabels: Record<string, string> = {
 const number = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
 export const formatNumber = (value: number) => number.format(value)
 
+/** Thêm dấu ngăn hàng nghìn vào câu ngưỡng: "từ 489462 đến 12236562 VND". */
+export const formatExpected = (text: string) => text.replace(/\b\d{4,}\b/g, (digits) => formatNumber(Number(digits)))
+
 /** Tiền VND rút gọn cho ô số lớn và trục biểu đồ: "596 triệu", "1,19 tỷ". */
 export const formatMoney = (value: number) => {
   if (value === 0) return '0'
@@ -82,6 +85,9 @@ export const formatMoney = (value: number) => {
     ? `${formatNumber(value / 1_000_000_000)} tỷ`
     : `${formatNumber(Math.round(value / 1_000_000))} triệu`
 }
+
+export const formatPercent = (value: number) =>
+  new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 0 }).format(value)
 
 /** Ngày nghiệp vụ dạng YYYY-MM-DD, không qua Date để khỏi lệch múi giờ. */
 export const formatDate = (value: string) => value.split('-').reverse().join('/')

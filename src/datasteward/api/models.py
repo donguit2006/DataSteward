@@ -65,8 +65,21 @@ class InvestigationSummary(BaseModel):
     started_at: datetime
 
 
+class SimilarIncident(BaseModel):
+    incident_id: int
+    business_date: date
+    root_cause_type: RootCauseType
+    root_cause_table: str | None
+
+
 class IncidentDetail(IncidentSummary):
     checks: list[Check]
+    affected_tables: list[str] = Field(
+        description="Các bảng mart lấy dữ liệu, trực tiếp hoặc qua bảng khác, từ bảng có cảnh báo"
+    )
+    similar: list[SimilarIncident] = Field(
+        description="Tối đa 3 sự cố khác có đúng các luật này không đạt, đã được xác nhận kết luận"
+    )
     investigations: list[InvestigationSummary]
 
 
@@ -118,6 +131,14 @@ class ReviewRequest(BaseModel):
     note: str | None = Field(default=None, max_length=2000)
 
 
+class ReviewTotals(BaseModel):
+    model: str
+    prompt_version: str
+    concluded: int = Field(description="Số lần điều tra đã có kết luận, kể cả chưa ai duyệt")
+    confirmed: int
+    rejected: int
+
+
 class ResolutionRequest(BaseModel):
     note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
@@ -135,6 +156,9 @@ class LineageNode(BaseModel):
     sql: str | None
     depends_on: list[str]
     failing_checks: list[FailingCheck]
+    affected_by: list[str] = Field(
+        description="Các bảng thượng nguồn đang có luật không đạt, nên số ở bảng này cũng khó tin"
+    )
 
 
 class LineageEdge(BaseModel):
@@ -160,6 +184,9 @@ class DayOverview(BaseModel):
     tables: list[TableRows] = Field(
         description="Số dòng đang có trong raw, tính cả các lần nạp trùng"
     )
+    incident: IncidentSummary | None = Field(
+        description="Sự cố của ngày này. Còn sự cố chưa xử lý xong thì chưa tin được dữ liệu"
+    )
 
 
 class Overview(BaseModel):
@@ -178,8 +205,40 @@ class RevenueDay(BaseModel):
     incident: IncidentSummary | None
 
 
+class RevenueShare(BaseModel):
+    name: str
+    revenue: int
+
+
 class Revenue(BaseModel):
     days: list[RevenueDay] = Field(description="Các ngày gần nhất, cũ trước mới sau")
+    by_city: list[RevenueShare] = Field(
+        description="Theo thành phố của khách lúc mua, nhiều trước. Chỉ cộng các ngày tin được"
+    )
+    by_category: list[RevenueShare] = Field(
+        description="Theo nhóm hàng lúc mua, nhiều trước. Chỉ cộng các ngày tin được"
+    )
+
+
+class PriceChange(BaseModel):
+    changed_on: date
+    product_id: int
+    product_name: str | None
+    old_price: int
+    new_price: int
+
+
+class CityChange(BaseModel):
+    changed_on: date
+    customer_id: int
+    full_name: str | None
+    old_city: str
+    new_city: str
+
+
+class Changes(BaseModel):
+    prices: list[PriceChange] = Field(description="Sản phẩm đổi giá, mới trước cũ sau")
+    cities: list[CityChange] = Field(description="Khách chuyển thành phố, mới trước cũ sau")
 
 
 class EvalTotals(BaseModel):
@@ -234,6 +293,7 @@ class EvalResult(BaseModel):
     steps: int
     tokens: int
     duration_ms: int | None
+    confidence: str | None = Field(description="Độ tin cậy agent tự khai; null ở phương pháp khác")
     trace: dict[str, Any] | None = Field(description="Chỉ có ở ca sai, để xem lại")
 
 

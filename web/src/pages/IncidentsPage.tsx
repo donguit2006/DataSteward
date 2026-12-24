@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { api, unwrap, type IncidentStatus } from '../api/client'
+import { TrustMark } from '../components/DayStrip'
 import { Empty, QueryState } from '../components/QueryState'
 import { StatusBadge } from '../components/StatusBadge'
 import { formatDate, formatTime, incidentStatusLabels } from '../lib/labels'
@@ -76,7 +77,10 @@ export function IncidentsPage() {
                 <tbody>
                   {items.map((incident) => (
                     <tr key={incident.incident_id}>
-                      <td>{formatDate(incident.business_date)}</td>
+                      <td>
+                        <TrustMark trust={incident.status === 'resolved' ? 'ok' : 'suspect'} />
+                        {formatDate(incident.business_date)}
+                      </td>
                       <td>
                         <Link to={`/incidents/${incident.incident_id}`}>{incident.title}</Link>
                       </td>

@@ -27,6 +27,7 @@ function LineageView({ lineage }: { lineage: Lineage }) {
   const [params, setParams] = useSearchParams()
   const selected = lineage.nodes.find((node) => node.name === params.get('table'))
   const failingCount = lineage.nodes.filter((node) => node.failing_checks.length > 0).length
+  const affectedCount = lineage.nodes.filter(isOnlyAffected).length
 
   const nodes = useMemo(() => {
     const positions = layoutByDepth(lineage.nodes)
@@ -47,15 +48,28 @@ function LineageView({ lineage }: { lineage: Lineage }) {
     })
   }, [lineage.nodes, selected?.name, setParams])
   const edges = useMemo(
-    () => lineage.edges.map(({ source, target }) => ({ id: `${source}>${target}`, source, target })),
-    [lineage.edges],
+    () => {
+      // Tô đỏ đường đi của lỗi: từ bảng lỗi tới mọi bảng phía sau.
+      const doubtful = new Set(
+        lineage.nodes
+          .filter((node) => node.failing_checks.length > 0 || node.affected_by.length > 0)
+          .map((node) => node.name),
+      )
+      return lineage.edges.map(({ source, target }) => ({
+        id: `${source}>${target}`,
+        source,
+        target,
+        className: doubtful.has(source) ? 'edge-affected' : undefined,
+      }))
+    },
+    [lineage.edges, lineage.nodes],
   )
 
   return (
     <>
       <p className="muted">
         {lineage.business_date
-          ? `Kiểm tra gần nhất: dữ liệu ngày ${formatDate(lineage.business_date)}, ${failingCount} bảng có luật không đạt.`
+          ? `Kiểm tra gần nhất: dữ liệu ngày ${formatDate(lineage.business_date)}, ${failingCount} bảng có luật không đạt${affectedCount > 0 ? `, kéo theo ${affectedCount} bảng phía sau` : ''}.`
           : 'Chưa có lần kiểm tra nào, nên chưa có bảng nào được đánh dấu.'}{' '}
         Bấm vào một bảng để xem chi tiết.
       </p>
@@ -82,6 +96,9 @@ function LineageView({ lineage }: { lineage: Lineage }) {
   )
 }
 
+/** Tự nó không có luật nào hỏng, nhưng lấy dữ liệu từ bảng đang hỏng. */
+const isOnlyAffected = (node: LineageNode) => node.failing_checks.length === 0 && node.affected_by.length > 0
+
 type TableFlowNode = Node<{ table: LineageNode; selected: boolean; onSelect: () => void }, 'table'>
 
 const nodeTypes = { table: TableNode }
@@ -92,12 +109,13 @@ function TableNode({ data: { table, selected, onSelect } }: NodeProps<TableFlowN
     <>
       <Handle type="target" position={Position.Left} />
       <button
-        className={`table-node nopan ${failing > 0 ? 'table-node-failing' : ''}`}
+        className={`table-node nopan ${failing > 0 ? 'table-node-failing' : isOnlyAffected(table) ? 'table-node-affected' : ''}`}
         aria-pressed={selected}
         onClick={onSelect}
       >
         <code>{table.name}</code>
         {failing > 0 && <span>✕ {failing} luật không đạt</span>}
+        {isOnlyAffected(table) && <span>! bị ảnh hưởng</span>}
       </button>
       <Handle type="source" position={Position.Right} />
     </>
@@ -107,7 +125,7 @@ function TableNode({ data: { table, selected, onSelect } }: NodeProps<TableFlowN
 function TableDetail({ table }: { table: LineageNode }) {
   return (
     <aside className="card" aria-label={`Chi tiết ${table.name}`}>
-      <p className="eyebrow">Bảng ở schema {table.layer}</p>
+      <p className="card-label">Bảng ở schema {table.layer}</p>
       <h2>
         <code>{table.name}</code>
       </h2>
@@ -125,6 +143,21 @@ function TableDetail({ table }: { table: LineageNode }) {
               </li>
             ))}
           </ul>
+        </>
+      )}
+      {isOnlyAffected(table) && (
+        <>
+          <h3>Vì sao bị ảnh hưởng</h3>
+          <p>
+            Bảng này lấy dữ liệu từ {table.affected_by.length} bảng đang có luật không đạt:{' '}
+            {table.affected_by.map((parent, index) => (
+              <span key={parent}>
+                {index > 0 && ', '}
+                <Link to={`/lineage?table=${parent}`}>{parent}</Link>
+              </span>
+            ))}
+            .
+          </p>
         </>
       )}
       {table.depends_on.length > 0 && (

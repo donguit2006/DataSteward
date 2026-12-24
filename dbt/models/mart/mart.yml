@@ -1,12 +1,22 @@
 version: 2
 models:
+  - name: dim_customer_history
+    description: Mỗi phiên bản thông tin của khách hàng một dòng, có hiệu lực từ valid_from tới trước valid_to.
+    columns:
+      - name: customer_id
+        data_tests: [not_null]
+  - name: dim_product_history
+    description: Mỗi phiên bản thông tin của sản phẩm một dòng, gồm cả giá.
+    columns:
+      - name: product_id
+        data_tests: [not_null]
   - name: dim_customer
-    description: Mỗi khách hàng một dòng.
+    description: Thông tin hiện tại, mỗi khách hàng một dòng.
     columns:
       - name: customer_id
         data_tests: [unique, not_null]
   - name: dim_product
-    description: Mỗi sản phẩm một dòng.
+    description: Thông tin hiện tại, mỗi sản phẩm một dòng.
     columns:
       - name: product_id
         data_tests: [unique, not_null]
@@ -31,6 +41,11 @@ models:
     columns:
       - name: payment_id
         data_tests: [unique, not_null]
+  - name: agg_daily_sales
+    description: Doanh thu theo ngày, thành phố và nhóm hàng, theo thông tin lúc mua.
+    columns:
+      - name: business_date
+        data_tests: [not_null]
   - name: agg_daily_revenue
     description: Doanh thu và tiền thu theo ngày.
     columns:

@@ -29,7 +29,7 @@ export function ReviewCard({ investigation }: { investigation: Investigation }) 
   if (review && !editing) {
     return (
       <section className="card" aria-label="Ý kiến duyệt">
-        <p className="eyebrow">Ý kiến duyệt</p>
+        <p className="card-label">Ý kiến duyệt</p>
         <p>
           <strong>{VERDICTS[review.verdict]}</strong> lúc {formatTime(review.reviewed_at)}
         </p>
@@ -41,7 +41,7 @@ export function ReviewCard({ investigation }: { investigation: Investigation }) 
   if (readOnly) return null
   return (
     <section className="card" aria-label="Duyệt kết luận">
-      <p className="eyebrow">Duyệt kết luận</p>
+      <p className="card-label">Duyệt kết luận</p>
       <label>
         Ghi chú (không bắt buộc)
         <textarea value={note} maxLength={2000} rows={3} onChange={(event) => setNote(event.target.value)} />

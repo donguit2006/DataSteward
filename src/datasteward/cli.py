@@ -3,6 +3,7 @@
 import json
 import sys
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Annotated, Literal
 
 import typer
@@ -35,6 +36,7 @@ from datasteward.faults.demo import prepare_demo
 from datasteward.faults.hard import HARD_SCENARIOS
 from datasteward.faults.inject import prepare_scenario
 from datasteward.faults.scenarios import SCENARIOS
+from datasteward.generator.olist import VND_PER_BRL, olist_days
 from datasteward.generator.sales import DEFAULT_START, HISTORY_DAYS, generate_days, write_day
 from datasteward.ingestion.loader import load_day
 
@@ -65,6 +67,24 @@ def generate(
     for day in generate_days(seed, start, days):
         counts = ", ".join(f"{table}={len(rows)}" for table, rows in day.tables.items())
         typer.echo(f"{write_day(day, incoming).name}: {counts}")
+
+
+@app.command("import-olist")
+def import_olist(
+    folder: Annotated[Path, typer.Argument(help="Thư mục chứa các file CSV của Olist")],
+    start: DateOption = date(2018, 1, 1),
+    days: DaysOption = 60,
+    rate: Annotated[int, typer.Option(min=1, help="Số VND cho một real Brazil")] = VND_PER_BRL,
+) -> None:
+    """Chia dữ liệu bán hàng thật của Olist thành file mỗi ngày trong data/incoming."""
+    incoming = get_settings().incoming_dir
+    try:
+        for day in olist_days(folder, start, days, rate):
+            counts = ", ".join(f"{table}={len(rows)}" for table, rows in day.tables.items())
+            typer.echo(f"{write_day(day, incoming).name}: {counts}")
+    except FileNotFoundError as error:
+        typer.echo(f"Không tìm thấy {error.filename}. Xem docs/du-lieu-that.md để tải bộ dữ liệu.")
+        raise typer.Exit(1) from error
 
 
 @app.command()

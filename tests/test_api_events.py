@@ -92,7 +92,7 @@ def test_events_of_unknown_investigation(client, conn):
 def test_lineage_marks_failing_tables(client, conn, tmp_path):
     body = client.get("/api/lineage").json()
     assert body["business_date"] is None
-    assert len(body["nodes"]) == 16
+    assert len(body["nodes"]) == 19
     assert all(node["failing_checks"] == [] for node in body["nodes"])
     assert {"source": "raw.orders", "target": "staging.stg_orders"} in body["edges"]
 
@@ -103,9 +103,23 @@ def test_lineage_marks_failing_tables(client, conn, tmp_path):
     assert set(failing) == {"raw.orders", "staging.stg_orders"}
     assert failing["raw.orders"][0]["incident_id"] == incident_id
 
+    # Lỗi ở đơn hàng kéo theo doanh thu, nhưng không đụng tới thanh toán và danh mục khách.
+    affected = {n["name"]: n["affected_by"] for n in body["nodes"] if n["affected_by"]}
+    assert affected == {
+        "staging.stg_orders": ["raw.orders"],
+        "mart.dim_date": ["staging.stg_orders", "raw.orders"],
+        "mart.fct_order_line": ["staging.stg_orders", "raw.orders"],
+        "mart.agg_daily_revenue": ["staging.stg_orders", "raw.orders"],
+        "mart.agg_daily_sales": ["staging.stg_orders", "raw.orders"],
+    }
+    detail = client.get(f"/api/incidents/{incident_id}").json()
+    assert detail["affected_tables"] == [n for n in affected if n.startswith("mart.")]
+
 
 def test_lineage_without_manifest(client, conn, tmp_path, monkeypatch):
+    incident_id = prepare_scenario(conn, get_scenario("s01"), tmp_path, build_models=False)
     monkeypatch.setattr(get_settings(), "dbt_dir", tmp_path)
+    assert client.get(f"/api/incidents/{incident_id}").json()["affected_tables"] == []
     response = client.get("/api/lineage")
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "manifest_missing"

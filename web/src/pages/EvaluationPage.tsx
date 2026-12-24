@@ -4,7 +4,7 @@ import { AccuracyChart } from '../components/charts'
 import { Empty, QueryState } from '../components/QueryState'
 import { StepTimeline } from '../components/StepTimeline'
 import { bestRuns, formatShare, METHODS } from '../lib/evaluation'
-import { causeLabels, familyLabels, formatNumber, formatTime, methodLabels, scenarioLabels } from '../lib/labels'
+import { causeLabels, confidenceLabels, familyLabels, formatNumber, formatTime, methodLabels, scenarioLabels } from '../lib/labels'
 
 export default function EvaluationPage() {
   const query = useQuery({ queryKey: ['eval-runs'], queryFn: () => unwrap(api.GET('/api/eval/runs')) })
@@ -19,6 +19,53 @@ export default function EvaluationPage() {
             </Empty>
           ) : (
             <EvaluationView runs={runs} />
+          )
+        }
+      </QueryState>
+      <ReviewTotals />
+    </>
+  )
+}
+
+/** Bộ kịch bản do người viết dựng ra. Ý kiến duyệt cho biết agent làm được gì trên sự cố thật. */
+function ReviewTotals() {
+  const query = useQuery({ queryKey: ['review-totals'], queryFn: () => unwrap(api.GET('/api/reviews/totals')) })
+  return (
+    <>
+      <h2>Người duyệt đồng ý với agent bao nhiêu lần</h2>
+      <p className="muted">Tính trên các sự cố của hệ thống này, không phải kịch bản dựng sẵn.</p>
+      <QueryState query={query}>
+        {(totals) =>
+          totals.length === 0 ? (
+            <Empty>Chưa có lần điều tra nào có kết luận.</Empty>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Prompt</th>
+                  <th className="number">Đã kết luận</th>
+                  <th className="number">Chờ duyệt</th>
+                  <th className="number">Đồng ý</th>
+                </tr>
+              </thead>
+              <tbody>
+                {totals.map((row) => {
+                  const reviewed = row.confirmed + row.rejected
+                  return (
+                    <tr key={`${row.model} ${row.prompt_version}`}>
+                      <td>{row.model}</td>
+                      <td>{row.prompt_version}</td>
+                      <td className="number">{row.concluded}</td>
+                      <td className="number">{row.concluded - reviewed}</td>
+                      <td className="number">
+                        {reviewed === 0 ? 'chưa ai duyệt' : formatShare(row.confirmed, reviewed)}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
           )
         }
       </QueryState>
@@ -138,15 +185,11 @@ function Comparison({ details }: { details: EvalRunDetail[] }) {
       .map((result) => ({ run, result })),
   )
   const holdout = (run: EvalRunDetail) => run.results.filter((result) => result.is_holdout)
-  const correct = (results: EvalResult[]) =>
-    results.filter((result) => result.type_correct && result.table_correct).length
 
   return (
     <>
       <h2>Tỉ lệ đúng cả loại lỗi và bảng gốc</h2>
-      <div className="card">
-        <AccuracyChart data={chartData} series={series} />
-      </div>
+      <AccuracyChart data={chartData} series={series} />
       <table>
         <thead>
           <tr>
@@ -215,6 +258,7 @@ function Comparison({ details }: { details: EvalRunDetail[] }) {
       </table>
 
       <PairTable details={details} />
+      <ConfidenceTable details={details} />
 
       <h2>Các ca sai</h2>
       {wrong.length === 0 ? (
@@ -297,6 +341,39 @@ function PairTable({ details }: { details: EvalRunDetail[] }) {
   )
 }
 
+/** Agent nói "độ tin cậy cao" thì có đáng tin hơn không? Chỉ agent mới tự khai độ tin cậy. */
+function ConfidenceTable({ details }: { details: EvalRunDetail[] }) {
+  const results = details.find((run) => run.method === 'agent')?.results ?? []
+  const rows = Object.keys(confidenceLabels).flatMap((confidence) => {
+    const group = results.filter((result) => result.confidence === confidence)
+    return group.length > 0 ? [{ confidence, group }] : []
+  })
+  if (rows.length === 0) return null
+  return (
+    <>
+      <h2>Độ tin cậy agent tự khai có đáng tin không</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Agent nói độ tin cậy</th>
+            <th className="number">Số lần</th>
+            <th className="number">Thực tế đúng</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ confidence, group }) => (
+            <tr key={confidence}>
+              <td>{confidenceLabels[confidence]}</td>
+              <td className="number">{group.length}</td>
+              <td className="number">{formatShare(correct(group), group.length)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  )
+}
+
 function SummaryRow({
   label,
   details,
@@ -318,7 +395,13 @@ function SummaryRow({
   )
 }
 
-type Trace = { steps?: Step[]; prediction?: { summary?: string | null } }
+const correct = (results: EvalResult[]) =>
+  results.filter((result) => result.type_correct && result.table_correct).length
+
+type Trace = {
+  steps?: Step[]
+  prediction?: { reason?: string | null }
+}
 
 function WrongCase({ run, result }: { run: EvalRunDetail; result: EvalResult }) {
   const trace = (result.trace ?? {}) as Trace
@@ -327,11 +410,11 @@ function WrongCase({ run, result }: { run: EvalRunDetail; result: EvalResult }) 
     <details className="card">
       <summary>
         {result.scenario_id}
-        {run.attempts > run.scenarios && ` lần ${result.attempt}`}, {methodLabels[run.method]}: đoán {name(result.predicted_type)} ở{' '}
-        {result.predicted_table ?? 'không rõ bảng'}, đáp án là {scenarioLabels[result.fault_type] ?? result.fault_type}
+        {run.attempts > run.scenarios && ` lần ${result.attempt}`}, {methodLabels[run.method]}: đoán {name(result.predicted_type)}
+        {result.predicted_table && ` ở ${result.predicted_table}`}, đáp án là {scenarioLabels[result.fault_type] ?? result.fault_type}
         {result.root_cause_table && `, bảng gốc ${result.root_cause_table}`}
       </summary>
-      {trace.prediction?.summary && <p>{trace.prediction.summary}</p>}
+      {trace.prediction?.reason && <p>{trace.prediction.reason}</p>}
       {trace.steps && <StepTimeline steps={trace.steps} running={false} />}
     </details>
   )

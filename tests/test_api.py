@@ -103,6 +103,65 @@ def test_investigate_then_review(client, conn, incident_id):
     assert again.status_code == 409 and error_code(again) == "incident_confirmed"
 
 
+def test_review_totals_count_each_model_apart(client, conn):
+    assert client.get("/api/reviews/totals").json() == []
+    add_incidents(conn, *[(number, "open") for number in range(1, 7)])
+    # Lần đang chạy và lần thất bại chưa có kết luận nên không tính.
+    runs = [("a", "done"), ("a", "done"), ("a", "done"), ("a", "running"), ("b", "done")]
+    for number, (model, status) in enumerate(runs, start=1):
+        conn.execute(
+            "INSERT INTO ops.investigation"
+            " (incident_id, status, model, prompt_version, root_cause_type, summary)"
+            " VALUES (%s, %s, %s, 'v1', 'inconclusive', 'x')",
+            (number, status, model),
+        )
+    for number, verdict in [(1, "confirmed"), (2, "rejected")]:
+        conn.execute("INSERT INTO ops.review VALUES (%s, %s)", (number, verdict))
+    conn.commit()
+    b, a = client.get("/api/reviews/totals").json()
+    assert (a["model"], a["concluded"], a["confirmed"], a["rejected"]) == ("a", 3, 1, 1)
+    assert (b["model"], b["concluded"], b["confirmed"], b["rejected"]) == ("b", 1, 0, 0)
+
+
+def test_similar_incidents_share_the_same_failed_checks(client, conn):
+    add_incidents(conn, *[(day, "confirmed") for day in range(1, 7)])
+    duplicate, missing = ("duplicate_load", "raw.orders"), ("missing_data", "raw.payments")
+    unknown = ("inconclusive", None)
+    # Mỗi dòng: luật không đạt, kết luận, người duyệt nói gì. Sự cố 1 là sự cố đang xem.
+    rows = [
+        (["a", "b"], duplicate, "rejected"),
+        (["b", "a"], duplicate, "confirmed"),
+        (["a", "b"], missing, "confirmed"),  # cùng cảnh báo, khác nguyên nhân
+        (["a"], duplicate, "confirmed"),  # chỉ giống một phần
+        (["a", "b"], duplicate, "rejected"),
+        (["a", "b"], unknown, "confirmed"),  # biết là chưa kết luận được thì không giúp gì
+    ]
+    for number, (checks, (cause, table), verdict) in enumerate(rows, start=1):
+        for name in checks:
+            conn.execute(
+                """WITH c AS (INSERT INTO ops.check_result
+                       (run_id, business_date, check_name, table_name, passed)
+                       VALUES (%s, '2026-10-01', %s, 'raw.orders', false) RETURNING check_id)
+                   INSERT INTO ops.incident_check SELECT %s, check_id FROM c""",
+                (f"r{number}", name, number),
+            )
+        conn.execute(
+            """INSERT INTO ops.investigation
+                   (incident_id, status, model, prompt_version, root_cause_type, root_cause_table)
+               VALUES (%s, 'done', 'm', 'v1', %s, %s)""",
+            (number, cause, table),
+        )
+        conn.execute("INSERT INTO ops.review VALUES (%s, %s)", (number, verdict))
+    conn.commit()
+
+    similar = client.get("/api/incidents/1").json()["similar"]
+    assert [(row["incident_id"], row["root_cause_type"]) for row in similar] == [
+        (3, "missing_data"),
+        (2, "duplicate_load"),
+    ]
+    assert client.get("/api/incidents/4").json()["similar"] == []
+
+
 def test_rejected_incident_can_be_investigated_again(client, incident_id):
     first = client.post(f"/api/incidents/{incident_id}/investigations").json()["investigation_id"]
     client.put(f"/api/investigations/{first}/review", json={"verdict": "rejected"})

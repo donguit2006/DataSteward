@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { incident, mockApi, renderApp, stubBrowserApis } from '../test-utils'
 
@@ -11,24 +11,42 @@ afterEach(() => {
 })
 
 const timeout = { timeout: 10_000 }
-const day = (business_date: string, failed: number) => ({
+const day = (business_date: string, failed: number, dayIncident: unknown = null) => ({
   business_date,
   passed: 17 - failed,
   failed,
   tables: [{ table: 'orders', rows: 250 }],
+  incident: dayIncident,
 })
 
 it('nói rõ ngày mới nhất có tin được không', async () => {
   mockApi({
     'GET /api/overview': {
-      body: { days: [day('2026-10-15', 0), day('2026-10-16', 3)], open_incidents: [incident] },
+      body: { days: [day('2026-10-15', 0), day('2026-10-16', 3, incident)], open_incidents: [incident] },
     },
   })
   renderApp('/')
-  expect(await screen.findByText('Có vấn đề', {}, timeout)).toBeTruthy()
-  expect(screen.getByText('14/17')).toBeTruthy()
+  expect(
+    await screen.findByRole('heading', { name: 'Dữ liệu ngày 16/10/2026 chưa tin được' }, timeout),
+  ).toBeTruthy()
+  expect(screen.getByText(/3 trong 17 luật kiểm tra không đạt/)).toBeTruthy()
+
+  // Dải ngày: chỉ ngày còn sự cố mới bấm được, và nhãn nói rõ bằng chữ chứ không chỉ bằng màu.
+  const strip = within(screen.getByRole('list', { name: 'Độ tin cậy từng ngày' }))
+  expect(strip.getByRole('img', { name: '15/10/2026: Tin được' })).toBeTruthy()
+  const suspect = strip.getByRole('link', { name: '16/10/2026: Chưa tin được, 3 luật không đạt' })
+  expect(suspect.getAttribute('href')).toBe('/incidents/1')
   expect(screen.getByRole('link', { name: incident.title }).getAttribute('href')).toBe('/incidents/1')
   expect(screen.getAllByText('chưa nạp')).toHaveLength(8) // 4 bảng không có dòng nào, 2 ngày
+}, 15_000)
+
+it('tin ngày có số lạ mà người phụ trách đã xem và đóng', async () => {
+  const closed = { ...incident, status: 'resolved', resolution_note: 'khuyến mãi' }
+  mockApi({ 'GET /api/overview': { body: { days: [day('2026-10-16', 1, closed)], open_incidents: [] } } })
+  renderApp('/')
+  expect(await screen.findByRole('heading', { name: /16\/10\/2026 tin được/ }, timeout)).toBeTruthy()
+  expect(screen.getByText(/1 trong 17 luật kiểm tra không đạt/)).toBeTruthy()
+  expect(screen.getByRole('link', { name: /Đã xem xét và đóng/ }).getAttribute('href')).toBe('/incidents/1')
 }, 15_000)
 
 it('báo rỗng khi chưa kiểm tra lần nào', async () => {

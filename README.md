@@ -22,7 +22,7 @@
 
 ## Dự án này làm gì?
 
-Một cửa hàng gửi file bán hàng mỗi ngày. Các file này được nạp vào database để tính doanh thu. Một hôm, báo cáo ngày 16/10 cho thấy **doanh thu gần 1,2 tỷ đồng**, gấp đôi ngày thường. Nhưng tiền khách thực trả chỉ có 596 triệu. Bán chạy thật, hay dữ liệu sai?
+Một cửa hàng gửi file bán hàng mỗi ngày. Các file này được nạp vào database để tính doanh thu. Một hôm, báo cáo ngày 16/10 cho thấy **doanh thu gần 1,2 tỷ đồng**, gấp đôi ngày thường. Nhưng tiền khách thực trả chỉ có 595 triệu. Bán chạy thật, hay dữ liệu sai?
 
 Bình thường, một người phải tự mở database, viết từng câu truy vấn và lần ngược từng bước. DataSteward làm việc đó như sau:
 
@@ -40,18 +40,20 @@ Câu trả lời cũng có thể là **"không phải lỗi"**, ví dụ số li
 
 ## Giao diện
 
+Cả trang web dùng một quy ước: **ô đặc là tin được, gạch chéo là chưa tin được.** Ảnh đầu trang là dải 30 ngày của trang tổng quan, bấm vào ngày gạch chéo sẽ mở sự cố của ngày đó.
+
 **Trang sự cố** là nơi làm việc chính. Ảnh dưới là đúng ví dụ ngày 16/10: bên trái là từng bước đã điều tra và câu SQL đã chạy, bên phải là kết luận chờ duyệt.
 
 ![Trang chi tiết sự cố](docs/images/su-co.png)
 
-**Trang doanh thu** cho biết số nào dùng được. Cột gạch chéo là ngày còn sự cố chưa xử lý xong; ngày 16/10 cao gấp đôi đường tiền đã thu.
+**Trang doanh thu** cho biết số nào dùng được. Ngày 16/10 có cột gạch chéo cao gấp đôi đường tiền đã thu. Phần chia theo thành phố và nhóm hàng chỉ cộng các ngày tin được.
 
 ![Trang doanh thu](docs/images/doanh-thu.png)
 
 | Dữ liệu chảy từ đâu tới đâu | So sánh các phương pháp điều tra |
 | --- | --- |
 | ![Trang lineage](docs/images/lineage.png) | ![Trang đánh giá](docs/images/danh-gia.png) |
-| Bảng đang có lỗi được tô đỏ. | Ở bộ khó, luật if/else gần như luôn sai khi đáp án là "không phải lỗi". |
+| Bảng gạch chéo đang có lỗi. Viền đứt là bảng lấy dữ liệu từ bảng lỗi nên bị kéo theo. | Ở bộ khó, luật if/else gần như luôn sai khi đáp án là "không phải lỗi". |
 
 <sub>Ảnh chụp từ dữ liệu demo. Các bước điều tra trong ảnh do chế độ <code>scripted</code> tạo ra: kịch bản viết sẵn để xem giao diện khi chưa có API key, <b>không phải LLM</b>. Ảnh đánh giá chỉ gồm phần dev, tức một nửa bộ khó.</sub>
 
@@ -100,7 +102,7 @@ File không tới, file hỏng không đọc được, hay gửi nhầm file c�
 
 ### Agent điều tra thế nào?
 
-Agent có sáu công cụ: chạy SQL, xem bảng này lấy dữ liệu từ bảng nào (*lineage*), xem nhật ký nạp file, so cấu trúc hai file, đọc công thức của một bảng, và nộp kết luận. Nó đi tối đa 10 bước, cộng một lượt để sửa nếu kết luận cuối bị từ chối.
+Agent có sáu công cụ: chạy SQL, xem bảng này lấy dữ liệu từ bảng nào (*lineage*), xem nhật ký nạp file, so cấu trúc hai file, đọc công thức của một bảng, và nộp kết luận. Nó đi tối đa 15 bước, cộng một lượt để sửa nếu kết luận cuối bị từ chối.
 
 Ba điều giữ cho agent đáng tin hơn:
 
@@ -112,6 +114,9 @@ Ba điều giữ cho agent đáng tin hơn:
 
 - **Nạp lại bao nhiêu lần cũng không sinh dòng trùng.** File đã nạp thì bỏ qua. File đã sửa thì thay trọn bản cũ của ngày đó. Lỗi nạp trùng trong ví dụ là do cố ý ép nạp bằng `--force`, giả làm một lần thao tác sai.
 - **Chỉ tính lại ngày có thay đổi.** Bảng lớn không phải tính lại từ đầu mỗi khi thêm một ngày. Chạy lại nhiều ngày một lúc (*backfill*) chỉ cần một lệnh.
+- **Giữ lịch sử khách hàng và sản phẩm** (*SCD loại 2*). Khách chuyển từ Huế ra Hà Nội thì đơn cũ vẫn tính cho Huế, nên báo cáo tháng trước không tự đổi số. Nạp bù hay sửa một ngày cũ vẫn cho lịch sử đúng.
+- **Biết lỗi lan tới đâu.** Một bảng gốc sai thì web chỉ ra những bảng báo cáo nào bị kéo theo.
+- **Nhớ những lần trước.** Gặp lại đúng bộ cảnh báo cũ thì trang sự cố nhắc nguyên nhân mà người duyệt đã xác nhận lần đó.
 - **Sự cố có vòng đời rõ ràng.** Tự đóng khi dữ liệu đã đúng, tự mở lại khi lỗi quay lại, và gửi tin tới Slack hoặc Discord khi có sự cố mới.
 - **Đổi nhà cung cấp LLM bằng biến môi trường,** không phải sửa code.
 - **Hơn 400 test tự động,** không test nào gọi LLM thật. GitHub Actions chạy lại toàn bộ mỗi lần đẩy code lên `main`.
@@ -278,7 +283,7 @@ Discord thì thêm `/slack` vào cuối địa chỉ webhook. Tin chỉ gửi kh
 
 ```text
 src/datasteward/
-├── generator/      sinh dữ liệu bán hàng giả
+├── generator/      sinh dữ liệu bán hàng giả, đổi dữ liệu Olist sang dạng file mỗi ngày
 ├── faults/         cố ý tạo lỗi để thử
 ├── ingestion/      nạp file CSV vào raw
 ├── checks/         kiểm tra chất lượng, mở sự cố, gửi cảnh báo
@@ -338,6 +343,7 @@ uv run python benchmarks/run.py
 | --- | --- |
 | Hệ thống phải làm được gì | [Yêu cầu và use case](docs/01-yeu-cau-va-usecase.md) |
 | Các phần ghép với nhau ra sao | [Kiến trúc](docs/02-kien-truc.md), [database](docs/03-database.md), [API và web](docs/05-api-va-web.md) |
+| Chạy với dữ liệu bán hàng thật của Olist | [Dữ liệu thật](docs/du-lieu-that.md) |
 | Agent và cách chấm điểm | [Agent và đánh giá](docs/04-agent-va-danh-gia.md), [chạy đánh giá](docs/danh-gia.md) |
 | Vì sao chọn cách này mà không chọn cách khác | [Các quyết định](docs/quyet-dinh.md) |
 | Học từng phần, kèm câu hỏi phỏng vấn | [docs/hoc/](docs/hoc/) |
@@ -347,5 +353,5 @@ uv run python benchmarks/run.py
 
 - **Agent chưa được chấm điểm với LLM thật,** mới chạy thử vài ca.
 - **Chưa gửi cảnh báo tới Slack hay Discord thật,** mới thử với máy chủ giả trong test.
-- **Dữ liệu và lỗi đều là tổng hợp.** Kết quả không nói lên độ chính xác trên dữ liệu thật.
+- **Dữ liệu và lỗi đều là tổng hợp.** Kết quả không nói lên độ chính xác trên dữ liệu thật. Đã có [bộ nhập dữ liệu thật của Olist](docs/du-lieu-that.md) nhưng mới thử với vài đơn mẫu, chưa chạy với bộ đầy đủ.
 - **Chỉ có năm loại lỗi.** Không có đăng nhập, không xử lý dữ liệu theo thời gian thực, không tự sửa dữ liệu.

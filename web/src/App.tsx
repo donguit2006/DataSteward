@@ -14,17 +14,22 @@ export default function App() {
   const replayMode = useReplayMode()
   return (
     <div className="layout">
-      <nav className="sidebar" aria-label="Điều hướng chính">
-        <p className="brand">DataSteward</p>
-        <NavLink to="/" end>
-          Tổng quan
-        </NavLink>
-        <NavLink to="/revenue">Doanh thu</NavLink>
-        <NavLink to="/incidents">Sự cố</NavLink>
-        <NavLink to="/lineage">Lineage</NavLink>
-        <NavLink to="/evaluation">Đánh giá</NavLink>
-        {replayMode && <p className="replay-note">Bản phát lại, chỉ xem được</p>}
-      </nav>
+      <div className="sidebar">
+        <nav className="sidebar-content" aria-label="Điều hướng chính">
+          <p className="brand">
+            <BrandMark />
+            DataSteward
+          </p>
+          <NavLink to="/" end>
+            Tổng quan
+          </NavLink>
+          <NavLink to="/revenue">Doanh thu</NavLink>
+          <NavLink to="/incidents">Sự cố</NavLink>
+          <NavLink to="/lineage">Lineage</NavLink>
+          <NavLink to="/evaluation">Đánh giá</NavLink>
+          {replayMode && <p className="replay-note">Bản phát lại, chỉ xem được</p>}
+        </nav>
+      </div>
       <main>
         <Suspense fallback={<p className="notice">Đang tải…</p>}>
           <Routes>
@@ -39,5 +44,15 @@ export default function App() {
         </Suspense>
       </main>
     </div>
+  )
+}
+
+/** Nửa đặc, nửa gạch chéo: phần tin được và phần chưa tin được của dữ liệu. */
+function BrandMark() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+      <rect width="10" height="22" rx="2" fill="#5cc8b8" />
+      <path d="M12 7l7-7h3v1L12 11zM12 15l10-10v4L12 19zM13 22l9-9v4l-5 5z" fill="#ff8a66" />
+    </svg>
   )
 }

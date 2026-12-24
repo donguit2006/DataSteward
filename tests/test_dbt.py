@@ -23,6 +23,12 @@ def test_clean_history_builds_without_warnings(conn, tmp_path):
     rows = conn.execute("SELECT * FROM mart.agg_daily_revenue ORDER BY order_date").fetchall()
     assert len(rows) == 14
     assert all(r["revenue"] == r["paid_amount"] > 0 for r in rows)
+    # Ghép với lịch sử khách và sản phẩm không được làm mất hay nhân đôi dòng hàng nào.
+    by_segment = conn.execute(
+        "SELECT order_date, sum(revenue) AS revenue FROM mart.agg_daily_sales"
+        " WHERE city <> 'Không rõ' AND category <> 'Không rõ' GROUP BY 1 ORDER BY 1"
+    ).fetchall()
+    assert by_segment == [{k: r[k] for k in ("order_date", "revenue")} for r in rows]
     schemas = conn.execute(
         "SELECT DISTINCT table_schema AS s FROM information_schema.tables"
         " WHERE table_name ~ '^(stg|dim|fct|agg)_' ORDER BY 1"
@@ -77,9 +83,12 @@ def test_duplicate_load_is_visible_in_mart(conn, tmp_path):
 
 MART_TABLES = [
     "agg_daily_revenue",
+    "agg_daily_sales",
     "dim_customer",
+    "dim_customer_history",
     "dim_date",
     "dim_product",
+    "dim_product_history",
     "fct_order_line",
     "fct_payment",
 ]
@@ -183,3 +192,91 @@ def test_reloading_an_old_day_does_not_bring_back_old_records(conn, tmp_path):
         "SELECT city FROM mart.dim_customer WHERE customer_id = %s", (customer["customer_id"],)
     ).fetchone()
     assert row["city"] == "thành phố mới"
+
+
+def city_versions(conn, customer_id):
+    rows = conn.execute(
+        "SELECT city, valid_from, valid_to, is_current FROM mart.dim_customer_history"
+        " WHERE customer_id = %s ORDER BY valid_from",
+        (customer_id,),
+    ).fetchall()
+    return [tuple(row.values()) for row in rows]
+
+
+def cities_of_sales(conn):
+    rows = conn.execute("SELECT DISTINCT business_date AS day, city FROM mart.agg_daily_sales")
+    return {tuple(row.values()) for row in rows}
+
+
+def test_sales_use_the_city_at_the_time_of_purchase(conn, tmp_path):
+    """Khách chuyển nhà ở ngày 2: đơn ngày 1 vẫn của thành phố cũ, đơn sau đó của nơi mới."""
+    days = list(generate_days(42, START, 4))
+    first, second, third, fourth = days
+    customer = first.tables["customers"][0]
+    mover = {k: customer[k] for k in customer}
+    for day in days:
+        day.tables["customers"] = [
+            row for row in day.tables["customers"] if row["customer_id"] != mover["customer_id"]
+        ]
+        day.tables["orders"][0]["customer_id"] = mover["customer_id"]
+        day.tables["orders"][0]["status"] = "completed"
+    first.tables["customers"].append(mover | {"city": "Cũ"})
+    second.tables["customers"].append(mover | {"city": "Mới"})
+    third.tables["customers"].append(mover | {"city": "Mới"})  # gửi lại y như cũ
+    for day in days:
+        write_day(day, tmp_path)
+        load_day(conn, tmp_path, day.business_date)
+    conn.commit()
+    build()
+
+    second_day = START + timedelta(days=1)
+    assert city_versions(conn, mover["customer_id"]) == [
+        ("Cũ", START, second_day, False),
+        ("Mới", second_day, None, True),
+    ]
+    sold = cities_of_sales(conn)
+    assert {(START, "Cũ"), (second_day, "Mới"), (fourth.business_date, "Mới")} <= sold
+    assert (START, "Mới") not in sold and (second_day, "Cũ") not in sold
+
+    # Sửa file khách của ngày 2 rồi chỉ build ngày 2: ngày 4 không nằm trong khoảng nhưng phải đổi.
+    third.tables["customers"].pop()
+    rewrite(tmp_path, third, "customers", third.tables["customers"])
+    load_day(conn, tmp_path, third.business_date)
+    conn.commit()
+    build(third.business_date, third.business_date)
+    second.tables["customers"][-1]["city"] = "Đã sửa"
+    rewrite(tmp_path, second, "customers", second.tables["customers"])
+    load_day(conn, tmp_path, second_day)
+    conn.commit()
+    build(second_day, second_day)
+    assert (fourth.business_date, "Đã sửa") in cities_of_sales(conn)
+    some_days = mart_rows(conn)
+    build()
+    assert mart_rows(conn) == some_days
+
+
+def test_price_history_keeps_every_price(conn, tmp_path):
+    days = list(generate_days(42, START, 14))
+    expected = {}
+    for day in days:
+        write_day(day, tmp_path)
+        load_day(conn, tmp_path, day.business_date)
+        for row in day.tables["products"]:
+            expected.setdefault(row["product_id"], []).append(
+                (day.business_date, row["unit_price"])
+            )
+    conn.commit()
+    build()
+    found = {}
+    for row in conn.execute("SELECT * FROM mart.dim_product_history ORDER BY valid_from"):
+        found.setdefault(row["product_id"], []).append((row["valid_from"], row["unit_price"]))
+    assert found == expected and max(map(len, found.values())) > 1
+    # Giá bán trên từng dòng hàng phải bằng giá niêm yết đang có hiệu lực ngày hôm đó.
+    wrong = conn.execute(
+        """SELECT count(*) AS n FROM mart.fct_order_line l
+           LEFT JOIN mart.dim_product_history p ON p.product_id = l.product_id
+                AND l.business_date >= p.valid_from
+                AND (p.valid_to IS NULL OR l.business_date < p.valid_to)
+           WHERE p.unit_price IS DISTINCT FROM l.unit_price"""
+    ).fetchone()
+    assert wrong["n"] == 0

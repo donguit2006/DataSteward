@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api, unwrap, type Overview } from '../api/client'
-import { ChecksChart, RowsChart } from '../components/charts'
+import { RowsChart } from '../components/charts'
+import { DayStrip } from '../components/DayStrip'
 import { Empty, QueryState } from '../components/QueryState'
 import { StatusBadge } from '../components/StatusBadge'
 import { formatDate, formatNumber, incidentStatusLabels } from '../lib/labels'
@@ -12,14 +13,16 @@ export default function OverviewPage() {
   const query = useQuery({ queryKey: ['overview'], queryFn: () => unwrap(api.GET('/api/overview')) })
   return (
     <>
-      <h1>Tổng quan</h1>
       <QueryState query={query}>
         {(overview) =>
           overview.days.length === 0 ? (
-            <Empty>
-              Chưa có lần kiểm tra nào. Chạy pipeline trong Dagster, hoặc <code>datasteward demo</code> để nạp
-              dữ liệu mẫu.
-            </Empty>
+            <>
+              <h1>Tổng quan</h1>
+              <Empty>
+                Chưa có lần kiểm tra nào. Chạy pipeline trong Dagster, hoặc <code>datasteward demo</code> để nạp
+                dữ liệu mẫu.
+              </Empty>
+            </>
           ) : (
             <OverviewView overview={overview} />
           )
@@ -31,38 +34,47 @@ export default function OverviewPage() {
 
 function OverviewView({ overview: { days, open_incidents: incidents } }: { overview: Overview }) {
   const latest = days[days.length - 1]
-  const healthy = latest.failed === 0
+  const openIncident = (day: Overview['days'][number]) =>
+    day.incident && day.incident.status !== 'resolved' ? day.incident.incident_id : null
   const rowsOf = (day: Overview['days'][number], table: string) =>
     day.tables.find((item) => item.table === table)?.rows ?? null
+  const latestIncident = openIncident(latest)
+  const total = latest.passed + latest.failed
 
   return (
     <>
-      <div className="tiles">
-        <section className="card">
-          <p className="eyebrow">Dữ liệu ngày {formatDate(latest.business_date)}</p>
-          <p className="tile-value">{healthy ? 'Tin được' : 'Có vấn đề'}</p>
-          <StatusBadge
-            status={healthy ? 'done' : 'failed'}
-            label={healthy ? 'Mọi luật đều đạt' : `${latest.failed} luật không đạt`}
-          />
-        </section>
-        <section className="card">
-          <p className="eyebrow">Luật đạt ngày mới nhất</p>
-          <p className="tile-value">
-            {latest.passed}/{latest.passed + latest.failed}
-          </p>
-        </section>
-        <section className="card">
-          <p className="eyebrow">Sự cố chưa xử lý xong</p>
-          <p className="tile-value">{incidents.length}</p>
-        </section>
-      </div>
+      <h1>
+        Dữ liệu ngày {formatDate(latest.business_date)} {latestIncident === null ? 'tin được' : 'chưa tin được'}
+      </h1>
+      <p>
+        {latest.failed === 0
+          ? `Cả ${total} luật kiểm tra đều đạt.`
+          : `${latest.failed} trong ${total} luật kiểm tra không đạt.`}{' '}
+        {latestIncident !== null && <Link to={`/incidents/${latestIncident}`}>Xem sự cố của ngày này</Link>}
+        {latestIncident === null && latest.incident && latest.failed > 0 && (
+          <Link to={`/incidents/${latest.incident.incident_id}`}>Đã xem xét và đóng: dữ liệu đúng</Link>
+        )}
+      </p>
+      <DayStrip
+        days={days.map((day) => ({
+          date: day.business_date,
+          failed: day.failed,
+          incidentId: openIncident(day),
+        }))}
+      />
 
       <h2>Sự cố đang mở</h2>
       {incidents.length === 0 ? (
         <Empty>Không có sự cố nào đang mở.</Empty>
       ) : (
         <table>
+          <thead>
+            <tr>
+              <th>Ngày dữ liệu</th>
+              <th>Sự cố</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
           <tbody>
             {incidents.map((incident) => (
               <tr key={incident.incident_id}>
@@ -79,15 +91,10 @@ function OverviewView({ overview: { days, open_incidents: incidents } }: { overv
         </table>
       )}
 
-      <h2>Kết quả kiểm tra theo ngày</h2>
-      <div className="card">
-        <ChecksChart data={days} />
-      </div>
-
       <h2>Số dòng nạp theo ngày</h2>
       <div className="small-multiples">
         {TABLES.map((table) => (
-          <section className="card" key={table}>
+          <section key={table}>
             <h3>
               <code>raw.{table}</code>
             </h3>

@@ -10,7 +10,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const table = { description: '', sql: null, depends_on: [], failing_checks: [] }
+const table = { description: '', sql: null, depends_on: [], failing_checks: [], affected_by: [] }
 const lineage = {
   business_date: '2026-10-16',
   nodes: [
@@ -23,15 +23,25 @@ const lineage = {
       depends_on: ['raw.orders'],
       failing_checks: [{ check_name: 'unique_order_id', table_name: 'staging.stg_orders', incident_id: 4 }],
     },
+    {
+      ...table,
+      name: 'mart.fct_order_line',
+      layer: 'mart',
+      depends_on: ['staging.stg_orders'],
+      affected_by: ['staging.stg_orders'],
+    },
   ],
-  edges: [{ source: 'raw.orders', target: 'staging.stg_orders' }],
+  edges: [
+    { source: 'raw.orders', target: 'staging.stg_orders' },
+    { source: 'staging.stg_orders', target: 'mart.fct_order_line' },
+  ],
 }
 
 it('đánh dấu bảng lỗi bằng chữ và mở chi tiết khi bấm', async () => {
   mockApi({ 'GET /api/lineage': { body: lineage } })
   renderApp('/lineage')
   const failing = await screen.findByText('✕ 1 luật không đạt', {}, { timeout: 10_000 })
-  expect(screen.getByText(/1 bảng có luật không đạt/)).toBeTruthy()
+  expect(screen.getByText(/1 bảng có luật không đạt, kéo theo 1 bảng phía sau/)).toBeTruthy()
 
   await userEvent.click(failing)
   const detail = within(screen.getByRole('complementary', { name: 'Chi tiết staging.stg_orders' }))
@@ -39,4 +49,8 @@ it('đánh dấu bảng lỗi bằng chữ và mở chi tiết khi bấm', async
 
   await userEvent.click(detail.getByRole('link', { name: 'raw.orders' }))
   expect(screen.getByRole('complementary', { name: 'Chi tiết raw.orders' })).toBeTruthy()
+
+  await userEvent.click(screen.getByText('! bị ảnh hưởng'))
+  const affected = within(screen.getByRole('complementary', { name: 'Chi tiết mart.fct_order_line' }))
+  expect(affected.getByText(/lấy dữ liệu từ 1 bảng đang có luật không đạt/)).toBeTruthy()
 }, 15_000)
