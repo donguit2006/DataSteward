@@ -111,7 +111,7 @@ class Investigation:
         self.conn = conn
         self.investigation_id = investigation_id
         self.llm = llm
-        self.tokens = 0
+        self.new_tokens = 0  # token đã dùng, không tính phần đọc lại từ cache
         self.valid_steps: set[int] = set()  # bước được phép dùng làm bằng chứng
         self.incident = conn.execute(
             """SELECT incident_id, business_date FROM ops.incident
@@ -125,22 +125,27 @@ class Investigation:
         messages: list[Message] = [
             UserMessage(describe_incident(self.conn, self.incident["incident_id"]))
         ]
-        for step_no in range(1, settings.agent_max_steps + 1):
-            if self.tokens >= settings.agent_max_tokens:
-                return _gave_up(f"Đã dùng {self.tokens} token, vượt giới hạn cho phép.")
+        max_steps, max_tokens = settings.agent_max_steps, settings.agent_max_tokens
+        out_of_tokens = False
+        for step_no in range(1, max_steps + 1):
             response = self.llm.complete(system, messages, tools)
-            self._count_tokens(response)
+            turn_tokens = self._count_tokens(response)
 
             started = time.monotonic()
             step = self._execute(response)
             self._save_step(step_no, step, round((time.monotonic() - started) * 1000))
             if step.conclusion:
                 return step.conclusion
+            if out_of_tokens:
+                return _gave_up(f"Đã dùng {self.new_tokens} token, hết giới hạn cho phép.")
 
+            # Đoán lượt tới tốn bằng lượt này. Nếu sẽ chạm trần thì báo trước để LLM còn kịp
+            # kết luận, giống như khi sắp hết bước.
+            out_of_tokens = self.new_tokens + turn_tokens >= max_tokens
             # Lịch sử chỉ được nối thêm, không sửa phần đã gửi: giữ cache và khối suy luận.
             messages.append(response)
-            messages += self._reply(step_no, step, response, settings.agent_max_steps - step_no)
-        return _gave_up(f"Đã dùng hết {settings.agent_max_steps} bước mà chưa có kết luận.")
+            messages += self._reply(step_no, step, response, max_steps - step_no, out_of_tokens)
+        return _gave_up(f"Đã dùng hết {max_steps} bước mà chưa có kết luận.")
 
     def _execute(self, response: LLMResponse) -> _Step:
         """Chạy lệnh gọi công cụ đầu tiên. Lỗi LLM có thể tự sửa được ghi vào bước."""
@@ -161,10 +166,17 @@ class Investigation:
         return step
 
     def _reply(
-        self, step_no: int, step: _Step, response: LLMResponse, remaining: int
+        self,
+        step_no: int,
+        step: _Step,
+        response: LLMResponse,
+        remaining: int,
+        out_of_tokens: bool,
     ) -> list[Message]:
         note = f"[Bước {step_no}, còn {remaining} bước]"
-        if remaining == 1:
+        if out_of_tokens:
+            note += " Sắp hết token."
+        if out_of_tokens or remaining == 1:
             note += f" Lượt tới là lượt cuối, hãy gọi {SUBMIT_TOOL}."
         if not response.tool_calls:
             return [UserMessage(f"{note}\nHãy gọi một công cụ, hoặc {SUBMIT_TOOL} để kết thúc.")]
@@ -179,14 +191,27 @@ class Investigation:
             replies.append(ToolResultMessage(call.id, text, is_error=True))
         return replies
 
-    def _count_tokens(self, response: LLMResponse) -> None:
-        self.tokens += response.input_tokens + response.output_tokens
+    def _count_tokens(self, response: LLMResponse) -> int:
+        """Ghi số token của một lượt, trả về phần tính vào AGENT_MAX_TOKENS.
+
+        Mỗi lượt gửi lại toàn bộ lịch sử. Nếu tính cả phần đọc từ cache thì một đoạn văn bản bị
+        đếm lại ở mọi lượt sau, và trần token cắt điều tra trước khi dùng hết số bước.
+        """
         self.conn.execute(
             """UPDATE ops.investigation
-               SET input_tokens = input_tokens + %s, output_tokens = output_tokens + %s
+               SET input_tokens = input_tokens + %s, output_tokens = output_tokens + %s,
+                   cache_read_tokens = cache_read_tokens + %s
                WHERE investigation_id = %s""",
-            (response.input_tokens, response.output_tokens, self.investigation_id),
+            (
+                response.input_tokens,
+                response.output_tokens,
+                response.cache_read_tokens,
+                self.investigation_id,
+            ),
         )
+        new_tokens = response.input_tokens - response.cache_read_tokens + response.output_tokens
+        self.new_tokens += new_tokens
+        return new_tokens
 
     def _save_step(self, step_no: int, step: _Step, duration_ms: int) -> None:
         if step.error is None and step.conclusion is None:

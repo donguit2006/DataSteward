@@ -12,6 +12,7 @@ _TOTALS = """count(DISTINCT r.scenario_id)::int AS scenarios,
     count(*) FILTER (WHERE r.type_correct AND r.table_correct)::int AS both_correct,
     round(avg(r.steps), 1)::float AS avg_steps,
     round(avg(r.tokens))::int AS avg_tokens,
+    round(avg(r.cache_read_tokens))::int AS avg_cache_read_tokens,
     round(avg(r.duration_ms))::int AS avg_duration_ms"""
 
 

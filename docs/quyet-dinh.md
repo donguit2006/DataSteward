@@ -43,7 +43,7 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **`submit_conclusion` được tính là một bước** và cũng được lưu, kể cả khi bị từ chối. Lượt LLM trả lời mà không gọi công cụ được lưu với `tool_name = none`.
 - **Bằng chứng chỉ được trỏ tới bước chạy thành công,** chặt hơn yêu cầu "bước có tồn tại".
 - **Không ép LLM gọi công cụ** (`tool_choice` là `auto`): các model Claude mới trả lỗi 400 khi bị ép. Vòng lặp tự nhắc.
-- **`AGENT_MAX_TOKENS` kiểm tra trước mỗi lượt,** tính cả token vào và ra, gồm cả phần đọc từ cache. Lượt cuối có thể vượt nhẹ.
+- **`AGENT_MAX_TOKENS` kiểm tra trước mỗi lượt,** tính cả token vào và ra, gồm cả phần đọc từ cache. Lượt cuối có thể vượt nhẹ. (Đã đổi ngày 24/12/2026, xem mục cuối.)
 - **LLM từ chối trả lời hoặc bị cắt giữa chừng** thì lần điều tra là `failed`. Không tự chuyển sang model khác, vì kết quả đánh giá phải thuộc về đúng model đã khai báo.
 - **Ba giá trị `LLM_PROVIDER`:** `anthropic`, `openai` (mọi API tương thích), `scripted` (kịch bản cố định để xem thử, không phải LLM).
 - **`LLM_MODEL` để trống** với `anthropic` thì dùng `claude-opus-5-5`.
@@ -107,3 +107,14 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **`rules` từ chối `--repeat`** vì luôn cho cùng kết quả.
 - **Không cho `--resume` khi prompt đã đổi phiên bản,** để một lượt không trộn hai prompt.
 - **Web so sánh bằng phần trăm kèm phân số,** vì `rules` chạy một lần còn LLM chạy nhiều lần.
+
+## Trần token và đối chứng SQL viết sẵn (24/12/2026)
+
+- **Làm trước khi có kết quả LLM nào,** để cách đo không bị chỉnh theo điểm của agent.
+- **Trần token không tính phần đọc từ cache.** Mỗi lượt gửi lại cả lịch sử, nên cách đếm cũ tính một đoạn văn bản nhiều lần. Ví dụ mỗi lượt thêm 4.000 token thì agent bị cắt sau bước 7, dù nội dung mới chỉ khoảng 28.000 token. Lần bị cắt thành `inconclusive` và bị chấm sai, tức là đo cái trần chứ không đo agent.
+- **Giữ nguyên trần 100.000.** Nó vẫn chặn trường hợp agent kéo về quá nhiều dữ liệu. Máy chủ không báo số token cache thì mọi token đều bị tính như cũ, nên cần tăng `AGENT_MAX_TOKENS`.
+- **Báo trước lượt cuối khi sắp hết token,** giống khi sắp hết bước. Ước lượng đơn giản: lượt tới tốn bằng lượt vừa rồi.
+- **`tokens` vẫn là tổng,** thêm cột `cache_read_tokens` cho phần đọc từ cache. Hai loại có giá khác nhau nên cần cả hai để tính tiền.
+- **Thêm `playbook`** để trả lời câu hỏi "vài câu SQL viết sẵn có đủ không". Nó dùng đúng user chỉ đọc của agent.
+- **`playbook` không phải so sánh ngang điều kiện.** Người viết đã đọc code cấy lỗi của cả hai bộ, kể cả tham số holdout. Test chỉ dùng dev, nhưng điểm holdout của nó không phải là "chưa thấy bao giờ".
+- **`rules` giữ nguyên,** không gộp với `playbook`. Hai cái trả lời hai câu hỏi: chỉ nhìn cảnh báo thì được tới đâu, và biết trước phải so cái gì thì được tới đâu.

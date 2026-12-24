@@ -51,8 +51,9 @@ class LLMResponse:
 
     text: str
     tool_calls: list[ToolCall]
-    input_tokens: int
+    input_tokens: int  # gồm cả phần đọc từ cache
     output_tokens: int
+    cache_read_tokens: int = 0  # phần lịch sử được đọc lại từ cache, giá rẻ hơn nhiều
     raw: Any = field(default=None, repr=False)
 
 
@@ -120,6 +121,7 @@ class AnthropicClient:
             + (usage.cache_creation_input_tokens or 0)
             + (usage.cache_read_input_tokens or 0),
             output_tokens=usage.output_tokens,
+            cache_read_tokens=usage.cache_read_input_tokens or 0,
             raw=response.content,
         )
 
@@ -184,6 +186,8 @@ class OpenAIClient:
 
         message = response.choices[0].message
         calls = [c for c in message.tool_calls or [] if c.type == "function"]
+        # Không phải máy chủ tương thích nào cũng báo phần đọc từ cache.
+        details = response.usage.prompt_tokens_details if response.usage else None
         return LLMResponse(
             text=message.content or "",
             tool_calls=[
@@ -192,6 +196,7 @@ class OpenAIClient:
             ],
             input_tokens=response.usage.prompt_tokens if response.usage else 0,
             output_tokens=response.usage.completion_tokens if response.usage else 0,
+            cache_read_tokens=(details.cached_tokens or 0) if details else 0,
             raw=message.model_dump(exclude_none=True),
         )
 

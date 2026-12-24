@@ -23,6 +23,7 @@ from datasteward.db import DictConnection, connect
 from datasteward.dbt_runner import build
 from datasteward.evaluation.report import pair_totals, stability, suites_in_run, totals_by
 from datasteward.evaluation.runner import (
+    METHODS_WITHOUT_LLM,
     Method,
     ScenarioResult,
     create_run,
@@ -176,7 +177,10 @@ def investigate(
         typer.echo(f"Điều tra #{investigation_id} thất bại: {record['error']}", err=True)
         raise typer.Exit(1)
     typer.echo(f"\nKết luận ({llm.model}): {conclusion.model_dump_json(indent=2)}")
-    typer.echo(f"Token: {record['input_tokens']} vào, {record['output_tokens']} ra")
+    typer.echo(
+        f"Token: {record['input_tokens']} vào (trong đó {record['cache_read_tokens']} đọc từ"
+        f" cache), {record['output_tokens']} ra"
+    )
 
 
 @app.command()
@@ -191,7 +195,7 @@ def export_openapi() -> str:
     return json.dumps(api.openapi(), ensure_ascii=False, indent=2) + "\n"
 
 
-eval_app = typer.Typer(no_args_is_help=True, help="Đánh giá ba phương pháp trên bộ kịch bản")
+eval_app = typer.Typer(no_args_is_help=True, help="Đánh giá các phương pháp trên bộ kịch bản")
 app.add_typer(eval_app, name="eval")
 
 
@@ -215,8 +219,8 @@ def eval_run(
     yes: Annotated[bool, typer.Option("--yes", help="Không hỏi lại trước khi xóa")] = False,
 ) -> None:
     """Chạy bộ kịch bản. Dữ liệu trong raw và ops bị xóa trước mỗi kịch bản."""
-    if method == "rules" and repeat > 1:
-        typer.echo("Lỗi: rules luôn cho cùng kết quả, chạy lặp không có ích", err=True)
+    if method in METHODS_WITHOUT_LLM and repeat > 1:
+        typer.echo(f"Lỗi: {method} luôn cho cùng kết quả, chạy lặp không có ích", err=True)
         raise typer.Exit(1)
     if not yes:
         typer.confirm("Lệnh này XÓA toàn bộ dữ liệu trong raw và ops. Tiếp tục?", abort=True)
@@ -226,7 +230,7 @@ def eval_run(
         if split == "all" or s.is_holdout == (split == "holdout")
     ]
     try:
-        llm = None if method == "rules" else create_llm_client(get_settings())
+        llm = None if method in METHODS_WITHOUT_LLM else create_llm_client(get_settings())
         if llm and llm.model == SCRIPTED_MODEL:
             raise LLMError("LLM_PROVIDER=scripted không phải LLM, không dùng để đánh giá")
         with connect() as conn:
@@ -273,7 +277,8 @@ def _print_report(conn: DictConnection, run_id: int) -> None:
             typer.echo(
                 f"  {row[column]!s:<16} đúng loại {row['type_correct']}/{row['attempts']},"
                 f" đúng bảng {row['table_correct']}/{row['attempts']},"
-                f" {row['avg_steps']} bước, {row['avg_tokens']} token,"
+                f" {row['avg_steps']} bước, {row['avg_tokens']} token"
+                f" ({row['avg_cache_read_tokens']} từ cache),"
                 f" {row['avg_duration_ms']} ms"
             )
     if pairs := pair_totals(conn, run_id):

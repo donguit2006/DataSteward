@@ -25,13 +25,16 @@ Vòng lặp agent ghi log bằng kết nối của ứng dụng. Chỉ các côn
 
 `eval.result` có một dòng cho mỗi lần chạy: khóa là `(run_id, scenario_id, attempt)`.
 
-Database tạo trước ngày 19/12/2026 cần chạy lần lượt hai file (chạy lại vẫn an toàn, không xóa dữ liệu):
+Database tạo trước ngày 24/12/2026 cần chạy lần lượt các file (chạy lại vẫn an toàn, không xóa dữ liệu):
 
 ```powershell
 Get-Content sql/migrations/2026-12-14_hard_suite.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U datasteward
 ```
 ```powershell
 Get-Content sql/migrations/2026-12-19_repeat.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U datasteward
+```
+```powershell
+Get-Content sql/migrations/2026-12-24_playbook.sql | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U datasteward
 ```
 
 ## ERD phần ops

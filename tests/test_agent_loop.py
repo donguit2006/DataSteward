@@ -166,6 +166,43 @@ def test_token_limit(conn, incident_id, monkeypatch):
     conclusion, _, _, steps = investigate(conn, incident_id, llm)
     assert conclusion.root_cause_type == "inconclusive"
     assert len(steps) == 3
+    # Lượt cuối phải được báo trước, và chỉ báo đúng một lần.
+    assert "Sắp hết token. Lượt tới là lượt cuối" in llm.seen[2][-1].content
+    assert "lượt cuối" not in llm.seen[1][-1].content
+
+
+def test_can_conclude_on_the_last_turn_before_the_token_limit(conn, incident_id, monkeypatch):
+    monkeypatch.setattr(get_settings(), "agent_max_tokens", 250)
+    llm = FakeLLM([sql()], [sql()], [submit()])
+    conclusion, *_ = investigate(conn, incident_id, llm)
+    assert conclusion.root_cause_type == "duplicate_load"
+
+
+class CachingLLM(FakeLLM):
+    """Mỗi lượt thêm 4.000 token mới, phần lịch sử cũ được đọc lại từ cache."""
+
+    reports_cache = True
+
+    def complete(self, system, messages, tools):
+        response = super().complete(system, messages, tools)
+        response.input_tokens = 4_000 * len(self.seen)
+        response.cache_read_tokens = 4_000 * (len(self.seen) - 1) if self.reports_cache else 0
+        return response
+
+
+def test_cached_history_does_not_use_up_the_token_limit(conn, incident_id):
+    """Tổng token vào là 220.000, gấp đôi trần, nhưng chỉ có 40.000 là token mới."""
+    llm = CachingLLM(*[[sql()] for _ in range(9)], [submit()])
+    conclusion, record, _, steps = investigate(conn, incident_id, llm)
+    assert conclusion.root_cause_type == "duplicate_load" and len(steps) == 10
+    assert (record["input_tokens"], record["cache_read_tokens"]) == (220_000, 180_000)
+
+
+def test_token_limit_still_applies_without_cache(conn, incident_id):
+    llm = CachingLLM(*[[sql()] for _ in range(10)])
+    llm.reports_cache = False
+    conclusion, _, _, steps = investigate(conn, incident_id, llm)
+    assert conclusion.root_cause_type == "inconclusive" and len(steps) < 10
 
 
 def test_answer_without_tool_call_is_a_recorded_step(conn, incident_id):

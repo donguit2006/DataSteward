@@ -19,6 +19,7 @@ const totals = {
   both_correct: 1,
   avg_steps: 4,
   avg_tokens: 1200,
+  avg_cache_read_tokens: 900,
   avg_duration_ms: 2500,
 }
 const run: EvalRun = {
@@ -66,7 +67,8 @@ it('so sánh theo loại lỗi, nói rõ phương pháp chưa chạy và cho xem
   const row = await screen.findByRole('row', { name: /^Nạp trùng/ }, { timeout: 10_000 })
   expect(within(row).getByText('1/2 (50%)')).toBeTruthy()
   expect(screen.getByRole('row', { name: /holdout/ }).textContent).toContain('0/1 (0%)')
-  expect(screen.getByText(/Chưa có kết quả của: LLM gọi một lần, Luật if\/else/)).toBeTruthy()
+  expect(screen.getByText(/Chưa có kết quả của: LLM gọi một lần, Luật if\/else, SQL viết sẵn/)).toBeTruthy()
+  expect(screen.getByRole('row', { name: /đọc từ cache/ }).textContent).toContain('900')
   expect(screen.getByText(/s02, Agent: đoán Thiếu dữ liệu/)).toBeTruthy()
   expect(screen.getByText('Tưởng là thiếu dữ liệu')).toBeTruthy()
   expect(screen.queryByText(/s01, Agent/)).toBeNull()
@@ -109,7 +111,7 @@ it('bộ khó chưa chạy thì nói là chưa có kết quả', async () => {
   })
   renderApp('/evaluation')
   expect(
-    await screen.findByText(/Chưa có kết quả của: Agent, LLM gọi một lần, Luật if\/else/),
+    await screen.findByText(/Chưa có kết quả của: Agent, LLM gọi một lần, Luật if\/else, SQL viết sẵn/),
   ).toBeTruthy()
 })
 

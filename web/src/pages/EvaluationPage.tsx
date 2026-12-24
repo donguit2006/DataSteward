@@ -92,7 +92,7 @@ function SuiteResults({ runs }: { runs: EvalRun[] }) {
       {missing.length > 0 && (
         <div className="notice">
           Chưa có kết quả của: {missing.map(({ key }) => methodLabels[key]).join(', ')}.
-          {missing.some(({ key }) => key !== 'rules') &&
+          {missing.some(({ key }) => key === 'agent' || key === 'llm_single') &&
             ' Phương pháp dùng LLM chỉ có số liệu sau khi chạy với LLM thật.'}
         </div>
       )}
@@ -201,6 +201,11 @@ function Comparison({ details }: { details: EvalRunDetail[] }) {
           )}
           <SummaryRow label="Số bước trung bình" details={details} value={(run) => formatNumber(run.avg_steps)} />
           <SummaryRow label="Token trung bình" details={details} value={(run) => formatNumber(run.avg_tokens)} />
+          <SummaryRow
+            label="Trong đó đọc từ cache"
+            details={details}
+            value={(run) => formatNumber(run.avg_cache_read_tokens)}
+          />
           <SummaryRow
             label="Thời gian trung bình"
             details={details}

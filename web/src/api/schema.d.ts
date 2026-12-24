@@ -304,6 +304,11 @@ export interface components {
             avg_steps: number;
             /** Avg Tokens */
             avg_tokens: number;
+            /**
+             * Avg Cache Read Tokens
+             * @description Phần của avg_tokens đọc lại từ cache
+             */
+            avg_cache_read_tokens: number;
             /** Avg Duration Ms */
             avg_duration_ms: number | null;
             /** Run Id */
@@ -312,7 +317,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "agent" | "rules" | "llm_single";
+            method: "agent" | "rules" | "llm_single" | "playbook";
             /**
              * Suite
              * @description main: 30 kịch bản cơ bản; hard: cùng cảnh báo, khác nguyên nhân
@@ -348,6 +353,11 @@ export interface components {
             avg_steps: number;
             /** Avg Tokens */
             avg_tokens: number;
+            /**
+             * Avg Cache Read Tokens
+             * @description Phần của avg_tokens đọc lại từ cache
+             */
+            avg_cache_read_tokens: number;
             /** Avg Duration Ms */
             avg_duration_ms: number | null;
             /** Run Id */
@@ -356,7 +366,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "agent" | "rules" | "llm_single";
+            method: "agent" | "rules" | "llm_single" | "playbook";
             /**
              * Suite
              * @description main: 30 kịch bản cơ bản; hard: cùng cảnh báo, khác nguyên nhân
@@ -433,6 +443,11 @@ export interface components {
             avg_steps: number;
             /** Avg Tokens */
             avg_tokens: number;
+            /**
+             * Avg Cache Read Tokens
+             * @description Phần của avg_tokens đọc lại từ cache
+             */
+            avg_cache_read_tokens: number;
             /** Avg Duration Ms */
             avg_duration_ms: number | null;
             /** Fault Type */
@@ -537,6 +552,11 @@ export interface components {
             input_tokens: number;
             /** Output Tokens */
             output_tokens: number;
+            /**
+             * Cache Read Tokens
+             * @description Phần của input_tokens đọc lại từ cache
+             */
+            cache_read_tokens: number;
             /** Error */
             error: string | null;
             /**

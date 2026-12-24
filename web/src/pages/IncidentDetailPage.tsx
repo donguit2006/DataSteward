@@ -180,7 +180,11 @@ function InvestigationDetail({ investigation }: { investigation: Investigation }
       <p className="investigation-meta">
         <StatusBadge status={status} label={investigationStatusLabels[status]} />
         <span>Model {investigation.model}</span>
-        <span>{formatNumber(investigation.input_tokens + investigation.output_tokens)} token</span>
+        <span>
+          {formatNumber(investigation.input_tokens + investigation.output_tokens)} token
+          {investigation.cache_read_tokens > 0 &&
+            ` (${formatNumber(investigation.cache_read_tokens)} đọc từ cache)`}
+        </span>
         <span>Bắt đầu {formatTime(investigation.started_at)}</span>
         {status !== 'running' && total > 0 && (
           <button onClick={() => setShown(replaying ? null : 0)}>

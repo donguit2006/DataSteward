@@ -851,6 +851,11 @@
             "type": "integer",
             "title": "Avg Tokens"
           },
+          "avg_cache_read_tokens": {
+            "type": "integer",
+            "title": "Avg Cache Read Tokens",
+            "description": "Phần của avg_tokens đọc lại từ cache"
+          },
           "avg_duration_ms": {
             "anyOf": [
               {
@@ -871,7 +876,8 @@
             "enum": [
               "agent",
               "rules",
-              "llm_single"
+              "llm_single",
+              "playbook"
             ],
             "title": "Method"
           },
@@ -921,6 +927,7 @@
           "both_correct",
           "avg_steps",
           "avg_tokens",
+          "avg_cache_read_tokens",
           "avg_duration_ms",
           "run_id",
           "method",
@@ -962,6 +969,11 @@
             "type": "integer",
             "title": "Avg Tokens"
           },
+          "avg_cache_read_tokens": {
+            "type": "integer",
+            "title": "Avg Cache Read Tokens",
+            "description": "Phần của avg_tokens đọc lại từ cache"
+          },
           "avg_duration_ms": {
             "anyOf": [
               {
@@ -982,7 +994,8 @@
             "enum": [
               "agent",
               "rules",
-              "llm_single"
+              "llm_single",
+              "playbook"
             ],
             "title": "Method"
           },
@@ -1064,6 +1077,7 @@
           "both_correct",
           "avg_steps",
           "avg_tokens",
+          "avg_cache_read_tokens",
           "avg_duration_ms",
           "run_id",
           "method",
@@ -1161,6 +1175,11 @@
             "type": "integer",
             "title": "Avg Tokens"
           },
+          "avg_cache_read_tokens": {
+            "type": "integer",
+            "title": "Avg Cache Read Tokens",
+            "description": "Phần của avg_tokens đọc lại từ cache"
+          },
           "avg_duration_ms": {
             "anyOf": [
               {
@@ -1186,6 +1205,7 @@
           "both_correct",
           "avg_steps",
           "avg_tokens",
+          "avg_cache_read_tokens",
           "avg_duration_ms",
           "fault_type"
         ],
@@ -1450,6 +1470,11 @@
             "type": "integer",
             "title": "Output Tokens"
           },
+          "cache_read_tokens": {
+            "type": "integer",
+            "title": "Cache Read Tokens",
+            "description": "Phần của input_tokens đọc lại từ cache"
+          },
           "error": {
             "anyOf": [
               {
@@ -1511,6 +1536,7 @@
           "suggested_fix",
           "input_tokens",
           "output_tokens",
+          "cache_read_tokens",
           "error",
           "started_at",
           "finished_at",

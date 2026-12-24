@@ -91,6 +91,7 @@ CREATE TABLE ops.investigation (
     suggested_fix    text,
     input_tokens     integer NOT NULL DEFAULT 0,
     output_tokens    integer NOT NULL DEFAULT 0,
+    cache_read_tokens integer NOT NULL DEFAULT 0,  -- phan cua input_tokens doc tu cache
     error            text,
     started_at       timestamptz NOT NULL DEFAULT now(),
     finished_at      timestamptz
@@ -132,7 +133,7 @@ CREATE TABLE eval.scenario (
 
 CREATE TABLE eval.run (
     run_id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    method         text        NOT NULL CHECK (method IN ('agent','rules','llm_single')),
+    method         text        NOT NULL CHECK (method IN ('agent','rules','llm_single','playbook')),
     model          text,
     prompt_version text,
     created_at     timestamptz NOT NULL DEFAULT now()
@@ -149,6 +150,7 @@ CREATE TABLE eval.result (
     table_correct   boolean NOT NULL,
     steps           integer NOT NULL DEFAULT 0,
     tokens          integer NOT NULL DEFAULT 0,
+    cache_read_tokens integer NOT NULL DEFAULT 0,  -- da nam trong tokens
     duration_ms     integer,
     trace           jsonb,
     PRIMARY KEY (run_id, scenario_id, attempt)

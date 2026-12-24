@@ -5,6 +5,7 @@ export const METHODS: { key: Method; color: string }[] = [
   { key: 'agent', color: 'var(--series-1)' },
   { key: 'llm_single', color: 'var(--series-2)' },
   { key: 'rules', color: 'var(--series-3)' },
+  { key: 'playbook', color: 'var(--series-4)' },
 ]
 
 /** Mỗi phương pháp lấy lượt có nhiều kịch bản nhất, rồi nhiều lần lặp nhất, rồi mới nhất. */

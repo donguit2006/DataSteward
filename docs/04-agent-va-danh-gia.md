@@ -5,7 +5,9 @@
 1. Nhận ngữ cảnh: sự cố, các luật lỗi, danh sách bảng.
 2. LLM nêu giả thuyết và chọn một công cụ.
 3. Code kiểm tra tham số, chạy công cụ, lưu `agent_step`.
-4. Lặp lại đến khi LLM gọi `submit_conclusion`, hoặc hết số bước hay token (kết luận `inconclusive`).
+4. Lặp lại đến khi LLM gọi `submit_conclusion`, hoặc hết số bước hay token (kết luận `inconclusive`). Lượt cuối luôn được báo trước.
+
+Trần token chỉ đếm token mới. Mỗi lượt gửi lại toàn bộ lịch sử, nên phần đọc lại từ cache được ghi riêng (`cache_read_tokens`) và không tính vào trần.
 
 ## Công cụ
 
@@ -88,7 +90,16 @@ Mỗi nhóm có hai nguyên nhân gây ra **đúng một tập cảnh báo**, s�
 ## Đánh giá
 
 - Mỗi kịch bản: reset `raw`, `staging`, `mart`, `ops`; nạp lịch sử; cấy lỗi; chạy phương pháp; ghi `eval.result`.
-- Ba phương pháp: `rules` (if/else), `llm_single` (một lần gọi, không công cụ), `agent`.
+- Bốn phương pháp:
+
+| Phương pháp | Thấy gì | Làm gì |
+| --- | --- | --- |
+| `rules` | cảnh báo | if/else |
+| `llm_single` | cảnh báo | một lần gọi LLM, không công cụ |
+| `playbook` | cảnh báo và dữ liệu | SQL viết sẵn theo thứ tự cố định |
+| `agent` | cảnh báo và dữ liệu | LLM tự chọn công cụ và tự viết SQL |
+
+- `playbook` do người đã biết trước các loại lỗi viết ra. Nó là mốc "đã biết đề", không phải đối thủ ngang điều kiện với agent.
 - Chỉ số: đúng loại, đúng bảng, số bước, token, thời gian. Chất lượng bằng chứng chấm tay.
 - Không sửa kịch bản để agent đạt điểm cao hơn. Không chỉnh prompt hay luật theo holdout.
 - Hai bộ kịch bản là hai lượt chạy riêng, báo cáo riêng.

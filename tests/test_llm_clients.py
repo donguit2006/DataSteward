@@ -77,6 +77,7 @@ def test_anthropic_round_trip(server):
     response = client.complete("hệ thống", [UserMessage("chào")], TOOLS)
     assert response.tool_calls[0].arguments == {"query": "SELECT 1"}
     assert (response.input_tokens, response.output_tokens) == (125, 7)
+    assert response.cache_read_tokens == 100
 
     history = [UserMessage("chào"), response, ToolResultMessage("t1", "kết quả")]
     client.complete("hệ thống", history, TOOLS)
@@ -134,12 +135,21 @@ def test_openai_round_trip(server):
     response = client.complete("hệ thống", [UserMessage("chào")], TOOLS)
     assert response.tool_calls[0].arguments == {"query": "SELECT 1"}
     assert (response.input_tokens, response.output_tokens) == (11, 3)
+    assert response.cache_read_tokens == 0  # máy chủ không báo số token đọc từ cache
 
     history = [UserMessage("chào"), response, ToolResultMessage("t1", "kết quả")]
     broken = client.complete("hệ thống", history, TOOLS)
     assert broken.tool_calls[0].arguments == {"invalid_json": "{hỏng"}
     roles = [message["role"] for message in server.requests[1]["messages"]]
     assert roles == ["system", "user", "assistant", "tool"]
+
+
+def test_openai_reports_cached_tokens(server):
+    reply = openai_reply("{}")
+    reply["usage"]["prompt_tokens_details"] = {"cached_tokens": 8}
+    server.replies = [(200, reply)]
+    response = OpenAIClient("m", "khoa-gia", server.url).complete("s", [UserMessage("x")], TOOLS)
+    assert (response.input_tokens, response.cache_read_tokens) == (11, 8)
 
 
 def test_create_client_requires_key(monkeypatch):

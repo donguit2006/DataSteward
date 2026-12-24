@@ -71,7 +71,7 @@ flowchart LR
 - Đồ thị cấp bảng từ `manifest.json` của dbt; tô màu bảng đang có luật lỗi.
 
 ### UC10. Đánh giá
-- DE chạy bộ kịch bản cho ba phương pháp: `agent`, `rules`, `llm_single`. Web hiện bảng so sánh.
+- DE chạy bộ kịch bản cho bốn phương pháp: `agent`, `llm_single`, `rules`, `playbook`. Web hiện bảng so sánh.
 - Hai bộ kịch bản: `main` (30 ca, mỗi ca một lỗi) và `hard` (38 ca, cùng cảnh báo nhưng khác nguyên nhân). Báo cáo riêng, không cộng chung.
 
 ## Yêu cầu phi chức năng

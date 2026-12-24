@@ -28,6 +28,7 @@ export const methodLabels: Record<Method, string> = {
   agent: 'Agent',
   llm_single: 'LLM gọi một lần',
   rules: 'Luật if/else',
+  playbook: 'SQL viết sẵn',
 }
 
 /** Nhãn theo loại kịch bản: gồm các loại kết luận và lỗi kép của bộ khó. */

@@ -10,6 +10,8 @@ Với mỗi kịch bản: `prepare_scenario` (xóa, nạp, cấy lỗi, dbt, ki�
 | `llm_single` | các luật không đạt, danh sách cột | một lần gọi LLM |
 | `agent` | như `llm_single` | tự gọi công cụ, tối đa 10 bước |
 
+Đối chứng thứ tư, `playbook`, được thêm sau: `docs/hoc/giai-doan-11.md`.
+
 ## File nên đọc
 
 - `src/datasteward/evaluation/runner.py`: `run_evaluation`, `_run_scenario`

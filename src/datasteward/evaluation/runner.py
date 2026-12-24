@@ -25,12 +25,15 @@ from datasteward.evaluation.baselines import (
     diagnose_with_rules,
     diagnose_with_single_call,
 )
+from datasteward.evaluation.playbook import diagnose_with_playbook
 from datasteward.faults.hard import HardScenario
 from datasteward.faults.inject import prepare_scenario
 from datasteward.faults.scenarios import Answer, Scenario
 from datasteward.generator.sales import TABLES
 
-Method = Literal["agent", "rules", "llm_single"]
+Method = Literal["agent", "rules", "llm_single", "playbook"]
+# Không gọi LLM: không cần API key, không tốn tiền, và luôn cho cùng kết quả.
+METHODS_WITHOUT_LLM = ("rules", "playbook")
 
 
 @dataclass
@@ -106,6 +109,8 @@ def _run_attempt(
     started = time.monotonic()
     if method == "rules":
         prediction, steps = diagnose_with_rules(checks), 0
+    elif method == "playbook":
+        prediction, steps = diagnose_with_playbook(checks, scenario.business_date), 0
     elif method == "llm_single":
         incident = describe_incident(conn, incident_id)
         prediction, steps = diagnose_with_single_call(llm, incident), 1
@@ -136,8 +141,8 @@ def _investigate(
     conn.commit()
     conclusion = run_investigation(investigation_id, llm)
     record = conn.execute(
-        "SELECT input_tokens, output_tokens, error FROM ops.investigation"
-        " WHERE investigation_id = %s",
+        "SELECT input_tokens, output_tokens, cache_read_tokens, error"
+        " FROM ops.investigation WHERE investigation_id = %s",
         (investigation_id,),
     ).fetchone()
     if conclusion is None:
@@ -153,6 +158,7 @@ def _investigate(
         conclusion.root_cause_table,
         conclusion.summary,
         record["input_tokens"] + record["output_tokens"],
+        record["cache_read_tokens"],
     )
     return prediction, {"steps": steps, "conclusion": conclusion.model_dump()}
 
@@ -180,8 +186,9 @@ def _save_result(conn: DictConnection, run_id: int, result: ScenarioResult) -> N
     conn.execute(
         """INSERT INTO eval.result
                (run_id, scenario_id, attempt, predicted_type, predicted_table,
-                type_correct, table_correct, steps, tokens, duration_ms, trace)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                type_correct, table_correct, steps, tokens, cache_read_tokens, duration_ms,
+                trace)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
         (
             run_id,
             result.scenario_id,
@@ -192,6 +199,7 @@ def _save_result(conn: DictConnection, run_id: int, result: ScenarioResult) -> N
             result.table_correct,
             result.steps,
             result.prediction.tokens,
+            result.prediction.cache_read_tokens,
             result.duration_ms,
             Jsonb(result.trace),
         ),

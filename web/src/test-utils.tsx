@@ -98,6 +98,7 @@ export const investigation = {
   suggested_fix: 'Xóa lần nạp thứ hai.',
   input_tokens: 1000,
   output_tokens: 200,
+  cache_read_tokens: 700,
   error: null,
   started_at: '2026-10-17T01:00:00Z',
   finished_at: '2026-10-17T01:00:05Z',

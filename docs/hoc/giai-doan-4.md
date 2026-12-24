@@ -23,6 +23,7 @@
 - **Bằng chứng phải trỏ tới bước đã chạy thành công.** Đây là cách chống bịa rẻ nhất: code kiểm tra được.
 - **Ba lớp bảo vệ SQL:** `sqlglot` (thông báo rõ), giao dịch chỉ đọc kèm timeout, quyền của role. Lớp cuối là ranh giới thật.
 - **Lịch sử chỉ nối thêm.** Sửa tin nhắn cũ làm mất cache và làm hỏng khối suy luận của các model mới.
+- **Trần token chỉ đếm token mới.** Lịch sử gửi lại ở mỗi lượt được đọc từ cache, xem `docs/hoc/giai-doan-11.md`.
 - **`autocommit` khi chạy.** Mỗi bước hiện ra ngay cho web.
 
 ## Chạy thử

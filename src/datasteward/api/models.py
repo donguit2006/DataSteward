@@ -95,6 +95,7 @@ class InvestigationDetail(BaseModel):
     suggested_fix: str | None
     input_tokens: int
     output_tokens: int
+    cache_read_tokens: int = Field(description="Phần của input_tokens đọc lại từ cache")
     error: str | None
     started_at: datetime
     finished_at: datetime | None
@@ -162,6 +163,7 @@ class EvalTotals(BaseModel):
     both_correct: int
     avg_steps: float
     avg_tokens: int
+    avg_cache_read_tokens: int = Field(description="Phần của avg_tokens đọc lại từ cache")
     avg_duration_ms: int | None
 
 

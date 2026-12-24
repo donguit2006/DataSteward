@@ -27,7 +27,7 @@ Lỗi trả về dạng `{"error": {"code": "...", "message": "..."}}`.
 | `/incidents` | bảng có lọc |
 | `/incidents/:id` | luật lỗi, nút Điều tra, dòng thời gian các bước, SQL có tô màu, kết luận, nút duyệt |
 | `/lineage` | đồ thị React Flow, bảng lỗi tô đỏ, bấm để xem chi tiết |
-| `/evaluation` | so sánh ba phương pháp, bộ chính và bộ khó tách riêng, xem lại từng ca sai |
+| `/evaluation` | so sánh bốn phương pháp, bộ chính và bộ khó tách riêng, xem lại từng ca sai |
 
 ## Yêu cầu giao diện
 

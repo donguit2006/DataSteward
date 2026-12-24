@@ -61,7 +61,7 @@ datasteward/
 | `AGENT_DATABASE_URL` | user chỉ đọc của agent |
 | `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` | cấu hình LLM |
 | `AGENT_MAX_STEPS` | mặc định 10 |
-| `AGENT_MAX_TOKENS` | trần token mỗi lần điều tra |
+| `AGENT_MAX_TOKENS` | trần token mỗi lần điều tra, không tính phần đọc lại từ cache |
 | `REPLAY_MODE` | `true` thì API chỉ đọc, không gọi LLM |
 
 ## Quyết định chính
