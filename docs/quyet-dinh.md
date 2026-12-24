@@ -117,4 +117,5 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **`tokens` vẫn là tổng,** thêm cột `cache_read_tokens` cho phần đọc từ cache. Hai loại có giá khác nhau nên cần cả hai để tính tiền.
 - **Thêm `playbook`** để trả lời câu hỏi "vài câu SQL viết sẵn có đủ không". Nó dùng đúng user chỉ đọc của agent.
 - **`playbook` không phải so sánh ngang điều kiện.** Người viết đã đọc code cấy lỗi của cả hai bộ, kể cả tham số holdout. Test chỉ dùng dev, nhưng điểm holdout của nó không phải là "chưa thấy bao giờ".
+- **Kết quả: 30/30 và 38/38.** Hệ quả là trên hai bộ này agent không thể hơn `playbook` về độ chính xác. Giữ kết quả này trong README thay vì làm đề khó thêm cho `playbook` thua.
 - **`rules` giữ nguyên,** không gộp với `playbook`. Hai cái trả lời hai câu hỏi: chỉ nhìn cảnh báo thì được tới đâu, và biết trước phải so cái gì thì được tới đâu.

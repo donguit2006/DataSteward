@@ -41,7 +41,7 @@ uv run datasteward eval run --suite hard --method playbook --split dev
 ## Câu hỏi phỏng vấn
 
 1. **Vài câu SQL đã giải được thì cần agent làm gì?** `playbook` chỉ đúng với lỗi đã biết trước, vì người viết đã biết phải so cái gì. Điều cần đo là agent có tự tìm ra phép so đó không. Nếu lỗi luôn lặp lại đúng vài dạng thì nên dùng SQL: rẻ, nhanh, luôn cho cùng kết quả.
-2. **Vậy agent phải đạt bao nhiêu thì đáng?** Trên bộ này nó khó hơn `playbook`, chỉ có thể tiến gần. Muốn thấy lợi thế thật thì phải thử loại lỗi mà `playbook` chưa được viết cho. Dự án chưa có bộ đề đó.
+2. **Vậy agent phải đạt bao nhiêu thì đáng?** Trên hai bộ này `playbook` đã đúng 68/68, nên agent giỏi nhất cũng chỉ ngang điểm. Muốn thấy lợi thế thật thì phải thử loại lỗi mà `playbook` chưa được viết cho. Dự án chưa có bộ đề đó.
 3. **Vì sao token cache không tính vào trần mà vẫn phải ghi lại?** Trần dùng để chặn việc kéo về quá nhiều nội dung mới. Còn khi tính tiền thì phần cache vẫn mất phí, chỉ là rẻ hơn, nên phải ghi riêng.
 4. **Vì sao không bỏ trần token, chỉ giữ giới hạn số bước?** Một bước có thể trả về 100 dòng rất dài. Số bước không chặn được chi phí của trường hợp đó.
 5. **Người viết `playbook` đã xem holdout thì điểm holdout còn nghĩa gì?** Chỉ cho biết câu SQL chạy đúng trên ca khác số liệu, không cho biết nó xử lý được dạng lỗi mới. Vì vậy phải ghi rõ khi báo cáo.
