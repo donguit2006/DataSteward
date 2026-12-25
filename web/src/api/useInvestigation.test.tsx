@@ -1,6 +1,14 @@
 import { act, cleanup, screen } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
-import { incident, investigation, investigationSummary, mockApi, renderApp, step } from '../test-utils'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import {
+  incident,
+  investigation,
+  investigationSummary,
+  mockApi,
+  renderApp,
+  step,
+  stubBrowserApis,
+} from '../test-utils'
 
 class FakeEventSource extends EventTarget {
   static CLOSED = 2
@@ -21,6 +29,7 @@ class FakeEventSource extends EventTarget {
   }
 }
 
+beforeEach(stubBrowserApis)
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -50,7 +59,8 @@ it('thêm từng bước từ SSE, bỏ bước trùng, rồi hiện kết luậ
   const second = { ...step, step_no: 2, hypothesis: 'Kiểm tra lịch sử nạp' }
   source.emit('step', second)
   expect(await screen.findByText(/Kiểm tra lịch sử nạp/)).toBeTruthy()
-  expect(screen.getAllByText(/File bị nạp hai lần/)).toHaveLength(1)
+  const numbers = screen.getAllByRole('link', { name: /Chạy SQL/ }).map((link) => link.querySelector('b')!.textContent)
+  expect(numbers).toEqual(['1', '2']) // bước 1 không bị ghi hai lần
 
   setDetail({ ...investigation, steps: [step, second] })
   source.emit('done')

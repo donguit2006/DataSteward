@@ -1,0 +1,55 @@
+.month-scroll {
+  overflow-x: auto;
+  margin-inline: calc(-1 * var(--side));
+  padding: 72px var(--side) 58px; /* chỗ cho nhãn ở trên và dưới tháp */
+  scrollbar-width: none;
+}
+
+.month {
+  --u: clamp(3.9px, 0.52vw, 8px);
+  display: grid;
+  grid-template-columns: repeat(30, 1fr);
+  align-items: end;
+  min-width: 900px;
+}
+
+.month li,
+.month a {
+  display: grid;
+  justify-items: center;
+}
+
+.month a {
+  position: relative;
+  text-decoration: none;
+  transition: transform 0.25s var(--ease);
+}
+
+/* Nhãn rộng hơn tháp nên nằm ngoài luồng, không đẩy các cột bên cạnh */
+.month span {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  padding: 7px 14px;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Nhãn lần lượt trên, dưới, trên, dưới nên không đè nhau */
+.month li:is(:nth-child(21), :nth-child(30)) span {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+
+.month li:last-child span {
+  right: 0;
+}
+
+@media (hover: hover) {
+  .month a:hover {
+    transform: translateY(-6px);
+  }
+}

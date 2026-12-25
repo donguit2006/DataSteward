@@ -1027,6 +1027,18 @@
             "title": "Root Cause Table",
             "description": "null khi đáp án là not_an_error"
           },
+          "story": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story",
+            "description": "Chuyện đã thật sự xảy ra trong kịch bản, viết thành câu"
+          },
           "predicted_type": {
             "anyOf": [
               {
@@ -1109,6 +1121,7 @@
           "is_holdout",
           "fault_type",
           "root_cause_table",
+          "story",
           "predicted_type",
           "predicted_table",
           "type_correct",

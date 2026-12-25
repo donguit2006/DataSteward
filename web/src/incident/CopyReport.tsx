@@ -15,15 +15,23 @@ export function CopyReport({ incident, investigation }: { incident: Incident; in
     }
   }
   return (
-    <section className="card" aria-label="Báo cáo sự cố">
-      <p className="card-label">Báo cáo</p>
-      <p>Gồm nguyên nhân, bằng chứng và việc cần làm, để gửi bên cung cấp dữ liệu.</p>
-      <button onClick={copy}>Chép báo cáo</button>
-      {result === 'copied' && <p role="status">✓ Đã chép, dán được ngay.</p>}
+    <section className="task" aria-label="Báo cáo sự cố">
+      <h3>Báo cáo</h3>
+      <p className="note">Gồm nguyên nhân, bằng chứng và việc cần làm, để gửi bên cung cấp dữ liệu.</p>
+      <button className="btn btn-line btn-small" onClick={copy}>
+        Chép báo cáo
+      </button>
+      {result === 'copied' && <p role="status">Đã chép, dán được ngay.</p>}
       {result === 'blocked' && (
-        <label>
+        <label className="field">
           Trình duyệt không cho chép tự động. Hãy chép nội dung dưới đây:
-          <textarea readOnly rows={8} value={report} onFocus={(event) => event.target.select()} />
+          <textarea
+            className="input"
+            readOnly
+            rows={8}
+            value={report}
+            onFocus={(event) => event.target.select()}
+          />
         </label>
       )}
     </section>

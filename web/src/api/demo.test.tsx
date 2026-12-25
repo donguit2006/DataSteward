@@ -52,11 +52,12 @@ it('không ghi được gì, và báo rõ khi không có dữ liệu', async () 
 })
 
 it.each([
-  ['/', 'Dữ liệu ngày 30/10/2026 chưa tin được'],
-  ['/revenue', 'Doanh thu'],
-  ['/incidents', 'Sự cố'],
-  ['/lineage', 'Lineage'],
-  ['/evaluation', 'Đánh giá'],
+  ['/overview', 'Dữ liệu ngày 30/10/2026 chưa tin được'],
+  ['/revenue', '14,82 tỷ từ 26 ngày tin được'],
+  ['/incidents', '4 sự cố chưa xong'],
+  ['/lineage', 'Dấu hiệu lỗi đầu tiên ở raw.payments'],
+  ['/evaluation', 'Agent đúng 30 trên 38 ca khó'],
+  ['/evaluation?suite=main', 'Agent đúng 28 trên 30 ca của bộ chính'],
 ])('mở được trang %s bằng dữ liệu đã lưu', async (path, title) => {
   renderApp(path)
   expect(await screen.findByRole('heading', { level: 1, name: title }, { timeout: 10_000 })).toBeTruthy()
@@ -67,8 +68,9 @@ it.each([
 
 it('trang sự cố có kết luận của agent và không có nút ghi', async () => {
   renderApp('/incidents/1')
-  const conclusion = await screen.findByText('Kết luận của agent', {}, { timeout: 10_000 })
-  expect(within(conclusion.parentElement!).getByText('raw.orders')).toBeTruthy()
+  const conclusion = within(await screen.findByRole('region', { name: 'Kết luận' }, { timeout: 10_000 }))
+  expect(conclusion.getByText('Kết luận của agent')).toBeTruthy()
+  expect(conclusion.getByText('raw.orders')).toBeTruthy()
   expect(screen.queryByRole('button', { name: /Điều tra/ })).toBeNull()
   expect(screen.queryByRole('button', { name: /Xác nhận/ })).toBeNull()
 }, 15_000)

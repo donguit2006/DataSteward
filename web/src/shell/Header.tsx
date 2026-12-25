@@ -1,0 +1,152 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, NavLink, useLocation } from 'react-router'
+import { useReplayMode } from '../api/useReplayMode'
+import { SOURCE_URL } from '../lib/links'
+import './shell.css'
+
+function Logo() {
+  return (
+    <Link className="logo" to="/" aria-label="DataSteward, về trang giới thiệu">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+        <rect x="2" y="11" width="9" height="13" rx="2.6" fill="currentColor" />
+        <rect x="14" y="2" width="9" height="22" rx="2.6" fill="var(--wrong)" />
+      </svg>
+      DataSteward
+    </Link>
+  )
+}
+
+/** Đầu trang của landing, giới thiệu, đăng nhập và đăng ký. */
+export function SiteHeader() {
+  const { moved, away } = useScrollState()
+  const { pathname } = useLocation()
+  const [open, setOpen] = useState(false)
+  // Hai trang này chia đôi màn hình, thanh mục đặt ở giữa sẽ đè lên mép tờ giấy.
+  const split = pathname === '/login' || pathname === '/signup'
+  const close = () => setOpen(false)
+  const links = (
+    <>
+      <Link to="/#dieu-tra" onClick={close}>
+        Cách tìm lỗi
+      </Link>
+      <Link to="/#ket-qua" onClick={close}>
+        Kết quả đo
+      </Link>
+      <NavLink to="/about" onClick={close}>
+        Giới thiệu
+      </NavLink>
+    </>
+  )
+  return (
+    <header
+      className={`top top-wide ${split ? 'top-split' : ''} ${moved || open ? 'top-solid' : ''} ${away && !open ? 'top-away' : ''}`}
+    >
+      <div className="top-bar">
+        <Logo />
+        <nav className="top-links" aria-label="Trang chính">
+          {links}
+        </nav>
+        <div className="top-side">
+          <Link className="top-login" to="/login">
+            Đăng nhập
+          </Link>
+          <Link className="btn btn-small" to="/signup">
+            Tạo tài khoản
+          </Link>
+          <button className="menu-button" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
+            <span className="sr-only">Danh mục</span>
+            <i aria-hidden="true" />
+          </button>
+        </div>
+        {open && (
+          <nav className="menu" id="menu" aria-label="Danh mục">
+            {links}
+            <Link to="/overview">Mở bản demo</Link>
+            <Link to="/login">Đăng nhập</Link>
+          </nav>
+        )}
+      </div>
+    </header>
+  )
+}
+
+const APP_LINKS = [
+  { to: '/overview', label: 'Tổng quan', icon: <path d="M2 11h5v9H2zM8.5 6h5v14h-5zM15 13h5v7h-5z" /> },
+  { to: '/revenue', label: 'Doanh thu', icon: <path d="M2 16h18v4H2zM2 10.5h13v4H2zM2 5h7v4H2z" /> },
+  { to: '/incidents', label: 'Sự cố', icon: <path d="M3 11h9v9H3zM11 2h8v8h-2V4h-6z" /> },
+  { to: '/lineage', label: 'Đường đi', icon: <path d="M2 3h7v7H2zM13 12h7v7h-7zM5 11.5h1.8v3.7H12V17H5z" /> },
+  { to: '/evaluation', label: 'Đánh giá', icon: <path d="M2 2h8v8H2zM12 2h8v8h-8zM2 12h8v8H2zM14 14h4v4h-4z" /> },
+]
+
+/** Đầu trang của phần làm việc. Trên điện thoại, các mục xuống thành thanh dưới đáy màn hình. */
+export function AppHeader() {
+  const replayMode = useReplayMode()
+  const { away } = useScrollState()
+  return (
+    <header className={`top top-solid ${away ? 'top-away' : ''}`}>
+      <div className="top-bar">
+        <Logo />
+        <SlidingNav>
+          {APP_LINKS.map(({ to, label, icon }) => (
+            <NavLink key={to} to={to}>
+              <svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true">
+                {icon}
+              </svg>
+              {label}
+            </NavLink>
+          ))}
+        </SlidingNav>
+        <div className="top-side">
+          {replayMode && <span className="top-note">Bản phát lại, chỉ xem được</span>}
+          <a className="top-source" href={SOURCE_URL}>
+            Mã nguồn
+          </a>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+/** Nền của mục đang mở trượt từ mục cũ sang mục mới, để mắt theo được vừa chuyển đi đâu. */
+function SlidingNav({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null)
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    const nav = ref.current!
+    const measure = () => {
+      const active = nav.querySelector<HTMLElement>('[aria-current="page"]')
+      nav.style.setProperty('--x', `${active?.offsetLeft ?? 0}px`)
+      nav.style.setProperty('--w', `${active?.offsetWidth ?? 0}px`)
+    }
+    measure()
+    void document.fonts?.ready.then(measure) // font tải xong thì bề ngang chữ đổi
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [pathname])
+  return (
+    <nav className="app-links" aria-label="Điều hướng chính" ref={ref}>
+      {children}
+    </nav>
+  )
+}
+
+/** Rời khỏi đầu trang thì thanh có nền; đang cuộn xuống thì thanh trốn đi cho rộng chỗ. */
+function useScrollState() {
+  const [state, setState] = useState({ moved: false, away: false })
+  useEffect(() => {
+    let last = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      const moved = y > 40
+      const away = y > last && y > window.innerHeight * 0.5
+      if (Math.abs(y - last) > 4 || !moved) {
+        last = y
+        setState((old) => (old.moved === moved && old.away === away ? old : { moved, away }))
+      }
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  return state
+}

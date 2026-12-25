@@ -1,0 +1,72 @@
+.lost {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+  align-items: center;
+  gap: var(--s6);
+  min-height: 100svh;
+  padding: 110px var(--side) var(--s7);
+  background: linear-gradient(var(--sky), var(--sky-low));
+}
+
+.lost h1 {
+  font-size: clamp(42px, 5.8vw, 104px);
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+}
+
+.lost .lead {
+  max-width: 44ch;
+  margin-top: var(--s5);
+  color: var(--soft-sky);
+  font-size: 19px;
+}
+
+.lost .row {
+  margin-top: var(--s6);
+}
+
+.lost-picture {
+  width: 100%;
+  max-height: 78svh;
+  overflow: visible;
+}
+
+.lost-hole {
+  fill: none;
+  stroke: var(--wrong-fill);
+  stroke-width: 0.06;
+  stroke-linejoin: round;
+}
+
+.lost-line {
+  fill: none;
+  stroke: var(--wrong-fill);
+  stroke-width: 0.07;
+  stroke-dasharray: 0.2 0.2;
+}
+
+/* Khối lơ lửng, không có chỗ để đáp xuống */
+.lost-block {
+  animation: float 3.2s ease-in-out 2;
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(0.4px);
+  }
+}
+
+@media (max-width: 860px) {
+  .lost {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+  }
+
+  .lost .lead {
+    font-size: 17px;
+  }
+
+  .lost-picture {
+    max-height: 40svh;
+  }
+}

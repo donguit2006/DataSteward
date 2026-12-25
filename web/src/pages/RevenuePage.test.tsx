@@ -39,18 +39,16 @@ it('không cộng ngày chưa tin được vào tổng, và dẫn tới sự c�
     ...noChanges,
   })
   renderApp('/revenue')
-  const total = await screen.findByText('Tổng của các ngày tin được', {}, timeout)
-  expect(within(total.parentElement!).getByText('600 triệu')).toBeTruthy()
-  expect(screen.getByText('1/3')).toBeTruthy()
-
+  expect(await screen.findByRole('heading', { name: '600 triệu từ 1 ngày tin được' }, timeout)).toBeTruthy()
+  expect(screen.getByText(/bỏ qua 2 trong 3 ngày/)).toBeTruthy()
   // Ngày mới nhất hiện số kèm nhãn, để không ai đọc số mà bỏ qua cảnh báo.
-  const latest = screen.getByText('Doanh thu ngày 16/10/2026').parentElement!
-  expect(within(latest).getByText('1,2 tỷ')).toBeTruthy()
-  expect(within(latest).getByText(/Chưa tin được/)).toBeTruthy()
+  expect(screen.getByText(/Ngày mới nhất, 16\/10\/2026, ghi 1,2 tỷ, chưa tin được/)).toBeTruthy()
 
-  const [suspectTable, allDays] = screen.getAllByRole('table', { hidden: true })
-  expect(within(suspectTable).getAllByRole('row')).toHaveLength(2) // tiêu đề và một ngày
-  expect(within(suspectTable).getByRole('link').getAttribute('href')).toBe('/incidents/1')
+  const suspects = within(screen.getByRole('list', { name: 'Ngày chưa tin được' })).getAllByRole('listitem')
+  expect(suspects).toHaveLength(1)
+  expect(suspects[0].textContent).toContain('Báo cáo ghi 1,2 tỷ, khách đã trả 600 triệu. Thừa 600 triệu.')
+  expect(within(suspects[0]).getByRole('link').getAttribute('href')).toBe('/incidents/1')
+  const allDays = screen.getByRole('table', { hidden: true })
   expect(within(allDays).getByText(/Chưa kiểm tra/)).toBeTruthy()
 }, 15_000)
 

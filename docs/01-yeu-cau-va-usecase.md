@@ -12,7 +12,7 @@ Khi số liệu sai, giúp data engineer tìm ra nguyên nhân: loại lỗi, b�
 | Data Analyst (DA) | xem dữ liệu hôm nay có tin được không |
 | Scheduler | Dagster, chạy pipeline theo ngày |
 
-MVP không có đăng nhập. Web chạy local hoặc ở chế độ phát lại (chỉ đọc).
+MVP không có đăng nhập. Web chạy local hoặc ở chế độ phát lại (chỉ đọc). Trang đăng nhập và đăng ký mới là giao diện, chưa có tài khoản thật.
 
 ```mermaid
 flowchart LR

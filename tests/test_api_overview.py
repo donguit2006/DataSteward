@@ -213,6 +213,10 @@ def test_eval_runs(client, conn):
     assert right["trace"] is None and wrong["trace"] == {"steps": []}
     assert (right["confidence"], wrong["confidence"]) == ("high", None)
     assert wrong["fault_type"] == "duplicate_load" and wrong["predicted_type"] == "missing_data"
+    assert (right["story"], wrong["story"]) == (
+        "File đơn hàng bị nạp hai lần.",
+        "File món hàng bị nạp hai lần.",
+    )
 
 
 def test_unknown_eval_run(client, conn):

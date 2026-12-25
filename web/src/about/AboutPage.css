@@ -1,0 +1,268 @@
+/* ---------- hệ thống tháo rời, cuộn tới đâu kể tới đó ---------- */
+.journey {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  background: linear-gradient(var(--sky), var(--sky-low));
+}
+
+.journey-view {
+  position: sticky;
+  top: 0;
+  grid-area: 1 / 2;
+  height: 100svh;
+  overflow: clip;
+}
+
+.journey-words {
+  grid-area: 1 / 1;
+  padding: 0 0 20svh var(--side);
+}
+
+.journey-words header {
+  display: grid;
+  align-content: center;
+  min-height: 100svh;
+  padding-block: 110px 40px;
+}
+
+.journey .lead {
+  max-width: 44ch;
+  margin-top: var(--s5);
+  color: var(--soft-sky);
+  font-size: 19px;
+}
+
+.journey li {
+  display: grid;
+  align-content: center;
+  gap: var(--s4);
+  min-height: 92svh;
+  max-width: 540px;
+  opacity: 0.35;
+  transition: opacity 0.4s;
+}
+
+.journey li.journey-on {
+  opacity: 1;
+}
+
+.journey li h2 {
+  font-size: clamp(30px, 3.1vw, 50px);
+  letter-spacing: -0.04em;
+}
+
+.journey li p {
+  color: var(--soft-sky);
+}
+
+/* Chuyện của các đơn trùng: khối cam đứng trước, như trong hình */
+.journey li .journey-story {
+  position: relative;
+  padding: var(--s4) var(--s5) var(--s4) 54px;
+  border-radius: 20px;
+  background: var(--glass);
+  color: var(--ink);
+  font-weight: 550;
+}
+
+.journey-story::before {
+  content: '';
+  position: absolute;
+  top: 22px;
+  left: 24px;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  background: var(--wrong-fill);
+}
+
+.journey li:last-child .journey-story::before {
+  background: var(--ink);
+}
+
+.journey li .journey-code {
+  font-size: 16px;
+}
+
+/* ---------- phần trên giấy ---------- */
+.about-paper {
+  position: relative;
+  margin-top: -40px;
+  padding: clamp(80px, 7vw, 130px) 0;
+  border-radius: 40px 40px 0 0;
+  background: var(--paper);
+}
+
+.about-paper section + section {
+  margin-top: clamp(80px, 7vw, 130px);
+}
+
+.choices {
+  margin-top: var(--s7);
+}
+
+.choices article {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 4fr);
+  gap: var(--s3) var(--s7);
+  padding-block: var(--s6);
+  border-top: 1px solid var(--line);
+}
+
+.choices h3 {
+  max-width: 14em;
+  font-size: 25px;
+}
+
+.choices h4 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 640;
+}
+
+.choices h4::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--fill);
+}
+
+/* Cái giá là phần bị bớt đi, nên khối chỉ còn khung */
+.choices .choice-cost h4::before {
+  background: none;
+  box-shadow: inset 0 0 0 2.5px var(--fill);
+}
+
+.choices p {
+  margin-top: 6px;
+  color: var(--soft);
+}
+
+.about-split {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: var(--s5) var(--s7);
+}
+
+.about-split h2 {
+  max-width: 11em;
+}
+
+.running div,
+.about-limits li,
+.reading li {
+  border-top: 1px solid var(--line);
+}
+
+.running div {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--s1) var(--s5);
+  padding-block: 20px;
+}
+
+.running dt {
+  font-size: 19px;
+  font-weight: 640;
+}
+
+.running dd,
+.about-limits li {
+  max-width: 66ch;
+  color: var(--soft);
+}
+
+.about-limits li {
+  max-width: none;
+  padding-block: 18px;
+}
+
+.reading a {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--s1) var(--s5);
+  padding-block: 20px;
+  color: var(--soft);
+  text-decoration: none;
+  transition: padding-left 0.25s var(--ease);
+}
+
+.reading b {
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 640;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+
+@media (hover: hover) {
+  .reading a:hover {
+    padding-left: 14px;
+  }
+}
+
+.about-end {
+  margin-top: var(--s8);
+}
+
+@media (max-width: 860px) {
+  .journey {
+    grid-template-columns: minmax(0, 1fr);
+    background: var(--sky); /* một màu, để hình ghim ở trên không lộ mép */
+  }
+
+  /* Hình ghim ở nửa trên, chữ trôi qua bên dưới */
+  .journey-view {
+    z-index: 1;
+    grid-area: auto;
+    height: 46svh;
+    padding-top: 60px;
+    background: linear-gradient(var(--sky) 88%, transparent);
+  }
+
+  .journey-words {
+    grid-area: auto;
+    padding: 0 var(--side) 12svh;
+  }
+
+  .journey-words header {
+    align-content: start;
+    min-height: 0;
+    padding-block: var(--s4) var(--s8);
+  }
+
+  .journey .lead {
+    margin-top: var(--s4);
+    font-size: 17px;
+  }
+
+  .journey li {
+    align-content: start;
+    min-height: 62svh;
+    padding-top: var(--s5);
+  }
+
+  .machine text {
+    display: none;
+  }
+
+  .about-paper {
+    margin-top: -28px;
+    border-radius: 28px 28px 0 0;
+  }
+
+  .choices article,
+  .about-split,
+  .running div,
+  .reading a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .choices article {
+    gap: var(--s4);
+  }
+}

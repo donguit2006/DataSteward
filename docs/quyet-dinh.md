@@ -63,7 +63,7 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **API trả 503 `llm_not_configured`** nếu chưa có API key, trước khi tạo bản ghi điều tra.
 - **Duyệt lại một lần điều tra cũ** không đổi trạng thái sự cố; trạng thái theo lần mới nhất.
 - **Khi API khởi động, mọi lần `running` bị đánh dấu `failed`.** Hệ quả: khởi động lại API trong lúc đang chạy `investigate` bằng CLI sẽ đóng cả lần đó. Chấp nhận vì chỉ có một người dùng.
-- **Màu theo chế độ sáng/tối của hệ điều hành.** Không có nút đổi.
+- **Màu theo chế độ sáng/tối của hệ điều hành.** Không có nút đổi. (Đã bỏ khi làm lại giao diện.)
 
 ## Giai đoạn 7
 
@@ -189,7 +189,7 @@ Rút ra từ lần đầu chạy với LLM thật (`solar-pro-4`), trên các ca
 - **Độ tin cậy xét theo sự cố, không theo luật.** Ngày còn sự cố chưa `resolved` là chưa tin được. Nếu xét theo luật thì ngày xả kho thật sẽ bị đánh dấu mãi, dù người phụ trách đã đóng với lý do "không phải lỗi".
 - **`confirmed` vẫn là chưa tin được.** Biết nguyên nhân nhưng chưa sửa thì con số vẫn sai.
 - **Tách "chưa kiểm tra" khỏi "tin được".** Không có sự cố có thể chỉ vì chưa ai kiểm tra ngày đó.
-- **Vẫn hiện con số của ngày chưa tin được,** kèm nhãn và cột gạch chéo. Giấu đi thì người xem không biết số nào đang sai, sai bao nhiêu. Tổng ở đầu trang chỉ cộng các ngày tin được.
+- **Vẫn hiện con số của ngày chưa tin được,** kèm nhãn và màu riêng. Giấu đi thì người xem không biết số nào đang sai, sai bao nhiêu. Tổng ở đầu trang chỉ cộng các ngày tin được.
 - **Không dùng chênh lệch giữa doanh thu và tiền đã thu để kết luận.** Hai số lệch thì chắc chắn có chuyện, nhưng bằng nhau chưa chắc đúng: hai file cùng thiếu thì hai số cùng thấp.
 - **Độ tin cậy tính lúc đọc, không lưu vào `mart`.** Sự cố đổi trạng thái thì trang đổi theo ngay, không phải chạy lại dbt.
 - **Ngày có sự cố luôn hiện ra, kể cả khi chưa có doanh thu.** `agg_daily_revenue` chỉ có tới ngày của đơn cuối cùng. Nếu file đơn hàng mới nhất không tới mà bỏ qua ngày đó, trang sẽ lấy ngày hôm trước làm "mới nhất, tin được".
@@ -218,12 +218,23 @@ Rút ra từ lần đầu chạy với LLM thật (`solar-pro-4`), trên các ca
 
 ## Giao diện (25/12/2026)
 
-- **Một quy ước cho mọi trang:** ô đặc là tin được, gạch chéo là chưa tin được. Gạch chéo không dùng để trang trí, và luôn đi kèm chữ.
-- **Trang tổng quan mở đầu bằng câu trả lời,** "Dữ liệu ngày … tin được" hay "chưa tin được", rồi tới dải 30 ngày. Biểu đồ số luật đạt bị bỏ vì ngày nào cũng gần bằng nhau.
+- **Trang tổng quan mở đầu bằng câu trả lời,** "Dữ liệu ngày … tin được" hay "chưa tin được", rồi tới 30 ngày gần nhất. Biểu đồ số luật đạt bị bỏ vì ngày nào cũng gần bằng nhau.
 - **Tổng quan và doanh thu dùng chung định nghĩa "tin được".** Trước đây ngày đã đóng với lý do "không phải lỗi" vẫn bị ghi "Có vấn đề" ở trang tổng quan nhưng "Tin được" ở trang doanh thu.
 - **"Bị ảnh hưởng" tính theo bảng, không theo từng dòng hay từng cột.** Sơ đồ của dbt chỉ biết tới bảng. Vì vậy `dim_date` cũng bị đánh dấu khi đơn hàng lỗi, dù thực ra ngày tháng vẫn đúng. Báo thừa an toàn hơn báo thiếu.
-- **Dùng font có sẵn của hệ điều hành,** không thêm thư viện và không tải từ bên ngoài.
 - **Gộp các mục nhỏ thành "Các nơi khác"** khi có hơn 8 thành phố. Dữ liệu thật có thể có hàng nghìn.
+
+## Làm lại giao diện từ đầu (25/12/2026)
+
+- **Một khối là một thứ đếm được:** một đơn hàng, một ca chấm, một bảng. Khối trắng hoặc xanh tím là đúng, khối cam là sai hoặc chưa tin được, khung rỗng là chỗ thiếu. Màu cam không dùng để trang trí, và luôn đi kèm chữ. Quy ước này thay cho dấu gạch chéo trước đây.
+- **Hình trên nền trời, chữ và bảng trên nền giấy, phần của agent trên nền tím đậm.** Người duyệt phân biệt được đâu là số đo của hệ thống, đâu là lời của LLM.
+- **Trang Tổng quan dời từ `/` sang `/overview`,** vì `/` là trang đầu để giới thiệu. Địa chỉ các trang khác giữ nguyên, nên link trong tin cảnh báo vẫn đúng.
+- **Thêm bốn gói cho web:** `three` (cảnh 3D ở trang đầu), `gsap` (nối cảnh với vị trí cuộn), và hai font Mona Sans, JetBrains Mono. Font nằm trong gói nên trang không tải gì từ bên ngoài. `three` dùng giấy phép MIT, font dùng OFL. `gsap` dùng miễn phí được nhưng theo giấy phép riêng của hãng, không phải mã nguồn mở.
+- **3D chỉ có ở trang đầu và tải riêng,** khoảng 190 KB sau khi nén. Các trang làm việc vẽ khối bằng SVG. Máy không có WebGL vẫn đọc được trọn câu chuyện.
+- **Chỉ một bộ màu sáng.** Hình khối dựa vào ánh sáng và bóng đổ, nên bản nền tối gần như phải vẽ và kiểm lại từ đầu.
+- **Đăng nhập và đăng ký mới là giao diện.** Làm thật thì cần bảng người dùng, băm mật khẩu, phiên đăng nhập và phân quyền ở API, là phần ngoài phạm vi của MVP. Trang không gửi hay lưu gì, và nói rõ điều đó trước khi người xem gõ.
+- **API có thêm `story` cho từng ca chấm,** kể chuyện đã xảy ra bằng một câu. Câu này soạn từ tham số của kịch bản nên không lệch với đáp án, và chỉ có ở API kết quả chấm. Agent không thấy.
+- **Số liệu trên trang đầu chép sẵn vào `facts.ts`,** để trang hiện ngay cả khi API đang tắt. Có test so lại với dữ liệu demo.
+- **Ảnh xem trước năm trang chụp từ dữ liệu demo,** nằm ở `web/src/landing/screens`. Giao diện đổi thì phải chụp lại bằng tay.
 
 ## Dữ liệu thật (25/12/2026)
 

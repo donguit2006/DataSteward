@@ -1,0 +1,76 @@
+.methods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--s5) var(--s6);
+  margin-top: var(--s5);
+}
+
+.method-towers {
+  display: flex;
+  gap: var(--s4);
+  margin-bottom: var(--s4);
+}
+
+.method-towers figure {
+  flex: 0 1 150px;
+}
+
+.method-towers svg {
+  width: 100%;
+  overflow: visible;
+}
+
+.method-towers figcaption {
+  margin-top: var(--s2);
+  color: var(--soft-sky);
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.method-towers b {
+  display: block;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 660;
+  letter-spacing: -0.02em;
+}
+
+.methods h2 {
+  font-size: 24px;
+}
+
+.methods p {
+  color: var(--soft-sky);
+  max-width: 30ch;
+}
+
+.methods .method-score {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Chia 2 x 2, để không có phương pháp nào đứng lẻ một hàng */
+@media (max-width: 980px) {
+  .methods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s6) var(--s5);
+  }
+}
+
+@media (max-width: 860px) {
+  .method-towers {
+    gap: var(--s2);
+  }
+
+  .methods h2 {
+    font-size: 20px;
+  }
+
+  .methods p {
+    font-size: 15px;
+  }
+
+  .method-towers figcaption {
+    font-size: 14px;
+  }
+}

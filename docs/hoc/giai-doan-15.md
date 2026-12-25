@@ -30,7 +30,7 @@ Pipeline tính doanh thu từng ngày nhưng web không hiện ở đâu. Ngư�
 - **Hai nguồn độc lập cho cùng một số.** Lỗi ở một nguồn thường không xảy ra ở nguồn kia, nên đặt cạnh nhau là thấy. Nhưng đây chỉ là dấu hiệu: bằng nhau chưa chắc đúng.
 - **Dựa vào sự cố, không dựa vào luật.** Luật chỉ biết số liệu lạ. Người phụ trách mới biết lạ vì sai hay vì xả kho thật.
 - **Hiện số kèm cảnh báo thay vì giấu.** Người xem cần biết có chuyện gì và bấm được tới sự cố.
-- **Không chỉ dựa vào màu.** Cột chưa tin được có gạch chéo, nhãn có chữ, và có bảng số để đọc.
+- **Không chỉ dựa vào màu.** Cột chưa tin được có nhãn bằng chữ, danh sách riêng, và có bảng số để đọc.
 
 ## Chạy thử
 
@@ -38,7 +38,7 @@ Pipeline tính doanh thu từng ngày nhưng web không hiện ở đâu. Ngư�
 uv run datasteward demo --yes
 ```
 
-Lệnh này xóa dữ liệu trong `raw` và `ops` rồi nạp lại dữ liệu mẫu. Mở trang **Doanh thu**: bốn ngày 16, 21, 26 và 30/10 bị gạch chéo. Sửa sự cố theo README rồi tải lại trang, bốn cột đó trở lại bình thường.
+Lệnh này xóa dữ liệu trong `raw` và `ops` rồi nạp lại dữ liệu mẫu. Mở trang **Doanh thu**: bốn ngày 16, 21, 26 và 30/10 có cột màu cam. Sửa sự cố theo README rồi tải lại trang, bốn cột đó trở lại bình thường.
 
 ## Câu hỏi phỏng vấn
 

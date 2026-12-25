@@ -2,136 +2,151 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  ComposedChart,
-  Legend,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
+  type TooltipContentProps,
 } from 'recharts'
 import type { RevenueDay } from '../api/client'
-import { formatDate, formatMoney, formatNumber, trustLabels } from '../lib/labels'
+import { formatDate, formatDay, formatMoney, formatNumber, trustLabels } from '../lib/labels'
+import './charts.css'
 
-const axis = { stroke: 'var(--border)', tick: { fill: 'var(--muted)', fontSize: 13 }, tickLine: false }
-const tooltip = {
-  contentStyle: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 6 },
-  itemStyle: { color: 'var(--text)' },
-  labelStyle: { color: 'var(--muted)' },
-}
-const legendText = (value: string) => <span style={{ color: 'var(--text)' }}>{value}</span>
-const shortDate = (value: string) => formatDate(value).slice(0, 5)
-
-/** Một đường, trục riêng: các bảng chênh nhau nhiều lần nên không vẽ chung một trục. */
-export function RowsChart({ data }: { data: { business_date: string; rows: number | null }[] }) {
-  return (
-    <ResponsiveContainer width="100%" height={130}>
-      <LineChart data={data} syncId="rows" margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke="var(--border)" />
-        <XAxis dataKey="business_date" tickFormatter={shortDate} minTickGap={30} {...axis} />
-        <YAxis width={48} tickFormatter={formatNumber} tickCount={4} axisLine={false} {...axis} />
-        <Tooltip
-          {...tooltip}
-          labelFormatter={(label) => formatDate(String(label))}
-          formatter={(value) => [formatNumber(Number(value)), 'Số dòng']}
-        />
-        <Line
-          dataKey="rows"
-          stroke="var(--series-1)"
-          strokeWidth={2}
-          dot={false}
-          activeDot={{ r: 4 }}
-          isAnimationActive={false}
-        />
-      </LineChart>
-    </ResponsiveContainer>
-  )
+/** Mỗi khối đại diện cho bao nhiêu tiền: số tròn nhỏ nhất để cột cao nhất không quá 25 khối. */
+function moneyPerBlock(most: number) {
+  for (let power = 1; ; power *= 10) {
+    for (const step of [1, 2.5, 5]) if (step * power * 25 >= most) return step * power
+  }
 }
 
-const TRUST_FILLS: Record<RevenueDay['trust'], string> = {
-  ok: 'var(--series-1)',
-  suspect: 'url(#suspect)',
-  unchecked: 'var(--neutral)',
-}
-
-/** Mỗi ngày một cột, tô theo độ tin cậy. Ngày chưa tin được có thêm gạch chéo để không chỉ dựa vào màu. */
+/**
+ * Mỗi ngày một cột khối, vạch đậm là tiền khách đã trả. Ngày nào hai số lệch nhau thì thấy ngay:
+ * cột vượt qua vạch là thừa, khung trống nằm giữa cột và vạch là thiếu.
+ */
 export function RevenueChart({ data }: { data: RevenueDay[] }) {
-  const trusts = (['ok', 'suspect', 'unchecked'] as const).filter((trust) =>
-    data.some((day) => day.trust === trust),
-  )
+  const most = Math.max(1, ...data.flatMap((day) => [day.revenue, day.paid_amount]))
+  const block = moneyPerBlock(most)
+  const top = Math.ceil(most / block + 1) * block
   return (
-    <ResponsiveContainer width="100%" height={300}>
-      <ComposedChart data={data} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
-        <defs>
-          <pattern id="suspect" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="7" height="7" fill="var(--critical)" />
-            <rect width="3" height="7" fill="var(--critical-soft)" />
-          </pattern>
-        </defs>
-        <CartesianGrid vertical={false} stroke="var(--border)" />
-        <XAxis dataKey="order_date" tickFormatter={shortDate} minTickGap={30} {...axis} />
-        <YAxis width={80} tickFormatter={formatMoney} axisLine={false} {...axis} />
-        <Tooltip
-          {...tooltip}
-          cursor={{ fill: 'var(--tint)' }}
-          labelFormatter={(label) => formatDate(String(label))}
-          formatter={(value, name) => [`${formatNumber(Number(value))} VND`, name]}
-        />
-        <Legend formatter={legendText} iconType="square" />
-        {trusts.map((trust) => (
-          <Bar
-            key={trust}
-            dataKey={(day: RevenueDay) => (day.trust === trust ? day.revenue : null)}
-            name={`Doanh thu, ${trustLabels[trust].toLowerCase()}`}
-            stackId="revenue"
-            fill={TRUST_FILLS[trust]}
-            radius={[4, 4, 0, 0]}
-            maxBarSize={24}
-            isAnimationActive={false}
-          />
-        ))}
-        <Line
-          dataKey="paid_amount"
-          name="Tiền đã thu"
-          stroke="var(--text)"
-          strokeWidth={2}
-          dot={{ r: 3, fill: 'var(--text)', stroke: 'var(--surface)' }}
-          activeDot={{ r: 5 }}
-          isAnimationActive={false}
-        />
-      </ComposedChart>
-    </ResponsiveContainer>
+    <>
+      <div className="revenue-chart">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }} barCategoryGap="22%">
+            <CartesianGrid vertical={false} stroke="rgb(255 255 255 / 0.4)" />
+            <XAxis
+              dataKey="order_date"
+              tickFormatter={(date: string) => formatDay(date).slice(0, 2)}
+              interval="equidistantPreserveStart"
+              minTickGap={6}
+              tick={{ fill: 'var(--soft-sky)', fontSize: 15 }}
+              axisLine={{ stroke: 'var(--ink)', strokeWidth: 1.5 }}
+              tickLine={false}
+            />
+            <YAxis
+              domain={[0, top]}
+              ticks={Array.from({ length: Math.floor(top / (10 * block)) + 1 }, (_, k) => k * 10 * block)}
+              tickFormatter={formatMoney}
+              width={78}
+              tick={{ fill: 'var(--soft-sky)', fontSize: 15 }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <Tooltip content={DayTip} cursor={{ fill: 'rgb(255 255 255 / 0.25)' }} isAnimationActive={false} />
+            <Bar
+              dataKey="revenue"
+              isAnimationActive={false}
+              shape={(props: unknown) => <BlockColumn {...(props as ColumnProps)} block={block} top={top} />}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <ul className="revenue-legend">
+        <li>Mỗi khối là {formatMoney(block)} doanh thu</li>
+        <li className="legend-suspect">Ngày chưa tin được, đừng dùng để báo cáo</li>
+        <li className="legend-paid">Tiền khách đã trả</li>
+      </ul>
+    </>
   )
 }
 
-type Series = { key: string; name: string; color: string }
+type ColumnProps = {
+  x: number
+  width: number
+  background: { y: number; height: number }
+  payload: RevenueDay
+  index: number
+}
 
-export function AccuracyChart({ data, series }: { data: Record<string, unknown>[]; series: Series[] }) {
+function BlockColumn({
+  x,
+  width,
+  background,
+  payload,
+  index,
+  block,
+  top,
+}: ColumnProps & { block: number; top: number }) {
+  const ground = background.y + background.height
+  const step = (block / top) * background.height
+  const gap = Math.min(2, step * 0.2)
+  const radius = Math.min(4, width / 4, step / 4)
+  const overhang = Math.min(5, width * 0.25)
+  /** Các khối từ mức tiền này tới mức tiền kia; khối trên cùng có thể bị cắt dở. */
+  const stack = (from: number, to: number, className: string, part = 1) => {
+    const blocks = []
+    for (let level = Math.floor(from / block); level * block < to; level++) {
+      const low = Math.max(from / block, level)
+      const high = Math.min(to / block, level + 1)
+      blocks.push(
+        <rect
+          key={level}
+          x={x}
+          y={ground - high * step + gap / 2}
+          width={width * part}
+          height={Math.max(1, (high - low) * step - gap)}
+          rx={radius}
+        />,
+      )
+    }
+    return <g className={className}>{blocks}</g>
+  }
   return (
-    <ResponsiveContainer width="100%" height={280}>
-      <BarChart data={data} margin={{ top: 6, right: 8, left: 0, bottom: 0 }} barGap={2}>
-        <CartesianGrid vertical={false} stroke="var(--border)" />
-        <XAxis dataKey="label" {...axis} />
-        <YAxis width={48} domain={[0, 100]} unit="%" axisLine={false} {...axis} />
-        <Tooltip
-          {...tooltip}
-          cursor={{ fill: 'var(--tint)' }}
-          formatter={(value, name) => [`${formatNumber(Number(value))}%`, name]}
-        />
-        <Legend formatter={legendText} iconType="square" />
-        {series.map(({ key, name, color }) => (
-          <Bar
-            key={key}
-            dataKey={key}
-            name={name}
-            fill={color}
-            radius={[4, 4, 0, 0]}
-            maxBarSize={28}
-            isAnimationActive={false}
-          />
-        ))}
-      </BarChart>
-    </ResponsiveContainer>
+    <g className={`column column-${payload.trust}`} style={{ animationDelay: `${index * 14}ms` }}>
+      {stack(0, payload.revenue, 'column-side')}
+      {stack(0, payload.revenue, 'column-front', 0.74)}
+      {payload.trust === 'suspect' && stack(payload.revenue, payload.paid_amount, 'column-missing')}
+      <rect
+        className="paid-mark"
+        x={x - overhang}
+        y={ground - (payload.paid_amount / block) * step - 2}
+        width={width + 2 * overhang}
+        height={4}
+        rx={2}
+      />
+    </g>
+  )
+}
+
+function DayTip({ active, payload }: TooltipContentProps) {
+  const day = payload?.[0]?.payload as RevenueDay | undefined
+  if (!active || !day) return null
+  const gap = day.revenue - day.paid_amount
+  return (
+    <div className="chart-tip">
+      <b>Ngày {formatDate(day.order_date)}</b>
+      <dl>
+        <dt>Doanh thu</dt>
+        <dd>{formatNumber(day.revenue)} đ</dd>
+        <dt>Khách đã trả</dt>
+        <dd>{formatNumber(day.paid_amount)} đ</dd>
+        {gap !== 0 && (
+          <>
+            <dt>{gap > 0 ? 'Thừa' : 'Thiếu'}</dt>
+            <dd>{formatNumber(Math.abs(gap))} đ</dd>
+          </>
+        )}
+      </dl>
+      <p className={day.trust === 'suspect' ? 'status status-wrong' : 'status'}>{trustLabels[day.trust]}</p>
+    </div>
   )
 }

@@ -21,6 +21,26 @@ export const trustLabels: Record<RevenueDay['trust'], string> = {
   unchecked: 'Chưa kiểm tra',
 }
 
+/** Năm file nguồn, theo thứ tự hay xem nhất. */
+export const tableLabels = {
+  orders: 'Đơn hàng',
+  order_items: 'Món hàng',
+  payments: 'Thanh toán',
+  customers: 'Khách hàng',
+  products: 'Sản phẩm',
+}
+
+/** Mỗi luật kiểm tra viết thành một câu về dữ liệu đúng. */
+export const ruleLabels: Record<string, string> = {
+  file_loaded: 'File gửi gần nhất phải nạp được',
+  schema_match: 'Cột và kiểu phải giống lần nạp trước',
+  not_null_keys: 'Cột khóa và cột tiền không được trống',
+  unique_order_id: 'Mã đơn không được lặp lại',
+  fk_order_customer: 'Đơn phải trỏ tới khách có thật',
+  row_count_daily: 'Số dòng phải gần với mọi ngày',
+  avg_amount_daily: 'Tiền trung bình phải gần với mọi ngày',
+}
+
 export const causeLabels: Record<string, string> = {
   duplicate_load: 'Nạp trùng',
   missing_data: 'Thiếu dữ liệu',
@@ -51,8 +71,8 @@ export const familyLabels: Record<string, string> = {
   order_amount_high: 'Tiền trung bình tăng, chỉ đơn hàng',
   volume_low: 'Số dòng giảm ở cả ba bảng',
   payment_count_low: 'Số dòng giảm, chỉ thanh toán',
-  line_count_low: 'Số dòng giảm, chỉ dòng hàng',
-  line_count_high: 'Số dòng tăng, chỉ dòng hàng',
+  line_count_low: 'Số dòng giảm, chỉ món hàng',
+  line_count_high: 'Số dòng tăng, chỉ món hàng',
   payment_count_high: 'Số dòng tăng, chỉ thanh toán',
 }
 
@@ -91,6 +111,9 @@ export const formatPercent = (value: number) =>
 
 /** Ngày nghiệp vụ dạng YYYY-MM-DD, không qua Date để khỏi lệch múi giờ. */
 export const formatDate = (value: string) => value.split('-').reverse().join('/')
+
+/** Ngày và tháng, dùng khi năm đã nêu ở gần đó: "16/10". */
+export const formatDay = (value: string) => formatDate(value).slice(0, 5)
 
 export const formatTime = (value: string) =>
   new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })

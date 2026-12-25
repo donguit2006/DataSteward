@@ -55,7 +55,6 @@ Mở http://localhost:4173/DataSteward/.
 
 - Dữ liệu đứng yên ở lúc lưu. Không bấm điều tra hay duyệt được.
 - Mở thẳng một link như `/DataSteward/incidents/1` thì GitHub Pages trả mã 404 kèm nội dung trang. Người xem vẫn thấy đúng trang, nhưng công cụ tìm kiếm có thể bỏ qua. Trang chủ thì trả mã 200 bình thường.
-- Chưa chạy trên GitHub Pages thật. Đã thử với một máy chủ nhỏ làm giống cách Pages phục vụ file.
 
 ## Câu hỏi phỏng vấn
 

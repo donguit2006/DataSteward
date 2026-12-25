@@ -1,0 +1,67 @@
+/* Cạnh một khối: vừa bề ngang được chia, vừa chiều cao --tall */
+.figure > * {
+  --u: min(var(--most), calc(100cqw / var(--wide)), calc(var(--tall, 280px) / var(--high)));
+}
+
+.figure {
+  container-type: inline-size;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s5);
+}
+
+.figure-part {
+  display: grid;
+  gap: var(--s2);
+}
+
+.figure-drawing {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(0.7 * var(--u));
+}
+
+.figure-part > p {
+  max-width: 34ch;
+  color: var(--soft-sky);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.figure-part b {
+  color: var(--ink);
+  font-weight: 620;
+}
+
+.figure-part code {
+  display: block;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.floor-tiles {
+  fill: rgb(255 255 255 / 0.22);
+}
+
+.tower .floor-tiles {
+  stroke: #fff;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.on-paper .tower .floor-tiles {
+  stroke: var(--fill);
+}
+
+/* Lớp bản sao nhấc lên khỏi lớp gốc */
+.floor-copy {
+  transform: translateY(calc(-1 * var(--lift)));
+  animation: lift 1s 0.25s var(--ease) backwards;
+}
+
+@keyframes lift {
+  from {
+    transform: none;
+  }
+}

@@ -1,25 +1,17 @@
-type Tone = 'good' | 'warning' | 'critical' | 'neutral' | 'active'
-
-const ICONS: Record<Tone, string> = { good: '✓', warning: '!', critical: '✕', neutral: '–', active: '●' }
-
-const TONES: Record<string, Tone> = {
-  open: 'critical',
-  investigating: 'active',
-  awaiting_review: 'warning',
-  confirmed: 'active', // biết nguyên nhân, dữ liệu chưa sửa
-  rejected: 'neutral',
-  resolved: 'good',
-  running: 'active',
-  done: 'good',
-  failed: 'critical',
+/** Hình khối nhỏ trước chữ: đặc là xong, cam là cần xử lý, viền cam là chờ người, nhấp nháy là đang chạy. */
+const LOOKS: Record<string, string> = {
+  open: 'status-wrong',
+  investigating: 'status-wrong status-live',
+  awaiting_review: 'status-waiting',
+  confirmed: 'status-waiting', // biết nguyên nhân, dữ liệu chưa sửa
+  rejected: 'status-idle',
+  resolved: '',
+  running: 'status-wrong status-live',
+  done: '',
+  failed: 'status-wrong',
 }
 
-/** Trạng thái luôn có biểu tượng và chữ, không chỉ dựa vào màu. */
+/** Trạng thái luôn có chữ, không chỉ dựa vào màu. */
 export function StatusBadge({ status, label }: { status: string; label: string }) {
-  const tone = TONES[status] ?? 'neutral'
-  return (
-    <span className={`badge badge-${tone}`}>
-      <span aria-hidden="true">{ICONS[tone]}</span> {label}
-    </span>
-  )
+  return <span className={`status ${LOOKS[status] ?? 'status-idle'}`}>{label}</span>
 }

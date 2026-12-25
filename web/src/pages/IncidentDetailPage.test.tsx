@@ -1,8 +1,17 @@
 import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, it, vi } from 'vitest'
-import { incident, investigation, investigationSummary, mockApi, renderApp, step } from '../test-utils'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import {
+  incident,
+  investigation,
+  investigationSummary,
+  mockApi,
+  renderApp,
+  step,
+  stubBrowserApis,
+} from '../test-utils'
 
+beforeEach(stubBrowserApis)
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -30,9 +39,15 @@ it('bấm Điều tra, xem các bước rồi xác nhận kết luận', async (
 
   await userEvent.click(screen.getByRole('button', { name: 'Điều tra' }))
   expect(await screen.findByRole('heading', { name: 'Nạp trùng' })).toBeTruthy()
+
+  // Bấm vào bằng chứng thì mở đúng bước đã sinh ra nó, rồi quay lại kết luận được.
+  const evidence = screen.getByRole('link', { name: 'Bước 1' })
+  expect(evidence.getAttribute('href')).toBe('/incidents/1#step-1')
+  await userEvent.click(evidence)
   expect(screen.getByText(/File bị nạp hai lần/)).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Bước 1' }).getAttribute('href')).toBe('#step-1')
   expect(screen.getByRole('cell', { name: '522' })).toBeTruthy()
+  await userEvent.click(screen.getByRole('link', { name: /^Kết luận/ }))
+  expect(screen.getByRole('heading', { name: 'Nạp trùng' })).toBeTruthy()
 
   await userEvent.type(screen.getByLabelText(/Ghi chú/), 'đúng rồi')
   await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
@@ -135,7 +150,7 @@ it('sự cố tự đóng thì nói rõ vì mọi luật đã đạt', async () 
   })
   renderApp('/incidents/1')
   expect(await screen.findByText(/mọi luật đều đạt/)).toBeTruthy()
-  expect(screen.getByRole('cell', { name: 'unique_order_id' })).toBeTruthy()
+  expect(screen.getByText('unique_order_id')).toBeTruthy()
   const affected = screen.getByRole('link', { name: 'mart.agg_daily_revenue' })
   expect(affected.getAttribute('href')).toBe('/lineage?table=mart.agg_daily_revenue')
   expect(screen.queryByRole('button', { name: /Điều tra|Đóng/ })).toBeNull()
@@ -153,7 +168,7 @@ it('hiện ngày và số dòng trước, cột lý do chỉ có khi lần nạp
         body: { ...investigation, steps: [{ ...step, tool_name: 'get_load_history', tool_result: { loads } }] },
       },
     })
-    renderApp('/incidents/1')
+    renderApp('/incidents/1#step-1')
   }
   show([load])
   expect(await screen.findByText('1 lần nạp')).toBeTruthy()
@@ -197,6 +212,7 @@ it('dễ đọc: số có dấu ngăn, tên cột trong dấu ` là mã, thay đ
   const conclusion = await screen.findByRole('region', { name: 'Kết luận' })
   expect(within(conclusion).getByText('amount').tagName).toBe('CODE')
   expect(conclusion.textContent).toContain('Nguồn đổi tên cột amount.')
+  await userEvent.click(screen.getByRole('link', { name: 'Bước 1' }))
   expect(screen.getByText('method (text → integer)')).toBeTruthy()
   expect(screen.getByText('paid_amount')).toBeTruthy()
 })
@@ -221,7 +237,7 @@ it('nhắc lại sự cố trước có cùng cảnh báo, chỉ khi có', async
   expect(screen.queryByText('Cảnh báo giống hệt từng gặp')).toBeNull()
 })
 
-it('hiện thẳng lý do file không dùng được, không bắt bấm Xem', async () => {
+it('hiện thẳng lý do file không dùng được, không bắt mở số đo gốc', async () => {
   const reason = 'không tìm thấy file'
   const checks = [
     { ...incident.checks[0], details: { sample: [] } },
@@ -230,7 +246,7 @@ it('hiện thẳng lý do file không dùng được, không bắt bấm Xem', a
   mockApi({ 'GET /api/incidents/1': { body: { ...incident, checks } } })
   renderApp('/incidents/1')
   expect(await screen.findByText(reason)).toBeTruthy()
-  expect(screen.getAllByText('Xem')).toHaveLength(1)
+  expect(screen.getAllByText('Xem số đo gốc')).toHaveLength(1)
 })
 
 it('chép báo cáo, hoặc đưa chữ ra để chép tay khi trình duyệt không cho', async () => {
@@ -249,4 +265,16 @@ it('chép báo cáo, hoặc đưa chữ ra để chép tay khi trình duyệt kh
   await user.click(button)
   const manual = await screen.findByLabelText<HTMLTextAreaElement>(/Trình duyệt không cho chép/)
   expect(manual.value).toContain('**Nạp trùng** ở `raw.orders`')
+})
+
+it('đường link có số bước thì mở đúng bước đó, kể cả bước bị trả lại', async () => {
+  const refused = { ...step, step_no: 2, hypothesis: 'Xóa dòng trùng', tool_result: null, error: 'chỉ nhận SELECT' }
+  mockApi({
+    'GET /api/incidents/1': { body: { ...incident, investigations: [investigationSummary] } },
+    'GET /api/investigations/7': { body: { ...investigation, steps: [step, refused] } },
+  })
+  renderApp('/incidents/1#step-2')
+  expect(await screen.findByRole('heading', { name: 'Xóa dòng trùng' })).toBeTruthy()
+  expect(screen.getByText('Bị trả lại: chỉ nhận SELECT')).toBeTruthy()
+  expect(screen.queryByRole('region', { name: 'Kết luận' })).toBeNull()
 })

@@ -1,0 +1,24 @@
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.marks i {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--fill);
+}
+
+.marks .mark-wrong {
+  background: var(--wrong-fill);
+}
+
+@media (max-width: 860px) {
+  .marks i {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+  }
+}

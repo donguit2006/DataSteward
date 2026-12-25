@@ -1,0 +1,101 @@
+.eval-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--s4) var(--s6);
+}
+
+.eval-lead .lead {
+  flex: 1 1 520px;
+}
+
+/* ---------- chọn bộ ca ---------- */
+.eval-suites {
+  display: flex;
+  gap: var(--s1);
+  padding: var(--s1);
+  border-radius: 99px;
+  background: var(--glass);
+}
+
+.eval-suites a {
+  padding: 10px 22px;
+  border-radius: 99px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+
+.eval-suites a[aria-current] {
+  background: var(--ink);
+  color: #fff;
+}
+
+@media (hover: hover) {
+  .eval-suites a:hover:not([aria-current]) {
+    background: rgb(28 23 74 / 0.08);
+  }
+}
+
+.eval-warnings {
+  margin-top: var(--s5);
+}
+
+/* ---------- hàng có dãy ô ở giữa ---------- */
+.eval-rows {
+  display: grid;
+}
+
+.eval-rows li {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s3) var(--s5);
+  padding-block: var(--s4);
+  border-top: 1px solid var(--line);
+}
+
+.eval-rows h3 {
+  font-size: 18px;
+}
+
+.eval-rows b {
+  font-size: 23px;
+  font-weight: 660;
+  letter-spacing: -0.03em;
+}
+
+.pair-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 11px;
+}
+
+.pair-marks .marks {
+  gap: 3px;
+}
+
+/* ---------- bảng so sánh ---------- */
+.compare {
+  min-width: 720px;
+}
+
+.compare th:first-child {
+  width: 34%;
+}
+
+.compare tbody th {
+  font-weight: 450;
+}
+
+.compare-total th,
+.compare-total td {
+  font-weight: 660;
+}
+
+@media (max-width: 860px) {
+  .eval-rows li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

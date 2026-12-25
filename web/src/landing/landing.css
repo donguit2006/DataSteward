@@ -1,0 +1,263 @@
+/* ---------- chuyện của tháng 10 (cảnh 3D) ---------- */
+.story {
+  position: relative;
+  height: 1280svh; /* càng cao thì cuộn càng lâu mới hết chuyện */
+  background: linear-gradient(var(--sky), var(--sky-low));
+}
+
+.story-view {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 560px;
+  overflow: clip;
+}
+
+.story-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  animation: story-in 0.5s;
+}
+
+@keyframes story-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Làm mờ mép trên và mép dưới như ống kính chụp mô hình thu nhỏ */
+.story-lens {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+.story-lens-top {
+  top: 0;
+  height: 24%;
+  mask-image: linear-gradient(#000 20%, transparent);
+}
+
+.story-lens-bottom {
+  bottom: 0;
+  height: 20%;
+  mask-image: linear-gradient(transparent, #000 85%);
+}
+
+/* Link "Xem cách tìm ra" nhảy tới giữa cảnh so hai lần nạp */
+.story-stop {
+  position: absolute;
+  top: 17.6%;
+  scroll-margin: 0;
+}
+
+.story-copy {
+  position: absolute;
+  z-index: 2;
+  left: var(--side);
+  top: 50%;
+  translate: 0 -50%;
+  width: min(38vw, 720px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.story-copy.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.story-copy:not(.on) .row {
+  visibility: hidden;
+}
+
+.story-copy h1 {
+  font-size: clamp(42px, 5.4vw, 108px);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.story-copy h2 {
+  font-size: clamp(38px, 4.6vw, 86px);
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+
+.story-copy p {
+  max-width: min(34vw, 28em);
+  margin-top: var(--s5);
+  color: var(--soft-sky);
+  font-size: 19px;
+}
+
+.story-copy .story-sum {
+  color: var(--ink);
+  font-size: clamp(30px, 3.4vw, 60px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.story-copy .row {
+  margin-top: var(--s6);
+}
+
+.story-copy-wide {
+  top: 13svh;
+  left: 50%;
+  translate: 0 0;
+  width: min(92vw, 1240px);
+  margin-left: max(-46vw, -620px);
+  text-align: center;
+}
+
+.story-copy-wide h2 {
+  font-size: clamp(34px, 4vw, 80px);
+}
+
+.story-copy-wide p {
+  max-width: none;
+  margin-top: var(--s4);
+}
+
+/* Chừa chỗ cho dấu tiếng Việt khi từng dòng chữ trượt lên */
+.line-mask {
+  padding-block: 0.14em 0.16em;
+  margin-top: -0.3em;
+}
+
+.line-mask:first-child {
+  margin-top: -0.14em;
+}
+
+.line-mask:last-child {
+  margin-bottom: -0.16em;
+}
+
+.story-tag {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  padding: var(--s3) var(--s4);
+  border-radius: 16px;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.story-tag.on {
+  opacity: 1;
+}
+
+.story-tag b {
+  display: block;
+  font-weight: 650;
+}
+
+.story-tag span {
+  color: var(--soft-sky);
+  font-size: 16px;
+}
+
+/* Máy không chạy được 3D: kể chuyện bằng chữ, đọc từ trên xuống */
+.story-flat {
+  height: auto;
+  padding: 140px 0 var(--s9);
+}
+
+.story-flat .story-view {
+  position: static;
+  height: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s8);
+}
+
+.story-flat .month-scroll {
+  margin: 0;
+}
+
+.story-flat .story-copy {
+  position: static;
+  translate: none;
+  width: auto;
+  margin-inline: var(--side);
+  text-align: left;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.story-flat .story-copy p {
+  max-width: 60ch;
+}
+
+.story-flat :is(.story-tag, .story-lens) {
+  display: none;
+}
+
+/* ---------- màn hình hẹp hoặc dựng đứng: chữ ở trên, hình ở dưới ---------- */
+@media (max-width: 860px), (max-aspect-ratio: 1/1) {
+  .story-copy,
+  .story-copy-wide {
+    left: var(--side);
+    right: var(--side);
+    top: clamp(88px, 11svh, 150px);
+    translate: 0 0;
+    width: auto;
+    margin: 0;
+    text-align: left;
+  }
+
+  .story-copy p {
+    max-width: none;
+    margin-top: var(--s3);
+    font-size: 17px;
+  }
+
+  .story-copy .row {
+    margin-top: var(--s5);
+  }
+
+  .story-copy .btn-line {
+    display: none;
+  }
+
+  .story-tag {
+    padding: var(--s2) var(--s3);
+  }
+
+  .story-tag b,
+  .story-tag span {
+    font-size: 15px;
+  }
+}
+
+/* Điện thoại thấp, hoặc thanh địa chỉ đang hiện: thu chữ lại để còn chỗ cho hình */
+@media (max-width: 860px) and (max-height: 720px) {
+  .story-copy,
+  .story-copy-wide {
+    top: 78px;
+  }
+
+  .story-copy :is(h1, h2) {
+    font-size: 32px;
+  }
+
+  .story-copy p {
+    font-size: 16px;
+    line-height: 1.45;
+  }
+
+  .story-copy .row {
+    margin-top: var(--s4);
+  }
+}

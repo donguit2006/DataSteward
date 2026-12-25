@@ -10,7 +10,7 @@
 
 - `src/datasteward/api/main.py` và `models.py`
 - `web/src/api/client.ts`: gọi API có kiểu
-- `web/src/pages/IncidentDetailPage.tsx`, `web/src/components/StepTimeline.tsx`
+- `web/src/pages/IncidentDetailPage.tsx`, `web/src/incident/Steps.tsx`
 - `tests/test_api.py`, `web/src/pages/IncidentDetailPage.test.tsx`
 
 ## Lý do thiết kế

@@ -16,7 +16,7 @@
 
 </div>
 
-![Trang tổng quan](docs/images/tong-quan.png)
+![Trang đầu của DataSteward](docs/images/trang-dau.jpg)
 
 > **In English.** DataSteward is a daily ELT pipeline for sales data (PostgreSQL, dbt, Dagster) that checks data quality, opens an incident when numbers look wrong, and lets a read-only LLM agent investigate the root cause step by step. A person reviews every conclusion on a React web app. It ships with 68 labelled scenarios to compare the agent against simpler methods. On the 38 hard ones, where the same alert can have different causes, the agent solved 30, if/else rules 22 and a single LLM call 21; hand-written SQL by someone who knew the fault list solved all 38. All data is synthetic.
 
@@ -40,20 +40,26 @@ Câu trả lời cũng có thể là **"không phải lỗi"**, ví dụ số li
 
 ## Giao diện
 
-Cả trang web dùng một quy ước: **ô đặc là tin được, gạch chéo là chưa tin được.** Ảnh đầu trang là dải 30 ngày của trang tổng quan, bấm vào ngày gạch chéo sẽ mở sự cố của ngày đó.
+Cả trang web dùng một quy ước: **một khối là một thứ đếm được, khối cam là chưa tin được.** Ở ảnh đầu trang, mỗi khối là một đơn hàng của tháng 10. Phần màu cam là 257 đơn bị nạp hai lần của ngày 16.
 
-**Trang sự cố** là nơi làm việc chính. Ảnh dưới là đúng ví dụ ngày 16/10: bên trái là từng bước đã điều tra và câu SQL đã chạy, bên phải là kết luận chờ duyệt.
+**Trang tổng quan** trả lời ngay câu "số hôm nay dùng được không?". Mỗi tháp là một ngày, bấm vào tháp cam sẽ mở sự cố của ngày đó.
+
+![Trang tổng quan](docs/images/tong-quan.png)
+
+**Trang sự cố** là nơi làm việc chính. Ảnh dưới là đúng ví dụ ngày 16/10: phía trên là hai dấu hiệu bất thường, phía dưới là từng bước agent đã điều tra và kết luận chờ người duyệt.
 
 ![Trang chi tiết sự cố](docs/images/su-co.png)
 
-**Trang doanh thu** cho biết số nào dùng được. Ngày 16/10 có cột gạch chéo cao gấp đôi đường tiền đã thu. Phần chia theo thành phố và nhóm hàng chỉ cộng các ngày tin được.
+**Trang doanh thu** cho biết số nào dùng được. Ngày 16/10 có cột cam cao gấp đôi vạch tiền khách đã trả. Phần chia theo thành phố và nhóm hàng chỉ cộng các ngày tin được.
 
 ![Trang doanh thu](docs/images/doanh-thu.png)
 
 | Dữ liệu chảy từ đâu tới đâu | So sánh các phương pháp điều tra |
 | --- | --- |
 | ![Trang lineage](docs/images/lineage.png) | ![Trang đánh giá](docs/images/danh-gia.png) |
-| Bảng gạch chéo đang có lỗi. Viền đứt là bảng lấy dữ liệu từ bảng lỗi nên bị kéo theo. | Khác biệt nằm ở nhóm "không phải lỗi": agent đúng 11 trong 18 ca, luật if/else đúng 2. |
+| Bảng màu cam đang có lỗi. Nét đứt dẫn tới những bảng lấy dữ liệu từ đó nên bị kéo theo. | Mỗi khối là một ca, khối cam là ca trả lời sai. Khác biệt nằm ở nhóm "không phải lỗi": agent đúng 11 trong 18 ca, luật if/else đúng 2. |
+
+Ngoài ra còn trang đầu kể câu chuyện tháng 10 bằng cảnh 3D, trang giới thiệu cách hệ thống hoạt động, và trang đăng nhập, đăng ký (mới có giao diện, xem [Giới hạn](#giới-hạn)).
 
 <sub>Ảnh chụp từ dữ liệu demo. Các bước điều tra trong ảnh do LLM thật thực hiện (<code>solar-pro-4</code>, suy luận <code>medium</code>), chữ giữ nguyên. Ảnh trang sự cố chỉ lấy phần trên của trang. Ảnh đánh giá là bộ khó, đủ 38 ca.</sub>
 
@@ -228,7 +234,7 @@ docker compose up -d --build
 docker compose exec api datasteward demo --yes
 ```
 
-**5. Mở http://localhost:18080,** chọn một sự cố và bấm **Điều tra**.
+**5. Mở http://localhost:18080,** bấm **Mở bản demo**, chọn một sự cố và bấm **Điều tra**.
 
 | Dịch vụ | Địa chỉ |
 | --- | --- |
@@ -364,4 +370,5 @@ uv run python benchmarks/run.py
 - **Agent viết tiếng Việt chưa sạch:** 17 trên 68 kết luận có lẫn từ tiếng Trung, Hàn hoặc Nga.
 - **Chưa gửi cảnh báo tới Slack hay Discord thật,** mới thử với máy chủ giả trong test.
 - **Dữ liệu và lỗi đều là tổng hợp.** Kết quả không nói lên độ chính xác trên dữ liệu thật. Đã có [bộ nhập dữ liệu thật của Olist](docs/du-lieu-that.md) nhưng mới thử với vài đơn mẫu, chưa chạy với bộ đầy đủ.
-- **Chỉ có năm loại lỗi.** Không có đăng nhập, không xử lý dữ liệu theo thời gian thực, không tự sửa dữ liệu.
+- **Chưa có tài khoản thật.** Trang đăng nhập và đăng ký mới là giao diện, không gửi hay lưu gì. Ai mở được web thì xem và duyệt được.
+- **Chỉ có năm loại lỗi.** Không xử lý dữ liệu theo thời gian thực, không tự sửa dữ liệu.

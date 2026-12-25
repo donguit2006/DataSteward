@@ -1,0 +1,193 @@
+.map-scroll {
+  overflow-x: auto;
+}
+
+.map-canvas {
+  height: clamp(460px, min(41vw, 100svh - 290px), 700px); /* vừa một màn hình cùng với tiêu đề */
+}
+
+.lineage-map {
+  --xy-background-color-default: transparent;
+  font-family: inherit;
+}
+
+@media (hover: none) {
+  .lineage-map .react-flow__pane {
+    touch-action: auto;
+  }
+}
+
+.lineage-map .react-flow__handle {
+  visibility: hidden;
+}
+
+.lineage-map .react-flow__attribution {
+  background: none;
+  font-size: 12px;
+}
+
+.lineage-map .react-flow__attribution a {
+  color: var(--soft-sky);
+}
+
+/* ---------- mặt đất ---------- */
+.map-ground {
+  overflow: visible;
+}
+
+.map-ground text {
+  fill: var(--ink);
+  font-size: 0.72px;
+  font-weight: 660;
+  letter-spacing: -0.02px;
+}
+
+/* ---------- đường ống ---------- */
+.lineage-map .react-flow__edge-path {
+  stroke: #fff;
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: opacity 0.2s;
+}
+
+.lineage-map .pipe-wrong .react-flow__edge-path {
+  stroke: var(--wrong-fill);
+  stroke-dasharray: 11 9;
+  animation: pipe-flow 0.8s linear 7;
+}
+
+.lineage-map .pipe-focus .react-flow__edge-path {
+  stroke-width: 5;
+}
+
+.lineage-map .pipe-wrong.pipe-focus .react-flow__edge-path {
+  animation: pipe-flow 0.8s linear infinite;
+}
+
+.lineage-map .pipe-faded .react-flow__edge-path {
+  opacity: 0.28;
+}
+
+@keyframes pipe-flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+/* ---------- bảng ---------- */
+.map-table {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.map-table > svg {
+  overflow: visible;
+}
+
+.map-table > span {
+  justify-self: start;
+  display: grid;
+  margin: 0 0 14px 2px;
+  padding: 3px 9px 4px;
+  border-radius: 10px;
+  background: rgb(236 243 255 / 0.86);
+  line-height: 1.22;
+  white-space: nowrap;
+  transition: background-color 0.15s;
+}
+
+.map-table b {
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+
+.map-table small {
+  color: var(--wrong-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.map-faded {
+  opacity: 0.4;
+}
+
+.map-table .block-body {
+  transition: transform 0.25s var(--ease);
+}
+
+.map-selected > span {
+  background: var(--ink);
+  color: #fff;
+}
+
+.map-selected small {
+  color: #ffb199;
+}
+
+.map-selected .block-body {
+  transform: translateY(-0.18px);
+}
+
+@media (hover: hover) {
+  .map-table:hover .block-body {
+    transform: translateY(-0.18px);
+  }
+
+  .map-table:hover:not(.map-selected) > span {
+    background: #fff;
+  }
+}
+
+/* ---------- nút phóng to, thu nhỏ ---------- */
+.lineage-map .react-flow__controls {
+  display: flex;
+  flex-direction: row;
+  gap: 2px;
+  margin: 0;
+  padding: 4px;
+  border-radius: 99px;
+  background: var(--glass-solid);
+  box-shadow: none;
+}
+
+.lineage-map .react-flow__controls-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+}
+
+.lineage-map .react-flow__controls-button svg {
+  width: 15px;
+  max-height: 15px;
+  fill: currentColor;
+}
+
+@media (hover: hover) {
+  .lineage-map .react-flow__controls-button:hover {
+    background: rgb(28 23 74 / 0.08);
+  }
+}
+
+@media (max-width: 860px) {
+  .map-scroll {
+    margin-inline: calc(-1 * var(--side));
+  }
+
+  .map-canvas {
+    width: 860px;
+    height: 520px;
+  }
+}

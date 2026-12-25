@@ -286,6 +286,7 @@ class EvalResult(BaseModel):
     is_holdout: bool
     fault_type: str
     root_cause_table: str | None = Field(description="null khi đáp án là not_an_error")
+    story: str | None = Field(description="Chuyện đã thật sự xảy ra trong kịch bản, viết thành câu")
     predicted_type: str | None
     predicted_table: str | None
     type_correct: bool

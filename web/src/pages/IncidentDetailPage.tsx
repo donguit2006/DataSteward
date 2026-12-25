@@ -1,16 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api, unwrap, type Check, type Incident, type Investigation } from '../api/client'
-import { useReplayMode } from '../api/useReplayMode'
 import { useInvestigation } from '../api/useInvestigation'
-import { ConclusionCard } from '../components/ConclusionCard'
-import { CopyReport } from '../components/CopyReport'
+import { useReplayMode } from '../api/useReplayMode'
+import { TowerGround } from '../blocks/Tower'
+import { CodeText } from '../components/CodeText'
 import { Empty, QueryState } from '../components/QueryState'
-import { ResolutionCard } from '../components/ResolutionCard'
-import { ReviewCard } from '../components/ReviewCard'
 import { StatusBadge } from '../components/StatusBadge'
-import { StepTimeline } from '../components/StepTimeline'
+import { CheckFigure } from '../incident/CheckFigure'
+import { checkSentence } from '../incident/checks'
+import { Conclusion } from '../incident/Conclusion'
+import { CopyReport } from '../incident/CopyReport'
+import { ResolutionForm } from '../incident/ResolutionForm'
+import { ReviewForm } from '../incident/ReviewForm'
+import { Steps } from '../incident/Steps'
 import {
   causeLabels,
   formatDate,
@@ -20,27 +24,30 @@ import {
   incidentStatusLabels,
   investigationStatusLabels,
 } from '../lib/labels'
+import './IncidentDetailPage.css'
 
-export function IncidentDetailPage() {
+export default function IncidentDetailPage() {
   const incidentId = Number(useParams().id)
   const query = useQuery({
     queryKey: ['incident', incidentId],
     queryFn: () =>
       unwrap(api.GET('/api/incidents/{incident_id}', { params: { path: { incident_id: incidentId } } })),
   })
+  if (query.data) return <IncidentView incident={query.data} key={incidentId} />
   return (
-    <>
-      <p className="back-link">
-        <Link to="/incidents">← Danh sách sự cố</Link>
-      </p>
-      <QueryState query={query}>{(incident) => <IncidentView incident={incident} />}</QueryState>
-    </>
+    <div className="sky page-alone">
+      <div className="wrap">
+        <h1>Sự cố</h1>
+        <QueryState query={query}>{() => null}</QueryState>
+      </div>
+    </div>
   )
 }
 
 function IncidentView({ incident }: { incident: Incident }) {
   const [params, setParams] = useSearchParams()
   const queryClient = useQueryClient()
+  const dossier = useRef<HTMLElement>(null)
   const start = useMutation({
     mutationFn: () =>
       unwrap(
@@ -51,6 +58,8 @@ function IncidentView({ incident }: { incident: Incident }) {
     onSuccess: async () => {
       setParams({}) // quay về lần điều tra mới nhất
       await queryClient.invalidateQueries({ queryKey: ['incident', incident.incident_id] })
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      dossier.current?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }) // các bước hiện ở đó
     },
   })
 
@@ -62,82 +71,114 @@ function IncidentView({ incident }: { incident: Incident }) {
 
   return (
     <>
-      <header className="page-header">
-        <div>
+      <div className="sky">
+        <div className="wrap">
           <h1>{incident.title}</h1>
-          <p className="muted">
-            Sự cố #{incident.incident_id}, dữ liệu ngày {formatDate(incident.business_date)}
-          </p>
+          <div className="incident-lead">
+            <StatusBadge status={incident.status} label={incidentStatusLabels[incident.status]} />
+            <p>Phát hiện lúc {formatTime(incident.created_at)}</p>
+            <Link to="/incidents">Mọi sự cố</Link>
+            {canInvestigate && (
+              <button className="btn" disabled={running || start.isPending} onClick={() => start.mutate()}>
+                {running ? 'Đang điều tra…' : investigations.length > 0 ? 'Điều tra lại' : 'Điều tra'}
+              </button>
+            )}
+          </div>
+          {start.isError && (
+            <p className="message message-wrong" role="alert">
+              Không bắt đầu được: {start.error.message}
+            </p>
+          )}
+          <FailedChecks checks={incident.checks} />
+          {incident.affected_tables.length > 0 && (
+            <p className="affected">
+              Đừng dùng số ngày này ở các bảng báo cáo:{' '}
+              {incident.affected_tables.map((table) => (
+                <Link key={table} to={`/lineage?table=${table}`}>
+                  {table}
+                </Link>
+              ))}
+            </p>
+          )}
         </div>
-        <StatusBadge status={incident.status} label={incidentStatusLabels[incident.status]} />
-        {canInvestigate && (
-          <button className="primary" disabled={running || start.isPending} onClick={() => start.mutate()}>
-            {running ? 'Đang điều tra…' : investigations.length > 0 ? 'Điều tra lại' : 'Điều tra'}
-          </button>
-        )}
-      </header>
-      {start.isError && (
-        <div className="notice notice-error" role="alert">
-          Không bắt đầu được: {start.error.message}
-        </div>
-      )}
+      </div>
 
-      <h2>Luật không đạt</h2>
-      <ChecksTable checks={incident.checks} />
-      {incident.affected_tables.length > 0 && (
-        <p className="affected">
-          Đừng dùng số ngày này ở các bảng báo cáo:{' '}
-          {incident.affected_tables.map((table, index) => (
-            <span key={table}>
-              {index > 0 && ', '}
-              <Link to={`/lineage?table=${table}`}>{table}</Link>
-            </span>
-          ))}
-          .
-        </p>
-      )}
-
-      {incident.similar.length > 0 && <SimilarIncidents similar={incident.similar} />}
-
-      <h2>Xử lý</h2>
-      <ResolutionCard incident={incident} />
-
-      <h2>Điều tra</h2>
-      {selected === undefined ? (
-        <Empty>
-          Chưa có lần điều tra nào.{canInvestigate && ' Bấm “Điều tra” để agent bắt đầu tìm nguyên nhân.'}
-        </Empty>
-      ) : (
-        <>
-          {investigations.length > 1 && (
-            <div className="filters">
-              <label>
-                Lần điều tra
-                <select value={selected} onChange={(event) => setParams({ investigation: event.target.value })}>
-                  {investigations.map((item) => (
-                    <option key={item.investigation_id} value={item.investigation_id}>
-                      #{item.investigation_id}, {formatTime(item.started_at)},{' '}
-                      {item.root_cause_type
-                        ? causeLabels[item.root_cause_type]
-                        : investigationStatusLabels[item.status]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+      <div className="sheet">
+        <div className="wrap">
+          {incident.similar.length > 0 && <SimilarIncidents similar={incident.similar} />}
+          <section aria-labelledby="dossier" ref={dossier} className="dossier">
+            {selected === undefined ? (
+              <>
+                <div className="section-head">
+                  <h2 id="dossier">Hồ sơ điều tra</h2>
+                </div>
+                <Empty>
+                  Chưa có lần điều tra nào.{canInvestigate && ' Bấm “Điều tra” để agent bắt đầu tìm nguyên nhân.'}
+                </Empty>
+              </>
+            ) : (
+              <InvestigationView
+                key={selected}
+                incident={incident}
+                canInvestigate={canInvestigate}
+                investigationId={selected}
+                onSwitch={(id) => setParams({ investigation: id })}
+              />
+            )}
+          </section>
+          {selected === undefined && (
+            <div className="tasks">
+              <ResolutionForm incident={incident} />
             </div>
           )}
-          <InvestigationView key={selected} incident={incident} investigationId={selected} />
-        </>
-      )}
+        </div>
+      </div>
+    </>
+  )
+}
+
+/** Mỗi luật không đạt là một hình vẽ theo số đo thật và một câu nói rõ sai ở đâu. */
+function FailedChecks({ checks }: { checks: Check[] }) {
+  return (
+    <>
+      <TowerGround />
+      <ul className={`checks checks-${Math.min(checks.length, 3)}`} aria-label="Luật không đạt">
+        {checks.map((check) => {
+          const { reason, ...measured } = check.details
+          return (
+            <li key={check.check_id}>
+              <CheckFigure check={check} />
+              <div className="check-words">
+                <h2>
+                  <CodeText text={checkSentence(check)} />
+                </h2>
+                {typeof reason === 'string' && <p>{reason}</p>}
+                <p>
+                  Cần <span>{formatExpected(check.expected)}</span>
+                </p>
+                <p className="check-name">
+                  Luật <code>{check.check_name}</code> trên <code>{check.table_name}</code>
+                </p>
+                {Object.keys(measured).length > 0 && (
+                  <details>
+                    <summary>Xem số đo gốc</summary>
+                    <pre>{JSON.stringify(measured, null, 2)}</pre>
+                  </details>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
     </>
   )
 }
 
 function SimilarIncidents({ similar }: { similar: Incident['similar'] }) {
   return (
-    <section aria-labelledby="similar">
+    <section aria-labelledby="similar" className="similar">
       <h2 id="similar">Cảnh báo giống hệt từng gặp</h2>
-      <ul className="similar">
+      <ul>
         {similar.map((past) => (
           <li key={past.incident_id}>
             <Link to={`/incidents/${past.incident_id}`}>Ngày {formatDate(past.business_date)}</Link>
@@ -146,65 +187,27 @@ function SimilarIncidents({ similar }: { similar: Incident['similar'] }) {
           </li>
         ))}
       </ul>
-      <p className="muted">
+      <p className="note">
         Nguyên nhân do người duyệt đã xác nhận. Lần này vẫn có thể khác, nên hãy xem bằng chứng bên dưới.
       </p>
     </section>
   )
 }
 
-function ChecksTable({ checks }: { checks: Check[] }) {
-  return (
-    <table>
-      <thead>
-        <tr>
-          <th>Luật</th>
-          <th>Bảng</th>
-          <th className="number">Đo được</th>
-          <th>Cần</th>
-          <th>Chi tiết</th>
-        </tr>
-      </thead>
-      <tbody>
-        {checks.map((check) => (
-          <tr key={check.check_id}>
-            <td>
-              <code>{check.check_name}</code>
-            </td>
-            <td>
-              <code>{check.table_name}</code>
-            </td>
-            <td className="number">
-              {check.observed_value === null ? 'không đo được' : formatNumber(check.observed_value)}
-            </td>
-            <td>{formatExpected(check.expected)}</td>
-            <td>
-              {Object.keys(check.details).length > 0 && (
-                <details>
-                  <summary>{typeof check.details.reason === 'string' ? check.details.reason : 'Xem'}</summary>
-                  <pre className="json">{JSON.stringify(check.details, null, 2)}</pre>
-                </details>
-              )}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
-}
+type DossierProps = { incident: Incident; canInvestigate: boolean; onSwitch: (investigationId: string) => void }
 
-function InvestigationView({ incident, investigationId }: { incident: Incident; investigationId: number }) {
+function InvestigationView({ investigationId, ...props }: DossierProps & { investigationId: number }) {
   const query = useInvestigation(investigationId)
   return (
-    <QueryState query={query}>
-      {(investigation) => <InvestigationDetail incident={incident} investigation={investigation} />}
-    </QueryState>
+    <QueryState query={query}>{(investigation) => <Dossier investigation={investigation} {...props} />}</QueryState>
   )
 }
 
 const REPLAY_STEP_MS = 1500
 
-function InvestigationDetail({ incident, investigation }: { incident: Incident; investigation: Investigation }) {
+function Dossier({ incident, canInvestigate, investigation, onSwitch }: DossierProps & { investigation: Investigation }) {
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
   // Số bước đang hiện khi phát lại; null là không phát lại, hiện tất cả.
   const [shown, setShown] = useState<number | null>(null)
   const replaying = shown !== null
@@ -216,45 +219,74 @@ function InvestigationDetail({ incident, investigation }: { incident: Incident; 
   }, [shown, total])
 
   const { status } = investigation
+  const { investigations } = incident
   return (
     <>
-      <p className="investigation-meta">
-        <StatusBadge status={status} label={investigationStatusLabels[status]} />
-        <span>Model {investigation.model}</span>
-        <span>
-          {formatNumber(investigation.input_tokens + investigation.output_tokens)} token
-          {investigation.cache_read_tokens > 0 &&
-            ` (${formatNumber(investigation.cache_read_tokens)} đọc từ cache)`}
-        </span>
-        <span>Bắt đầu {formatTime(investigation.started_at)}</span>
+      <div className="dossier-head">
+        <h2 id="dossier">Hồ sơ điều tra</h2>
+        {investigations.length > 1 && (
+          <label className="field">
+            <span className="sr-only">Lần điều tra</span>
+            <select
+              className="input"
+              value={investigation.investigation_id}
+              onChange={(event) => onSwitch(event.target.value)}
+            >
+              {investigations.map((item) => (
+                <option key={item.investigation_id} value={item.investigation_id}>
+                  Lần #{item.investigation_id}, {formatTime(item.started_at)},{' '}
+                  {item.root_cause_type ? causeLabels[item.root_cause_type] : investigationStatusLabels[item.status]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {status !== 'running' && total > 0 && (
-          <button onClick={() => setShown(replaying ? null : 0)}>
+          <button
+            className="btn btn-line btn-small"
+            onClick={() => {
+              setShown(replaying ? null : 0)
+              // Bỏ bước đang chọn để màn hình đi theo bước mới nhất.
+              void navigate({ search: params.toString() }, { replace: true, preventScrollReset: true })
+            }}
+          >
             {replaying ? 'Dừng phát lại' : 'Phát lại từng bước'}
           </button>
         )}
-      </p>
+      </div>
       {investigation.model === 'scripted-demo' && (
-        <div className="notice">
+        <p className="message dossier-message">
           Lần chạy này dùng kịch bản viết sẵn để xem thử giao diện, không phải kết quả của LLM.
-        </div>
+        </p>
       )}
       {status === 'failed' && (
-        <div className="notice notice-error" role="alert">
-          Điều tra thất bại: {investigation.error}. Có thể bấm “Điều tra lại”.
-        </div>
+        <p className="message message-wrong dossier-message" role="alert">
+          Điều tra thất bại: {investigation.error}.{canInvestigate && ' Có thể bấm “Điều tra lại”.'}
+        </p>
       )}
-      <div className="investigation">
-        <StepTimeline
-          steps={replaying ? investigation.steps.slice(0, shown) : investigation.steps}
-          running={status === 'running' || (replaying && shown < total)}
-        />
-        {status === 'done' && !replaying && (
-          <aside>
-            <ConclusionCard investigation={investigation} />
-            <ReviewCard investigation={investigation} />
-            <CopyReport incident={incident} investigation={investigation} />
-          </aside>
-        )}
+      <Steps
+        steps={replaying ? investigation.steps.slice(0, shown) : investigation.steps}
+        startedAt={investigation.started_at}
+        pending={status === 'running' || (replaying && shown < total)}
+        conclusion={status === 'done' && !replaying && <Conclusion finding={investigation} />}
+        onPick={() => setShown(null)}
+        foot={
+          <>
+            <p>
+              {investigationStatusLabels[status]}, bắt đầu {formatTime(investigation.started_at)}
+            </p>
+            <p>Model {investigation.model}</p>
+            <p>
+              {formatNumber(investigation.input_tokens + investigation.output_tokens)} token
+              {investigation.cache_read_tokens > 0 && ` (${formatNumber(investigation.cache_read_tokens)} đọc từ cache)`}
+            </p>
+          </>
+        }
+      />
+      <div className="tasks">
+        {status === 'done' && <ReviewForm investigation={investigation} />}
+        <ResolutionForm incident={incident} />
+        {status === 'done' && <CopyReport incident={incident} investigation={investigation} />}
       </div>
     </>
   )

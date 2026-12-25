@@ -5,8 +5,9 @@ const KEYWORDS =
   'union|all|distinct|and|or|not|in|is|null|exists|between|like|ilike|case|when|then|else|end|filter|over|partition|' +
   'asc|desc|cast|interval|date|true|false'
 
+// Khối {{ … }} của dbt có thể chứa chuỗi mà bên trong lại có {{ … }}, nên phải coi mỗi chuỗi là một mảnh.
 const PATTERN = new RegExp(
-  `(?<comment>--[^\\n]*|/\\*[\\s\\S]*?\\*/|\\{[{%#][\\s\\S]*?[}%#]\\})` +
+  `(?<comment>--[^\\n]*|/\\*[\\s\\S]*?\\*/|\\{[{%#](?:'[^']*'|[\\s\\S])*?[}%#]\\})` +
     `|(?<string>'(?:[^']|'')*')` +
     `|(?<number>\\b\\d+(?:\\.\\d+)?\\b)` +
     `|(?<keyword>\\b(?:${KEYWORDS})\\b)`,

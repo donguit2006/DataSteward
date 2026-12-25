@@ -11,3 +11,12 @@ it('tô đúng loại và không làm mất ký tự nào', () => {
   expect(ofKind('number')).toEqual(['1.5'])
   expect(ofKind('comment')).toEqual(['-- select'])
 })
+
+it('khối cấu hình của dbt có chuỗi lồng nhau thì phần SQL sau đó vẫn tô đúng', () => {
+  const sql = "{{ config(pre_hook='{{ delete_range() }}', indexes=[{'columns': ['day']}]) }}\nselect 'x' from t"
+  const tokens = tokenizeSql(sql)
+  expect(tokens.map((token) => token.text).join('')).toBe(sql)
+  expect(tokens[0].text).toBe("{{ config(pre_hook='{{ delete_range() }}', indexes=[{'columns': ['day']}]) }}")
+  expect(tokens.filter((token) => token.kind === 'string').map((token) => token.text)).toEqual(["'x'"])
+  expect(tokens.filter((token) => token.kind === 'keyword').map((token) => token.text)).toEqual(['select', 'from'])
+})

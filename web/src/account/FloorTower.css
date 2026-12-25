@@ -1,0 +1,62 @@
+.floors {
+  overflow: visible;
+}
+
+.floor {
+  transition: transform 0.6s var(--ease);
+  animation: appear 0.5s var(--ease);
+}
+
+/* Khung chờ: chưa có gì thì viền trắng, sai thì viền cam */
+.floor .hollow path {
+  stroke: rgb(255 255 255 / 0.85);
+  transition: stroke 0.25s;
+}
+
+.floor-wrong .hollow path {
+  stroke: var(--wrong-fill);
+}
+
+.floor .block-body {
+  animation: floor-drop 0.5s cubic-bezier(0.3, 1.35, 0.5, 1) var(--wait) backwards;
+}
+
+.floor .block path {
+  transition:
+    fill 0.25s,
+    stroke 0.25s;
+}
+
+@keyframes floor-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-1.6px);
+  }
+}
+
+.floor text {
+  fill: var(--ink);
+  font-size: 0.42px;
+  font-weight: 660;
+  letter-spacing: -0.012px;
+}
+
+.floor tspan {
+  fill: var(--soft-sky);
+  font-weight: 450;
+}
+
+.floor-wrong tspan {
+  font-weight: 660;
+}
+
+/* Điền xong hết: các tầng nhún lên lần lượt từ dưới lên */
+.floors-done .floor {
+  animation: floor-hop 0.7s var(--ease) calc(var(--level) * 90ms);
+}
+
+@keyframes floor-hop {
+  35% {
+    translate: 0 -0.5px;
+  }
+}

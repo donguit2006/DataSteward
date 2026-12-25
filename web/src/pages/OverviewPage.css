@@ -1,0 +1,258 @@
+.overview-sky {
+  padding-bottom: calc(var(--s5) + 36px);
+}
+
+.overview-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4) var(--s6);
+}
+
+.overview-lead .btn {
+  margin-top: var(--s4);
+}
+
+/* ---------- ba mươi tháp ---------- */
+.skyline-scroll {
+  overflow-x: auto;
+  margin-inline: calc(-1 * var(--side));
+  padding-inline: var(--side);
+  scrollbar-width: none;
+}
+
+.skyline {
+  position: relative;
+  container-type: inline-size;
+  min-width: calc(var(--count) * 28px);
+  padding-top: 76px;
+}
+
+/* --u là cạnh một khối: vừa bề cao màn hình, vừa bề ngang của mỗi ngày */
+.skyline > * {
+  --column: min(calc(100cqw / var(--count)), 90px);
+  --u: min(calc(44svh / var(--high)), calc(var(--column) / 5.9), 12px);
+}
+
+.skyline ol {
+  display: grid;
+  grid-template-columns: repeat(var(--count), var(--column));
+  align-items: end;
+}
+
+.skyline li > * {
+  display: grid;
+  justify-items: center;
+  gap: var(--s2);
+  text-decoration: none;
+}
+
+.skyline-day {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 30px;
+  padding-inline: 6px;
+  border-radius: 99px;
+  color: var(--soft-sky);
+  font-size: 15px;
+  font-weight: 550;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.skyline .active .skyline-day {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* Nhãn trượt theo ngày đang chỉ vào */
+.skyline-tag {
+  --width: 210px;
+  position: absolute;
+  left: 0;
+  bottom: 38px;
+  width: var(--width);
+  padding: var(--s3) var(--s4);
+  border-radius: 16px;
+  line-height: 1.35;
+  pointer-events: none;
+  translate: clamp(0px, calc((var(--at) + 0.5) * var(--column) - var(--width) / 2), calc(100cqw - var(--width)))
+    calc(-1 * (var(--levels) + 3.6) * var(--u));
+  transition: translate 0.28s var(--ease);
+  animation: appear 0.3s 0.7s backwards;
+}
+
+.skyline-tag b {
+  display: block;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.skyline-tag span {
+  color: var(--soft-sky);
+  font-size: 16px;
+}
+
+.skyline-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s5);
+  margin-top: var(--s4);
+  color: var(--soft-sky);
+  font-size: 16px;
+}
+
+/* ---------- số dòng của năm bảng ---------- */
+.loads {
+  --label: 190px;
+  --value: 96px;
+  display: grid;
+}
+
+.loads-day {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--s4);
+  min-height: 28px;
+  margin-bottom: var(--s3);
+  font-size: 19px;
+  font-weight: 620;
+}
+
+.loads-day .status {
+  font-size: 16px;
+}
+
+.loads-row {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr) var(--value);
+  align-items: end;
+}
+
+.loads-row h3 {
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+
+.loads-row code {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 450;
+}
+
+.loads-bars {
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+}
+
+/* Ô của các hàng nối liền nhau nên dải màu chạy dọc qua cả năm bảng */
+.loads-bars span {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  height: 84px;
+  padding-top: 18px;
+  box-shadow: inset 0 -1px var(--line);
+}
+
+.loads-bars .suspect {
+  background: rgb(255 122 80 / 0.17);
+}
+
+.loads-bars .active {
+  background: #dcdaf5;
+}
+
+.loads-bars .suspect.active {
+  background: rgb(255 122 80 / 0.42);
+}
+
+.loads-bars i {
+  width: 58%;
+  border-radius: 4px 4px 0 0;
+  background: var(--fill);
+}
+
+.loads-bars .missing {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--field);
+}
+
+.loads-value {
+  font-size: 24px;
+  font-weight: 640;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-align: right;
+}
+
+.loads-range {
+  appearance: none;
+  height: 28px;
+  margin: var(--s2) var(--value) 0 var(--label);
+  background: linear-gradient(var(--line) 0 0) center / 100% 4px no-repeat;
+  cursor: grab;
+}
+
+.loads-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--ink);
+}
+
+.loads-range::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ink);
+}
+
+@media (max-width: 860px) {
+  .skyline {
+    padding-top: 72px;
+  }
+
+  .skyline-day {
+    min-width: 26px;
+    padding-inline: 0;
+  }
+
+  .loads {
+    --label: 0px;
+    --value: 0px;
+  }
+
+  .loads-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+
+  .loads-row h3 {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s2);
+  }
+
+  .loads-bars {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-bottom: var(--s5);
+  }
+
+  .loads-bars span {
+    height: 60px;
+    padding-top: 10px;
+  }
+
+  .loads-bars i {
+    width: 70%;
+  }
+}

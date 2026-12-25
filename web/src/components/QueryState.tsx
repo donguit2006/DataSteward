@@ -13,19 +13,31 @@ export function QueryState<T>({
   if (query.data !== undefined) return <>{children(query.data)}</>
   if (query.isError) {
     return (
-      <div className="notice notice-error" role="alert">
+      <div className="message message-wrong" role="alert">
         <p>Không tải được dữ liệu: {query.error.message}</p>
-        <button onClick={() => query.refetch()}>Thử lại</button>
+        <button className="btn btn-small" onClick={() => query.refetch()}>
+          Thử lại
+        </button>
       </div>
     )
   }
+  return <Loading />
+}
+
+/** Ba khối xếp chồng dần lên trong lúc chờ. */
+export function Loading() {
   return (
-    <p className="notice" role="status">
+    <p className="loading" role="status">
+      <span aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
       Đang tải…
     </p>
   )
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="notice">{children}</div>
+  return <div className="message">{children}</div>
 }

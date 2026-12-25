@@ -1,0 +1,145 @@
+.sky .lineage-lead {
+  max-width: none;
+}
+
+.lineage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  gap: var(--s5);
+  margin-top: var(--s5);
+}
+
+/* ---------- cột bên phải ---------- */
+.lineage-side {
+  align-self: start;
+  max-height: 640px;
+  overflow-y: auto;
+  padding: var(--s5);
+  border-radius: 28px;
+  background: #fff;
+}
+
+.lineage-side aside {
+  display: grid;
+  justify-items: start;
+  gap: var(--s3);
+}
+
+.lineage-side h2 {
+  font-size: 25px;
+  line-height: 1.2;
+}
+
+.lineage-side h3 {
+  margin-top: var(--s3);
+  font-size: 17px;
+}
+
+.table-title {
+  letter-spacing: -0.03em;
+}
+
+.lineage-side p {
+  color: var(--soft);
+}
+
+.lineage-side .lineage-layer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.lineage-layer button {
+  margin: -10px;
+  padding: 10px;
+  color: var(--ink);
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.lineage-links {
+  display: grid;
+  width: 100%;
+}
+
+.lineage-links li {
+  display: grid;
+  padding-block: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.lineage-links a {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lineage-links .status {
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.lineage-wrong {
+  display: grid;
+  justify-items: start;
+  gap: var(--s3);
+  width: 100%;
+  margin-top: var(--s2);
+  padding: var(--s4);
+  border-radius: 18px;
+  background: var(--wrong-soft);
+}
+
+.lineage-wrong h3 {
+  margin: 0;
+  color: var(--wrong-ink);
+}
+
+.lineage-side .lineage-wrong p {
+  color: var(--ink);
+}
+
+.lineage-wrong ul {
+  display: grid;
+  gap: var(--s2);
+}
+
+.lineage-wrong li code {
+  display: block;
+}
+
+/* ---------- ba tầng ---------- */
+.lineage-layers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s6) var(--s7);
+}
+
+.lineage-layers dt {
+  margin-bottom: var(--s2);
+  font-size: 23px;
+  font-weight: 660;
+  letter-spacing: -0.02em;
+}
+
+.lineage-layers dd {
+  color: var(--soft);
+}
+
+@media (max-width: 1100px) {
+  .lineage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lineage-side {
+    max-height: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .lineage-layers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

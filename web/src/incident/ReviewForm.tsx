@@ -6,7 +6,8 @@ import { formatTime } from '../lib/labels'
 
 const VERDICTS: Record<Verdict, string> = { confirmed: 'Đã xác nhận', rejected: 'Đã bác bỏ' }
 
-export function ReviewCard({ investigation }: { investigation: Investigation }) {
+/** Người phụ trách đồng ý hoặc không đồng ý với kết luận của agent. */
+export function ReviewForm({ investigation }: { investigation: Investigation }) {
   const review = investigation.review
   const [note, setNote] = useState(review?.note ?? '')
   const [editing, setEditing] = useState(!review)
@@ -28,36 +29,50 @@ export function ReviewCard({ investigation }: { investigation: Investigation }) 
 
   if (review && !editing) {
     return (
-      <section className="card" aria-label="Ý kiến duyệt">
-        <p className="card-label">Ý kiến duyệt</p>
+      <section className="task" aria-label="Ý kiến duyệt">
+        <h3>Ý kiến duyệt</h3>
         <p>
           <strong>{VERDICTS[review.verdict]}</strong> lúc {formatTime(review.reviewed_at)}
         </p>
         {review.note && <p>{review.note}</p>}
-        {!readOnly && <button onClick={() => setEditing(true)}>Sửa ý kiến</button>}
+        {!readOnly && (
+          <button className="btn btn-line btn-small" onClick={() => setEditing(true)}>
+            Sửa ý kiến
+          </button>
+        )}
       </section>
     )
   }
   if (readOnly) return null
   return (
-    <section className="card" aria-label="Duyệt kết luận">
-      <p className="card-label">Duyệt kết luận</p>
-      <label>
+    <section className="task" aria-label="Duyệt kết luận">
+      <h3>Duyệt kết luận</h3>
+      <p className="note">Kết luận có đúng không? Hệ thống chỉ ghi lại ý kiến, không tự sửa dữ liệu.</p>
+      <label className="field">
         Ghi chú (không bắt buộc)
-        <textarea value={note} maxLength={2000} rows={3} onChange={(event) => setNote(event.target.value)} />
+        <textarea
+          className="input"
+          value={note}
+          maxLength={2000}
+          rows={2}
+          onChange={(event) => setNote(event.target.value)}
+        />
       </label>
-      <div className="actions">
-        <button className="primary" disabled={mutation.isPending} onClick={() => mutation.mutate('confirmed')}>
+      <div className="row">
+        <button className="btn btn-small" disabled={mutation.isPending} onClick={() => mutation.mutate('confirmed')}>
           Xác nhận
         </button>
-        <button disabled={mutation.isPending} onClick={() => mutation.mutate('rejected')}>
+        <button
+          className="btn btn-line btn-small"
+          disabled={mutation.isPending}
+          onClick={() => mutation.mutate('rejected')}
+        >
           Bác bỏ
         </button>
       </div>
-      <p className="muted">Hệ thống chỉ ghi lại ý kiến, không tự sửa dữ liệu.</p>
       {mutation.isError && (
-        <p className="step-message" role="alert">
-          ✕ {mutation.error.message}
+        <p className="message message-wrong" role="alert">
+          {mutation.error.message}
         </p>
       )}
     </section>

@@ -1,0 +1,314 @@
+/* Phần của agent luôn nằm trên nền xanh đêm, ở trang giới thiệu cũng vậy */
+/*
+  Nội dung của bước nằm ngay trong mục của bước đó. Màn hình rộng thì đẩy nó sang cột phải,
+  điện thoại thì để nguyên bên dưới, nên chỉ cần một cách viết HTML.
+*/
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  grid-template-rows: repeat(var(--rows), max-content) 1fr;
+  column-gap: var(--s7);
+  min-height: 520px;
+  padding: var(--s6);
+  border-radius: 36px;
+  background: var(--night);
+  color: #fff;
+  font-weight: 420; /* chữ sáng trên nền tối trông đậm hơn thật */
+  scroll-margin-top: 110px;
+}
+
+.steps :focus-visible {
+  outline-color: #fff;
+}
+
+.steps ol,
+.steps li {
+  display: contents;
+}
+
+.step-detail {
+  grid-area: 1 / 2 / -1 / 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--s4);
+  padding: var(--s3) var(--s3) var(--s3) 0;
+  animation: appear 0.3s var(--ease);
+}
+
+.step-waiting {
+  color: var(--night-soft);
+}
+
+.step-foot {
+  grid-area: -2 / 1;
+  align-self: end;
+  display: grid;
+  gap: 2px;
+  padding: var(--s5) var(--s4) 0;
+  color: var(--night-soft);
+  font-size: 15px;
+}
+
+/* ---------- các bước bên trái ---------- */
+.step-link,
+.steps .step-pending {
+  grid-column: 1;
+}
+
+.step-link {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px var(--s3);
+  padding: 12px var(--s4) 14px;
+  border-radius: 18px;
+  text-decoration: none;
+  scroll-margin-block: 96px;
+  transition: background-color 0.15s;
+}
+
+.step-link span {
+  font-weight: 550;
+}
+
+.step-link code {
+  color: var(--night-soft);
+  font-weight: 450;
+}
+
+.step-link .step-seconds {
+  color: var(--night-soft);
+  font-size: 15px;
+  font-weight: 450;
+}
+
+.step-link[aria-current] {
+  background: var(--night-raised);
+}
+
+.step-end {
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: #fff;
+}
+
+/* Thanh dài theo thời gian thật và nối tiếp nhau, như các bậc thang đi xuống */
+.step-link i {
+  grid-column: 2 / -1;
+  display: block;
+  height: 8px;
+  margin: 6px calc((1 - var(--from) - var(--part)) * 100%) 0 calc(var(--from) * 100%);
+  min-width: 4px;
+  border-radius: 3px;
+  background: #7f7ac2;
+}
+
+.step-link[aria-current] i {
+  background: #fff;
+}
+
+.step-link-wrong i,
+.step-link-wrong[aria-current] i {
+  background: var(--wrong);
+}
+
+@media (hover: hover) {
+  .step-link:hover:not([aria-current]) {
+    background: rgb(255 255 255 / 0.06);
+  }
+}
+
+.steps .step-pending {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: 14px var(--s4);
+  font-weight: 550;
+}
+
+.step-pending::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  margin-inline: 5px;
+  border-radius: 4px;
+  background: #fff;
+  animation: blink 0.8s steps(2, jump-none) infinite;
+}
+
+/* ---------- nội dung một bước ---------- */
+.step-count {
+  font-weight: 600;
+}
+
+.step-detail h3 {
+  font-size: clamp(23px, 2vw, 30px);
+  letter-spacing: -0.025em;
+  line-height: 1.22;
+}
+
+/* LLM hay viết giả thuyết bằng chữ thường */
+.step-detail h3::first-letter {
+  text-transform: uppercase;
+}
+
+.step-tool,
+.step-facts dt,
+.step-marked {
+  color: var(--night-soft);
+}
+
+.step-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s5);
+}
+
+.step-facts div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+}
+
+.step-error {
+  color: #ffb199;
+}
+
+.steps .sql,
+.steps .step-scroll {
+  padding: var(--s3) var(--s5);
+  border-radius: 20px;
+  background: var(--night-raised);
+}
+
+.step-scroll {
+  max-height: 440px;
+  overflow: auto;
+}
+
+.steps .step-scroll .sql {
+  padding: 0;
+  overflow: visible;
+}
+
+.step-result summary {
+  width: fit-content;
+  margin-bottom: var(--s3);
+  font-weight: 600;
+}
+
+.steps :is(th, td) {
+  padding-block: 9px;
+  border-color: var(--night-line);
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.steps thead th {
+  color: var(--night-soft);
+  font-size: 15px;
+}
+
+.steps tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.steps .marked td {
+  color: #ffb199;
+}
+
+.step-marked {
+  margin-top: var(--s3);
+  font-size: 16px;
+}
+
+/* ---------- kết luận ---------- */
+.conclusion {
+  display: grid;
+  gap: var(--s4);
+  max-width: 78ch;
+}
+
+.conclusion h3 {
+  font-size: clamp(38px, 4.4vw, 68px);
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+
+.conclusion h4 {
+  margin-top: var(--s3);
+  font-size: 19px;
+  font-weight: 640;
+}
+
+.conclusion-where {
+  font-size: 19px;
+  font-weight: 550;
+}
+
+.evidence {
+  display: grid;
+  gap: var(--s3);
+}
+
+.evidence li {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--s4);
+}
+
+.evidence a {
+  justify-self: start;
+  padding: 5px 14px;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.16s var(--ease);
+}
+
+.evidence a:active {
+  transform: scale(0.96);
+}
+
+@media (max-width: 1000px) {
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    min-height: 0;
+    margin-inline: calc(-1 * var(--side) + 8px);
+    padding: var(--s3);
+    border-radius: 28px;
+  }
+
+  .step-detail,
+  .step-foot {
+    grid-area: auto;
+  }
+
+  .step-detail {
+    padding: var(--s4) var(--s3) var(--s5);
+  }
+
+  .step-foot {
+    padding: var(--s3) var(--s4) var(--s4);
+  }
+
+  .evidence li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .steps .sql,
+  .steps .step-scroll {
+    margin-inline: calc(-1 * var(--s3));
+    padding: var(--s3) var(--s4);
+  }
+}

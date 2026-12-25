@@ -373,6 +373,11 @@ export interface components {
              * @description null khi đáp án là not_an_error
              */
             root_cause_table: string | null;
+            /**
+             * Story
+             * @description Chuyện đã thật sự xảy ra trong kịch bản, viết thành câu
+             */
+            story: string | null;
             /** Predicted Type */
             predicted_type: string | null;
             /** Predicted Table */

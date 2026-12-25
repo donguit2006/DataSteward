@@ -29,7 +29,7 @@ npm --prefix web run demo:save
 
 Xem lại thay đổi trong `web/demo`, commit, đẩy lên và chạy lại workflow. Nếu còn lần điều tra bằng `scripted` thì test sẽ báo lỗi.
 
-Đã thử: build, và mở bằng một máy chủ nhỏ trên máy làm giống GitHub Pages. Chưa thử: chạy workflow trên GitHub.
+Workflow đã chạy trên GitHub ngày 25/12/2026.
 
 # Cách B: máy chủ riêng
 

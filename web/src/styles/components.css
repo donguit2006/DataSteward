@@ -1,0 +1,183 @@
+/* Các mảnh nhỏ dùng ở nhiều trang */
+
+.loading {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s4);
+  padding-block: var(--s5);
+}
+
+.loading span {
+  display: grid;
+  gap: 3px;
+}
+
+.loading i {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: currentColor;
+  animation: stack 1.2s var(--ease) infinite;
+}
+
+.loading i:nth-child(2) {
+  animation-delay: -0.2s;
+}
+
+.loading i:nth-child(3) {
+  animation-delay: -0.4s;
+}
+
+@keyframes stack {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+
+  35%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- câu SQL ---------- */
+.sql {
+  overflow-x: auto;
+  line-height: 1.6;
+}
+
+.sql-keyword {
+  color: #4a45c4;
+  font-weight: 600;
+}
+
+.sql-string,
+.sql-number {
+  color: #2f5fc4;
+}
+
+.sql-comment {
+  color: var(--soft);
+}
+
+.on-night .sql-keyword {
+  color: #a9b4ff;
+}
+
+.on-night :is(.sql-string, .sql-number) {
+  color: var(--sky-low);
+}
+
+.on-night .sql-comment {
+  color: var(--night-soft);
+}
+
+/* ---------- ngày viết to ở đầu dòng ---------- */
+.open-date {
+  font-size: 48px;
+  font-weight: 660;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+@media (max-width: 860px) {
+  .open-date {
+    font-size: 34px;
+  }
+}
+
+/* ---------- danh sách sự cố, ở Tổng quan và Sự cố ---------- */
+.open-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--s5);
+  padding-block: var(--s5);
+  border-top: 1px solid var(--line);
+}
+
+.open-list a {
+  font-size: 21px;
+  font-weight: 550;
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.2s;
+}
+
+/* Bấm vào đâu trên dòng cũng mở được sự cố */
+.open-list a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.open-list a:focus-visible {
+  outline: none;
+}
+
+.open-list a:focus-visible::after {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+  border-radius: 14px;
+}
+
+@media (hover: hover) {
+  .open-list li:hover a {
+    text-decoration-color: currentColor;
+  }
+
+  .open-list .open-date {
+    transition: transform 0.25s var(--ease);
+  }
+
+  .open-list li:hover .open-date {
+    transform: translateX(6px);
+  }
+}
+
+@media (max-width: 860px) {
+  .open-list li {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: var(--s1) var(--s4);
+    padding-block: var(--s4);
+  }
+
+  .open-list .open-date {
+    grid-row: span 2;
+  }
+
+  .open-list a {
+    font-size: 18px;
+  }
+}
+
+/* ---------- phần mở ra xem thêm ---------- */
+.more {
+  margin-top: var(--s6);
+}
+
+.more summary {
+  width: fit-content;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.more .table-wrap {
+  margin-top: var(--s4);
+}
+
+/* ---------- ô chọn ---------- */
+select.input {
+  appearance: none;
+  padding-right: 44px;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%231c174a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 5.5 5.5 5.5-5.5'/%3E%3C/svg%3E")
+    no-repeat right 18px center;
+  text-overflow: ellipsis;
+}

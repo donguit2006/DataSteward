@@ -7,17 +7,17 @@ import App from './App'
 type Reply = { status?: number; body: unknown }
 type Handler = Reply | (() => Reply)
 
-/** jsdom không có hai API này, React Flow và Recharts thì cần. */
+/** jsdom không có các API này, trang thì cần: React Flow, Recharts, hoạt ảnh khi cuộn tới, cuộn tới một bước. */
 export function stubBrowserApis() {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  )
+  class NoObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  vi.stubGlobal('ResizeObserver', NoObserver)
+  vi.stubGlobal('IntersectionObserver', NoObserver)
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+  Element.prototype.scrollIntoView = () => {}
 }
 
 /** API giả: khóa dạng "GET /api/incidents". Request không khai báo sẽ làm test lỗi rõ ràng. */

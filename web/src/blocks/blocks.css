@@ -1,0 +1,114 @@
+.block,
+.tower {
+  --top: #fdfcff;
+  --left: #dedbf6;
+  --right: #bdb9e6;
+  --seam: #aaa6d9;
+}
+
+/* Trên nền giấy, khối trắng dễ chìm nên dùng xanh tím */
+.on-paper .block,
+.on-paper .tower {
+  --top: #9fabf0;
+  --left: #7686e2;
+  --right: #5a69c9;
+  --seam: #4b59b5;
+}
+
+.on-paper .block-wrong,
+.on-paper .tower-wrong,
+.block-wrong,
+.tower-wrong {
+  --top: #ffb094;
+  --left: #ff8156;
+  --right: #e8582c;
+  --seam: #c9441c;
+}
+
+/* Viền cùng màu, góc tròn: cạnh khối trông mềm như trong cảnh 3D */
+.block-top,
+.block-left,
+.block-right {
+  stroke-width: 0.1;
+  stroke-linejoin: round;
+}
+
+.block-top {
+  fill: var(--top);
+  stroke: var(--top);
+}
+
+.block-left {
+  fill: var(--left);
+  stroke: var(--left);
+}
+
+.block-right {
+  fill: var(--right);
+  stroke: var(--right);
+}
+
+/* Tấm nền bằng kính mờ */
+.slab-top {
+  fill: rgb(255 255 255 / 0.34);
+}
+
+.slab-left {
+  fill: rgb(255 255 255 / 0.55);
+}
+
+.slab-right {
+  fill: rgb(28 23 74 / 0.14);
+}
+
+/* Khối trong tháp rất nhỏ nên không bo góc, chỉ chừa khe */
+.tower path {
+  stroke: none;
+}
+
+.tower {
+  overflow: visible;
+}
+
+.tower .hollow path,
+.hollow path {
+  fill: rgb(255 255 255 / 0.16);
+  stroke: var(--wrong-fill);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.tower-seams {
+  fill: var(--seam);
+}
+
+.tower-shadow {
+  fill: rgb(43 76 156 / 0.3);
+}
+
+.tower-body {
+  animation: rise 0.7s var(--ease) var(--wait, 0s) backwards;
+}
+
+/* Tháp trồi lên từ mặt đất */
+@keyframes rise {
+  from {
+    transform: translateY(var(--rise));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .block-drop .block-body {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  .seen .block-drop .block-body {
+    opacity: 1;
+    transform: none;
+    transition:
+      transform 0.55s var(--ease) var(--wait),
+      opacity 0.15s var(--wait);
+  }
+}

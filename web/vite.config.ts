@@ -9,5 +9,7 @@ export default defineConfig({
     // Khi phát triển, Vite chuyển /api sang FastAPI nên không cần cấu hình CORS
     proxy: { '/api': process.env.API_URL ?? 'http://127.0.0.1:18000' },
   },
+  // Gói 3D (three.js) nặng khoảng 700 KB trước khi nén, nhưng chỉ trang đầu tải nó.
+  build: { chunkSizeWarningLimit: 800 },
   test: { environment: 'jsdom' },
 })

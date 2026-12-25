@@ -27,7 +27,7 @@ Trước đây luồng dừng ở "biết nguyên nhân":
 - `src/datasteward/ingestion/loader.py`: `load_file`
 - `src/datasteward/checks/runner.py`: `_resolve_incident` và `_record_incident`
 - `tests/test_checks.py`: từ `test_reloading_the_correct_file_resolves_the_incident` trở xuống
-- `web/src/components/ResolutionCard.tsx`
+- `web/src/incident/ResolutionForm.tsx`
 
 ## Lý do thiết kế
 

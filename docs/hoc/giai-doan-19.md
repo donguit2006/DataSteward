@@ -76,7 +76,7 @@ Cách chấm tự động vẫn tính ca này là đúng, vì chỉ so loại l�
 - `src/datasteward/agent/loop.py`: `run`, `keep_valid_evidence`, `check_evidence`
 - `src/datasteward/agent/prompts/investigate_v5.md`; so với v3 và v4 để thấy đã đổi gì
 - `tests/test_agent_loop.py`: các test có chữ `fix` và `last_turn`
-- `web/src/pages/EvaluationPage.tsx`: `ConfidenceTable`
+- `web/src/pages/EvaluationPage.tsx`: `Confidence`
 
 ## Hai tiện ích cho người duyệt
 

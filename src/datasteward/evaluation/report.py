@@ -3,6 +3,7 @@
 from typing import Any
 
 from datasteward.db import DictConnection
+from datasteward.faults.stories import story
 
 # `scenarios` đếm kịch bản, `attempts` đếm lần chạy. Số câu đúng tính trên lần chạy.
 _TOTALS = """count(DISTINCT r.scenario_id)::int AS scenarios,
@@ -91,9 +92,9 @@ def pair_totals(conn: DictConnection, run_id: int) -> list[dict[str, Any]]:
 
 def list_results(conn: DictConnection, run_id: int) -> list[dict[str, Any]]:
     """Từng lần chạy trong một lượt. Chỉ kèm `trace` ở ca sai cho nhẹ."""
-    return conn.execute(
+    rows = conn.execute(
         """SELECT r.scenario_id, r.attempt, s.is_holdout, s.fault_type, s.root_cause_table,
-                  r.predicted_type, r.predicted_table, r.type_correct, r.table_correct,
+                  s.params, r.predicted_type, r.predicted_table, r.type_correct, r.table_correct,
                   r.steps, r.tokens, r.duration_ms,
                   r.trace->'conclusion'->>'confidence' AS confidence,
                   CASE WHEN NOT (r.type_correct AND r.table_correct) THEN r.trace END AS trace
@@ -101,3 +102,8 @@ def list_results(conn: DictConnection, run_id: int) -> list[dict[str, Any]]:
            WHERE run_id = %s ORDER BY scenario_id, attempt""",
         (run_id,),
     ).fetchall()
+    for row in rows:
+        params = row.pop("params")
+        params.pop("business_date", None)
+        row["story"] = story(row["fault_type"], row["root_cause_table"], params)
+    return rows

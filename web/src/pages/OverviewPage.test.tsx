@@ -25,7 +25,7 @@ it('nói rõ ngày mới nhất có tin được không', async () => {
       body: { days: [day('2026-10-15', 0), day('2026-10-16', 3, incident)], open_incidents: [incident] },
     },
   })
-  renderApp('/')
+  renderApp('/overview')
   expect(
     await screen.findByRole('heading', { name: 'Dữ liệu ngày 16/10/2026 chưa tin được' }, timeout),
   ).toBeTruthy()
@@ -43,7 +43,7 @@ it('nói rõ ngày mới nhất có tin được không', async () => {
 it('tin ngày có số lạ mà người phụ trách đã xem và đóng', async () => {
   const closed = { ...incident, status: 'resolved', resolution_note: 'khuyến mãi' }
   mockApi({ 'GET /api/overview': { body: { days: [day('2026-10-16', 1, closed)], open_incidents: [] } } })
-  renderApp('/')
+  renderApp('/overview')
   expect(await screen.findByRole('heading', { name: /16\/10\/2026 tin được/ }, timeout)).toBeTruthy()
   expect(screen.getByText(/1 trong 17 luật kiểm tra không đạt/)).toBeTruthy()
   expect(screen.getByRole('link', { name: /Đã xem xét và đóng/ }).getAttribute('href')).toBe('/incidents/1')
@@ -51,6 +51,6 @@ it('tin ngày có số lạ mà người phụ trách đã xem và đóng', asyn
 
 it('báo rỗng khi chưa kiểm tra lần nào', async () => {
   mockApi({ 'GET /api/overview': { body: { days: [], open_incidents: [] } } })
-  renderApp('/')
+  renderApp('/overview')
   expect(await screen.findByText(/Chưa có lần kiểm tra nào/, {}, timeout)).toBeTruthy()
 }, 15_000)

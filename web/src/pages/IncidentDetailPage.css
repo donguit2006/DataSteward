@@ -1,0 +1,236 @@
+.incident-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s5);
+  min-height: 52px;
+  margin-top: var(--s4);
+  color: var(--soft-sky);
+}
+
+.incident-lead .status {
+  color: var(--ink);
+}
+
+.incident-lead .btn {
+  margin-left: auto;
+}
+
+/* ---------- các luật không đạt: hình đứng chung một mặt đất ---------- */
+.checks {
+  display: grid;
+  gap: var(--s7) var(--s7);
+  margin-top: var(--s7);
+}
+
+.checks li {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s5);
+}
+
+.checks-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.checks-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Các dòng chữ của mọi luật bắt đầu cùng một hàng */
+.checks-2 li,
+.checks-3 li {
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+}
+
+.checks-2 .check-words,
+.checks-3 .check-words {
+  align-self: start;
+}
+
+.check-words {
+  display: grid;
+  gap: var(--s2);
+  color: var(--soft-sky);
+}
+
+.check-words h2 {
+  color: var(--ink);
+  font-size: clamp(22px, 1.75vw, 27px);
+  letter-spacing: -0.025em;
+  line-height: 1.22;
+}
+
+.check-words h2 code {
+  font-size: 0.9em;
+}
+
+.check-name {
+  font-size: 16px;
+}
+
+.check-words summary {
+  width: fit-content;
+  font-size: 16px;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.check-words pre {
+  max-height: 260px;
+  margin-top: var(--s3);
+  padding: var(--s4);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.6);
+  overflow: auto;
+}
+
+.affected {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  margin-top: var(--s6);
+  color: var(--soft-sky);
+}
+
+.affected a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Chỉ một luật không đạt thì hình được cả nửa màn hình */
+@media (min-width: 861px) {
+  .checks-1 li {
+    --tall: 330px;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto;
+    gap: var(--s7);
+  }
+
+  .checks-1 .check-words {
+    order: -1;
+  }
+
+  .checks-1 .check-words h2 {
+    font-size: clamp(26px, 2.6vw, 40px);
+  }
+
+  .checks-1 .figure {
+    justify-content: flex-end;
+  }
+}
+
+/* ---------- từng gặp ---------- */
+.similar h2 {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.similar li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s4);
+  padding-block: var(--s2);
+  font-size: 19px;
+}
+
+.sheet .wrap > .similar + section {
+  margin-top: var(--s7);
+}
+
+/* ---------- hồ sơ điều tra ---------- */
+.dossier {
+  scroll-margin-top: 24px;
+}
+
+.dossier-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  margin-bottom: var(--s5);
+}
+
+.dossier-head h2 {
+  margin-right: auto;
+}
+
+.dossier-message {
+  margin-bottom: var(--s4);
+}
+
+/* ---------- việc của người phụ trách ---------- */
+.tasks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: var(--s7);
+  margin-top: var(--s8);
+}
+
+.task {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--s4);
+}
+
+.task h3 {
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+
+.task .field {
+  justify-self: stretch;
+}
+
+.task summary {
+  width: fit-content;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.task-more {
+  display: grid;
+  justify-items: start;
+  gap: var(--s4);
+  margin-top: var(--s4);
+}
+
+@media (max-width: 1100px) {
+  .checks-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .checks-2,
+  .checks-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .checks li {
+    --tall: 230px;
+  }
+
+  .incident-lead .btn {
+    width: 100%;
+    margin: var(--s2) 0 0;
+  }
+
+  .affected {
+    display: grid;
+  }
+
+  .dossier-head .field {
+    order: 3;
+    width: 100%;
+  }
+
+  .tasks {
+    margin-top: var(--s7);
+  }
+}

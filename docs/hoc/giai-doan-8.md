@@ -18,7 +18,7 @@
 
 - **`DISTINCT ON (business_date)`** lấy một dòng mới nhất cho mỗi ngày. Nếu cộng tất cả lần chạy, kiểm tra lại một ngày sẽ làm số luật tăng gấp đôi.
 - **Mỗi bảng một biểu đồ nhỏ.** `order_items` nhiều gấp 50 lần `customers`; vẽ chung một trục thì bảng nhỏ thành đường thẳng.
-- **Luật đạt màu xám, không đạt màu đỏ.** Cặp đỏ và xanh lá khó phân biệt với người mù màu.
+- **Đúng màu xanh tím, sai màu cam.** Cặp đỏ và xanh lá khó phân biệt với người mù màu.
 - **Chặn ghi ở server, ẩn nút chỉ là phụ.** Ai cũng gọi được API mà không qua web.
 - **Trang Đánh giá nói rõ phương pháp nào chưa chạy,** thay vì để trống hoặc hiện 0%.
 - **Dữ liệu demo tách khỏi kịch bản đánh giá,** không ghi gì vào `eval`.

@@ -1,0 +1,104 @@
+.revenue-chart {
+  height: clamp(280px, 48svh, 460px);
+}
+
+/* Mỗi khối có hai mặt như trong hình 3D: mặt trước sáng, mặt bên tối hơn */
+.column {
+  --front: #fdfcff;
+  --side: #cfccef;
+  animation: column-in 0.6s var(--ease) backwards;
+}
+
+.column-suspect {
+  --front: #ff8156;
+  --side: #e8582c;
+}
+
+.column-unchecked {
+  --front: rgb(255 255 255 / 0.3);
+  --side: rgb(255 255 255 / 0.3);
+}
+
+.column-front {
+  fill: var(--front);
+}
+
+.column-side {
+  fill: var(--side);
+}
+
+.column-missing {
+  fill: none;
+  stroke: var(--wrong-fill);
+  stroke-width: 1.5;
+}
+
+@keyframes column-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+.paid-mark {
+  fill: var(--ink);
+}
+
+/* ---------- chú thích ---------- */
+.revenue-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s6);
+  margin-top: var(--s4);
+  color: var(--soft-sky);
+  font-size: 16px;
+}
+
+.revenue-legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.revenue-legend li::before {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #fdfcff 72%, #cfccef 0);
+}
+
+.revenue-legend .legend-suspect::before {
+  background: linear-gradient(90deg, #ff8156 72%, #e8582c 0);
+}
+
+.revenue-legend .legend-paid::before {
+  height: 4px;
+  background: var(--ink);
+}
+
+/* ---------- số của ngày đang chỉ vào ---------- */
+.chart-tip {
+  padding: var(--s3) var(--s4);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 0 14px 40px rgb(28 23 74 / 0.18);
+  color: var(--ink);
+}
+
+.chart-tip dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px var(--s5);
+  margin-block: var(--s2);
+}
+
+.chart-tip dt {
+  color: var(--soft);
+}
+
+.chart-tip dd {
+  font-weight: 600;
+  text-align: right;
+}
