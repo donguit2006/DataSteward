@@ -168,7 +168,7 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 
 ## Dọn file trước khi công khai (25/12/2026)
 
-- **Bỏ các file nâng cấp database trong `sql/migrations/`.** Database duy nhất cần chúng đã nâng cấp xong; người mới tạo database từ `sql/001_init.sql`. Từ nay đổi schema mà cần giữ dữ liệu thì viết file nâng cấp mới.
+- **Bỏ các file nâng cấp database trong `sql/migrations/`.** Database duy nhất cần chúng đã nâng cấp xong; người mới tạo database từ các file trong `sql/`. Từ nay đổi schema mà cần giữ dữ liệu thì viết file nâng cấp mới, như `sql/002_auth.sql`.
 - **Bỏ hai prompt `v1`.** Không có kết quả nào được chạy bằng chúng. Quy tắc cũ vẫn giữ: prompt đã có kết quả thì không sửa và không xóa.
 
 ## Lượt cuối của agent và mức suy luận (25/12/2026)
@@ -231,7 +231,7 @@ Rút ra từ lần đầu chạy với LLM thật (`solar-pro-4`), trên các ca
 - **Thêm bốn gói cho web:** `three` (cảnh 3D ở trang đầu), `gsap` (nối cảnh với vị trí cuộn), và hai font Mona Sans, JetBrains Mono. Font nằm trong gói nên trang không tải gì từ bên ngoài. `three` dùng giấy phép MIT, font dùng OFL. `gsap` dùng miễn phí được nhưng theo giấy phép riêng của hãng, không phải mã nguồn mở.
 - **3D chỉ có ở trang đầu và tải riêng,** khoảng 190 KB sau khi nén. Các trang làm việc vẽ khối bằng SVG. Máy không có WebGL vẫn đọc được trọn câu chuyện.
 - **Chỉ một bộ màu sáng.** Hình khối dựa vào ánh sáng và bóng đổ, nên bản nền tối gần như phải vẽ và kiểm lại từ đầu.
-- **Đăng nhập và đăng ký mới là giao diện.** Làm thật thì cần bảng người dùng, băm mật khẩu, phiên đăng nhập và phân quyền ở API, là phần ngoài phạm vi của MVP. Trang không gửi hay lưu gì, và nói rõ điều đó trước khi người xem gõ.
+- **Đăng nhập và đăng ký lúc này mới là giao diện.** Đã làm thật ở phần [Tài khoản](#tài-khoản-25122026).
 - **API có thêm `story` cho từng ca chấm,** kể chuyện đã xảy ra bằng một câu. Câu này soạn từ tham số của kịch bản nên không lệch với đáp án, và chỉ có ở API kết quả chấm. Agent không thấy.
 - **Số liệu trên trang đầu chép sẵn vào `facts.ts`,** để trang hiện ngay cả khi API đang tắt. Có test so lại với dữ liệu demo.
 - **Ảnh xem trước năm trang chụp từ dữ liệu demo,** nằm ở `web/src/landing/screens`. Giao diện đổi thì phải chụp lại bằng tay.
@@ -266,3 +266,23 @@ Rút ra từ lần đầu chạy với LLM thật (`solar-pro-4`), trên các ca
 - **Dữ liệu demo commit vào git (khoảng 0,5 MB).** Nhờ vậy GitHub build được mà không cần PostgreSQL và LLM. Đổi lại, API đổi dạng thì phải chạy lại `npm run demo:save`.
 - **Workflow chỉ chạy khi bấm tay.** Tự chạy mỗi lần đẩy code thì sẽ báo đỏ cho tới khi chủ dự án bật Pages.
 - **Giữ địa chỉ `/incidents/1` và dùng `404.html`.** Địa chỉ dạng `#/incidents/1` làm hỏng link "Bước N", vốn đã dùng dấu `#`.
+
+## Tài khoản (25/12/2026)
+
+- **Xem thì tự do, làm thì phải đăng nhập.** Điều tra tốn tiền LLM; duyệt và đóng sự cố là lời nói của một người cụ thể nên phải biết là ai. Kiểm tra ở API, không chỉ ẩn nút trên web.
+- **Chưa phân quyền theo vai trò.** Ai có tài khoản cũng làm được cả ba việc. Công việc chọn lúc đăng ký chỉ là thông tin, không quyết định quyền.
+- **Tự viết phần tài khoản, không dùng dịch vụ ngoài** như Auth0 hay Firebase. Toàn bộ chạy được trên máy cá nhân và giải thích được từng bước. Cái giá: phải tự lo các lỗ hổng quen thuộc, nên phần này có nhiều test nhất dự án.
+- **Mật khẩu băm bằng Argon2id,** ở mức tối thiểu OWASP khuyên (19 MiB bộ nhớ, 2 vòng). Mã 6 số cũng băm như vậy: chỉ có một triệu khả năng, băm nhanh thì ai lấy được database sẽ dò ra ngay.
+- **Mật khẩu từ 8 ký tự, không bắt có chữ hoa hay ký hiệu,** nhưng chặn mật khẩu quá phổ biến và mật khẩu lấy từ email. Khuyến nghị mới của NIST là 15 ký tự khi chỉ dùng mật khẩu; 8 dễ chấp nhận hơn cho một đồ án và đã có giới hạn số lần thử.
+- **Phiên đăng nhập nằm trong database, không dùng JWT.** Đăng xuất một thiết bị, đổi mật khẩu hay xóa tài khoản thì có tác dụng ngay. Cái giá là mỗi yêu cầu cần đăng nhập phải hỏi database một lần.
+- **Không báo "email này đã có tài khoản" trên web.** Trả lời giống nhau cho mọi email, chỉ nội dung thư khác. Người đăng ký nhầm vẫn biết vì họ đọc được thư. Đăng nhập sai cũng chỉ có một câu báo cho cả hai trường hợp, và luôn băm mật khẩu dù email không có tài khoản, để thời gian trả lời không lộ ra điều đó.
+- **Mã phải đi cùng `ticket` của đúng trình duyệt đã xin.** Người lạ có mã mà không có ticket thì không dùng được. Mỗi mã sống 10 phút, sai 5 lần thì hỏng.
+- **Mỗi địa chỉ nhận tối đa 5 thư mỗi giờ, cả hệ thống 300 thư mỗi ngày.** Gmail cá nhân gửi được khoảng 500 thư mỗi ngày; vượt thì Google khóa gửi.
+- **Sai mật khẩu 5 lần thì email đó nghỉ 15 phút.** Ai đó có thể cố tình gõ sai để khóa người khác; người bị khóa vẫn vào được bằng Google hoặc đặt lại mật khẩu qua email.
+- **Đăng nhập bằng Google tự viết theo OpenID Connect,** khoảng 100 dòng. ID token lấy thẳng từ Google qua TLS nên không kiểm tra chữ ký, tài liệu của Google cho phép. Nếu sau này nhận token từ trình duyệt thì bắt buộc phải kiểm tra.
+- **Email Google trùng email đã đăng ký thì là một tài khoản,** vì cả hai bên đều đã chứng minh đọc được hộp thư đó. Chỉ áp dụng cho Gmail và email của tổ chức dùng Google; hộp thư nơi khác thì từ chối và mời đăng nhập bằng mật khẩu.
+- **Hỏi số điện thoại và nơi làm việc** vì muốn hồ sơ đầy đủ, không tính năng nào cần tới chúng. Đăng ký bằng email thì bắt buộc điền, vào bằng Google thì để sau được. Trang đăng ký và trang giới thiệu nói rõ lưu gì, ai xem được.
+- **Xóa tài khoản là xóa thật,** kể cả email trong nhật ký đếm thư. Các lần điều tra và duyệt vẫn còn vì là lịch sử của dữ liệu, chỉ mất tên người làm.
+- **Chống CSRF bằng `Sec-Fetch-Site` và `Origin`,** trình duyệt tự gửi kèm nên trang web không phải mang thêm token. Cookie đặt `SameSite=Lax` là lớp thứ hai.
+- **nginx chặn khi một địa chỉ gửi quá 30 lệnh tài khoản mỗi phút.** Mỗi lần kiểm tra mật khẩu tốn khoảng 19 MB bộ nhớ và vài chục mili giây, nên cần một lớp chặn trước khi tới API. Chạy bằng Vite khi phát triển thì không có lớp này.
+- **Chưa khai báo hộp thư thì mã hiện trong log của API,** và web nói rõ điều đó. Nhờ vậy ai tải dự án về cũng thử được ngay.

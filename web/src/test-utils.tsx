@@ -1,10 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
+import { createQueryClient } from './api/queryClient'
 import App from './App'
 
-type Reply = { status?: number; body: unknown }
+type Reply = { status?: number; body?: unknown }
 type Handler = Reply | (() => Reply)
 
 /** jsdom không có các API này, trang thì cần: React Flow, Recharts, hoạt ảnh khi cuộn tới, cuộn tới một bước. */
@@ -20,10 +21,26 @@ export function stubBrowserApis() {
   Element.prototype.scrollIntoView = () => {}
 }
 
+const account = {
+  email: 'an.le@mail.test',
+  full_name: 'Lê Thu An',
+  phone: '0901234567',
+  workplace: 'Đại học Bách khoa',
+  job: 'student',
+  has_password: true,
+  has_google: false,
+  created_at: '2026-10-01T01:00:00Z',
+}
+
+/** Câu trả lời của GET /api/auth/session khi đã đăng nhập, hoặc khi chưa. */
+export const signedIn = (changes = {}) => ({ body: { account: { ...account, ...changes }, google: true, mail: true } })
+export const signedOut = { body: { account: null, google: true, mail: true } }
+
 /** API giả: khóa dạng "GET /api/incidents". Request không khai báo sẽ làm test lỗi rõ ràng. */
 export function mockApi(overrides: Record<string, Handler>) {
   const handlers: Record<string, Handler> = {
     'GET /api/health': { body: { status: 'ok', replay_mode: false } },
+    'GET /api/auth/session': signedOut,
     ...overrides,
   }
   const requests: { key: string; url: URL; body: unknown }[] = []
@@ -37,16 +54,16 @@ export function mockApi(overrides: Record<string, Handler>) {
       const handler = handlers[key]
       if (!handler) throw new Error(`Chưa giả lập ${key}`)
       const { status = 200, body } = typeof handler === 'function' ? handler() : handler
-      return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+      const headers = { 'Content-Type': 'application/json' }
+      return new Response(status === 204 ? null : JSON.stringify(body), { status, headers })
     }),
   )
   return requests
 }
 
 export function renderApp(path: string) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    <QueryClientProvider client={client}>
+    <QueryClientProvider client={createQueryClient(0)}>
       <MemoryRouter initialEntries={[path]}>
         <App />
       </MemoryRouter>
@@ -61,6 +78,7 @@ export const incident = {
   status: 'open',
   created_at: '2026-10-17T01:00:00Z',
   resolved_at: null,
+  resolved_by: null,
   resolution_note: null,
   checks: [
     {
@@ -105,6 +123,7 @@ export const investigation = {
   cache_read_tokens: 700,
   error: null,
   started_at: '2026-10-17T01:00:00Z',
+  started_by: null,
   finished_at: '2026-10-17T01:00:05Z',
   steps: [step],
   review: null as unknown,

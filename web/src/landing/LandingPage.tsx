@@ -1,5 +1,4 @@
-import { useEffect } from 'react'
-import { useLocation } from 'react-router'
+import { useScrollToHash } from '../lib/useScrollToHash'
 import { SiteFooter } from '../shell/SiteFooter'
 import { Ending, Faq } from './Ending'
 import { Pipeline } from './Pipeline'
@@ -13,11 +12,7 @@ import './landing.css'
 import './sections.css'
 
 export default function LandingPage() {
-  const { hash, key } = useLocation()
-  // Trang này tải sau, nên phải tự cuộn tới phần có tên trong đường dẫn, ví dụ /#ket-qua.
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
-  }, [hash, key])
+  useScrollToHash()
 
   return (
     <>

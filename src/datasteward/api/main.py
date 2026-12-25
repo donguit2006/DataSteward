@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date
 from typing import Annotated, Any
+from urllib.parse import urlsplit
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, Query, Request
 from fastapi.concurrency import run_in_threadpool
@@ -22,16 +23,13 @@ from datasteward.agent.loop import (
     run_investigation,
     start_investigation,
 )
-from datasteward.api import models
+from datasteward.api import auth, models
+from datasteward.api.auth import SignedIn
+from datasteward.api.errors import ApiError
 from datasteward.config import get_settings
 from datasteward.db import DictConnection, connect
 from datasteward.evaluation.report import list_results, list_runs, pair_totals, stability, totals_by
 from datasteward.lineage import ManifestMissingError, load_lineage, upstream_of
-
-
-class ApiError(Exception):
-    def __init__(self, status: int, code: str, message: str) -> None:
-        self.status, self.code, self.message = status, code, message
 
 
 @asynccontextmanager
@@ -40,10 +38,30 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
+READ_ONLY_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
 def forbid_writes_in_replay(request: Request) -> None:
     """Bản demo online chỉ đọc: không gọi LLM, không ai sửa được dữ liệu."""
-    if get_settings().replay_mode and request.method not in ("GET", "HEAD", "OPTIONS"):
+    if get_settings().replay_mode and request.method not in READ_ONLY_METHODS:
         raise ApiError(403, "replay_mode", "Đây là bản phát lại, chỉ xem được")
+
+
+def forbid_writes_from_other_sites(request: Request) -> None:
+    """Trang web khác không được mượn cookie đăng nhập của người đang mở nó để ghi vào đây.
+
+    Cookie SameSite=Lax đã chặn phần lớn, nhưng với nó mọi cổng của localhost là cùng một trang.
+    """
+    if request.method in READ_ONLY_METHODS:
+        return
+    site = request.headers.get("sec-fetch-site")
+    if site is None:  # trình duyệt cũ, hoặc không phải trình duyệt (khi đó cũng không có Origin)
+        origin = request.headers.get("origin")
+        allowed = origin is None or urlsplit(origin).netloc == request.headers.get("host")
+    else:
+        allowed = site in ("same-origin", "none")
+    if not allowed:
+        raise ApiError(403, "other_site", "Yêu cầu này tới từ một trang web khác")
 
 
 def fail_interrupted_investigations() -> None:
@@ -63,8 +81,9 @@ app = FastAPI(
     title="DataSteward API",
     lifespan=lifespan,
     responses=ERRORS,
-    dependencies=[Depends(forbid_writes_in_replay)],
+    dependencies=[Depends(forbid_writes_in_replay), Depends(forbid_writes_from_other_sites)],
 )
+app.include_router(auth.router)
 
 
 def _error(status: int, code: str, message: str) -> JSONResponse:
@@ -292,7 +311,9 @@ def get_incident(incident_id: int) -> Any:
             (incident_id,),
         ).fetchall()
         similar = _similar_incidents(conn, incident_id)
+        resolved_by = _name_of(conn, incident["resolved_by"])
     return incident | {
+        "resolved_by": resolved_by,
         "checks": checks,
         "similar": similar,
         "affected_tables": _mart_tables_after({check["table_name"] for check in checks}),
@@ -342,11 +363,13 @@ def _mart_tables_after(tables: set[str]) -> list[str]:
     response_model=models.InvestigationStarted,
     status_code=202,
 )
-def create_investigation(incident_id: int, background: BackgroundTasks) -> Any:
+def create_investigation(incident_id: int, background: BackgroundTasks, account: SignedIn) -> Any:
     try:
         llm = create_llm_client(get_settings())
         with connect() as conn:
-            investigation_id = start_investigation(conn, incident_id, llm.model)
+            investigation_id = start_investigation(
+                conn, incident_id, llm.model, started_by=account["account_id"]
+            )
     except LLMError as error:
         raise ApiError(503, "llm_not_configured", str(error)) from error
     except IncidentNotFoundError as error:
@@ -361,7 +384,7 @@ def create_investigation(incident_id: int, background: BackgroundTasks) -> Any:
 
 
 @app.put("/api/incidents/{incident_id}/resolution", response_model=models.IncidentSummary)
-def resolve_incident(incident_id: int, body: models.ResolutionRequest) -> Any:
+def resolve_incident(incident_id: int, body: models.ResolutionRequest, account: SignedIn) -> Any:
     """Người dùng tự đóng một sự cố không cần sửa dữ liệu, ví dụ doanh số giảm thật.
 
     Sự cố do dữ liệu hỏng thì không cần gọi: sửa dữ liệu xong, bước kiểm tra tự đóng nó.
@@ -369,10 +392,10 @@ def resolve_incident(incident_id: int, body: models.ResolutionRequest) -> Any:
     with connect() as conn:
         incident = conn.execute(
             """UPDATE ops.incident
-               SET status = 'resolved', resolved_at = now(), resolution_note = %s
+               SET status = 'resolved', resolved_at = now(), resolution_note = %s, resolved_by = %s
                WHERE incident_id = %s AND status NOT IN ('investigating', 'resolved')
                RETURNING *""",
-            (body.note, incident_id),
+            (body.note, account["account_id"], incident_id),
         ).fetchone()
         if incident is None:
             if _find_incident(conn, incident_id)["status"] == "investigating":
@@ -392,22 +415,29 @@ def get_investigation(investigation_id: int) -> Any:
         review = conn.execute(
             "SELECT * FROM ops.review WHERE investigation_id = %s", (investigation_id,)
         ).fetchone()
-    return investigation | {"steps": steps, "review": review}
+        if review:
+            review["reviewed_by"] = _name_of(conn, review["reviewed_by"])
+        started_by = _name_of(conn, investigation["started_by"])
+    return investigation | {"steps": steps, "review": review, "started_by": started_by}
 
 
 @app.put("/api/investigations/{investigation_id}/review", response_model=models.Review)
-def review_investigation(investigation_id: int, body: models.ReviewRequest) -> Any:
+def review_investigation(
+    investigation_id: int, body: models.ReviewRequest, account: SignedIn
+) -> Any:
     """Ghi ý kiến của người duyệt. Không sửa dữ liệu nào trong raw, staging hay mart."""
     with connect() as conn:
         investigation = _find_investigation(conn, investigation_id)
         if investigation["status"] != "done":
             raise ApiError(409, "not_finished", "Chỉ duyệt được lần điều tra đã có kết luận")
         review = conn.execute(
-            """INSERT INTO ops.review (investigation_id, verdict, note) VALUES (%s, %s, %s)
+            """INSERT INTO ops.review (investigation_id, verdict, note, reviewed_by)
+               VALUES (%s, %s, %s, %s)
                ON CONFLICT (investigation_id) DO UPDATE
-               SET verdict = excluded.verdict, note = excluded.note, reviewed_at = now()
+               SET verdict = excluded.verdict, note = excluded.note, reviewed_at = now(),
+                   reviewed_by = excluded.reviewed_by
                RETURNING *""",
-            (investigation_id, body.verdict, body.note),
+            (investigation_id, body.verdict, body.note, account["account_id"]),
         ).fetchone()
         # Trạng thái sự cố đi theo lần điều tra mới nhất, duyệt lại lần cũ thì không đổi.
         # Sự cố đã xử lý, hoặc đã mở lại vì dữ liệu đổi, cũng không đổi theo ý kiến về kết luận cũ.
@@ -424,7 +454,7 @@ def review_investigation(investigation_id: int, body: models.ReviewRequest) -> A
                 investigation_id,
             ),
         )
-    return review
+    return review | {"reviewed_by": account["full_name"]}
 
 
 POLL_SECONDS = 0.5
@@ -532,6 +562,14 @@ def latest_check_run(conn: DictConnection) -> dict[str, Any] | None:
         """SELECT run_id, business_date FROM ops.check_result
            ORDER BY business_date DESC, check_id DESC LIMIT 1"""
     ).fetchone()
+
+
+def _name_of(conn: DictConnection, account_id: int | None) -> str | None:
+    if account_id is None:
+        return None
+    return conn.execute(
+        "SELECT full_name FROM auth.account WHERE account_id = %s", (account_id,)
+    ).fetchone()["full_name"]
 
 
 def _find_incident(conn: DictConnection, incident_id: int) -> dict[str, Any]:

@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { SignInLink } from '../account/SignInLink'
 import { api, unwrap, type Check, type Incident, type Investigation } from '../api/client'
 import { useInvestigation } from '../api/useInvestigation'
 import { useReplayMode } from '../api/useReplayMode'
+import { useSession } from '../api/useSession'
 import { TowerGround } from '../blocks/Tower'
 import { CodeText } from '../components/CodeText'
 import { Empty, QueryState } from '../components/QueryState'
@@ -67,7 +69,9 @@ function IncidentView({ incident }: { incident: Incident }) {
   const selected = Number(params.get('investigation')) || investigations[0]?.investigation_id
   const running = investigations.some((item) => item.status === 'running')
   const closed = incident.status === 'confirmed' || incident.status === 'resolved'
-  const canInvestigate = !useReplayMode() && !closed
+  const mayInvestigate = !useReplayMode() && !closed
+  const session = useSession()
+  const canInvestigate = mayInvestigate && Boolean(session?.account)
 
   return (
     <>
@@ -83,6 +87,7 @@ function IncidentView({ incident }: { incident: Incident }) {
                 {running ? 'Đang điều tra…' : investigations.length > 0 ? 'Điều tra lại' : 'Điều tra'}
               </button>
             )}
+            {mayInvestigate && session?.account === null && <SignInLink to="điều tra" className="btn" />}
           </div>
           {start.isError && (
             <p className="message message-wrong" role="alert">
@@ -275,6 +280,7 @@ function Dossier({ incident, canInvestigate, investigation, onSwitch }: DossierP
             <p>
               {investigationStatusLabels[status]}, bắt đầu {formatTime(investigation.started_at)}
             </p>
+            {investigation.started_by && <p>Người bấm điều tra: {investigation.started_by}</p>}
             <p>Model {investigation.model}</p>
             <p>
               {formatNumber(investigation.input_tokens + investigation.output_tokens)} token

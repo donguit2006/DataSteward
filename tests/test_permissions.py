@@ -19,7 +19,8 @@ def test_agent_can_read(table):
 
 @pytest.mark.parametrize(
     "table",
-    ["eval.scenario", "eval.run", "eval.result", "ops.incident", "ops.investigation"],
+    ["eval.scenario", "eval.run", "eval.result", "ops.incident", "ops.investigation"]
+    + ["auth.account", "auth.session", "auth.email_code", "auth.attempt"],
 )
 def test_agent_cannot_read(table):
     with connect_agent() as conn, pytest.raises(errors.InsufficientPrivilege):

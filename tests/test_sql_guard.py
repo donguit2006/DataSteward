@@ -63,6 +63,7 @@ def test_rejects_everything_else(query):
     "table",
     [
         "eval.scenario",
+        "auth.account",
         '"eval"."scenario"',
         "EVAL.SCENARIO",
         "ops.incident",

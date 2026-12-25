@@ -25,6 +25,12 @@ for (const { incident_id } of items) {
   for (const { investigation_id } of investigations) await save(`investigations/${investigation_id}`)
 }
 files.health = { status: 'ok', replay_mode: true } // trang tĩnh không ghi được gì, nên ẩn các nút ghi
+files['auth/session'] = { account: null, google: false, mail: false }
+// Bản demo ai cũng xem được, nên không mang theo tên của người dùng nào.
+for (const body of Object.values(files)) {
+  for (const name of ['started_by', 'resolved_by']) if (name in body) body[name] = null
+  if (body.review) body.review.reviewed_by = null
+}
 
 // Chỉ thay thư mục cũ khi đã tải đủ, để lỗi giữa chừng không làm mất bản đang có.
 const folder = fileURLToPath(new URL('../demo/', import.meta.url))

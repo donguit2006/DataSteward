@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
+import { AccountMenu } from '../account/AccountMenu'
+import { useLoginUrl } from '../account/next'
 import { useReplayMode } from '../api/useReplayMode'
+import { useSession } from '../api/useSession'
 import { SOURCE_URL } from '../lib/links'
 import './shell.css'
 
@@ -16,13 +19,18 @@ function Logo() {
   )
 }
 
+const SPLIT_PAGES = ['/login', '/signup', '/forgot', '/welcome']
+
 /** Đầu trang của landing, giới thiệu, đăng nhập và đăng ký. */
 export function SiteHeader() {
   const { moved, away } = useScrollState()
+  const replayMode = useReplayMode()
+  const session = useSession()
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
-  // Hai trang này chia đôi màn hình, thanh mục đặt ở giữa sẽ đè lên mép tờ giấy.
-  const split = pathname === '/login' || pathname === '/signup'
+  // Các trang này chia đôi màn hình, thanh mục đặt ở giữa sẽ đè lên mép tờ giấy.
+  const split = SPLIT_PAGES.includes(pathname)
+  const signedOut = !replayMode && session?.account === null
   const close = () => setOpen(false)
   const links = (
     <>
@@ -47,12 +55,22 @@ export function SiteHeader() {
           {links}
         </nav>
         <div className="top-side">
-          <Link className="top-login" to="/login">
-            Đăng nhập
-          </Link>
-          <Link className="btn btn-small" to="/signup">
-            Tạo tài khoản
-          </Link>
+          {signedOut && (
+            <>
+              <Link className="top-login" to="/login">
+                Đăng nhập
+              </Link>
+              <Link className="btn btn-small" to="/signup">
+                Tạo tài khoản
+              </Link>
+            </>
+          )}
+          {session?.account && <AccountMenu account={session.account} />}
+          {replayMode && (
+            <Link className="btn btn-small" to="/overview">
+              Mở bản demo
+            </Link>
+          )}
           <button className="menu-button" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
             <span className="sr-only">Danh mục</span>
             <i aria-hidden="true" />
@@ -62,7 +80,7 @@ export function SiteHeader() {
           <nav className="menu" id="menu" aria-label="Danh mục">
             {links}
             <Link to="/overview">Mở bản demo</Link>
-            <Link to="/login">Đăng nhập</Link>
+            {signedOut && <Link to="/login">Đăng nhập</Link>}
           </nav>
         )}
       </div>
@@ -81,6 +99,8 @@ const APP_LINKS = [
 /** Đầu trang của phần làm việc. Trên điện thoại, các mục xuống thành thanh dưới đáy màn hình. */
 export function AppHeader() {
   const replayMode = useReplayMode()
+  const session = useSession()
+  const loginUrl = useLoginUrl()
   const { away } = useScrollState()
   return (
     <header className={`top top-solid ${away ? 'top-away' : ''}`}>
@@ -97,10 +117,22 @@ export function AppHeader() {
           ))}
         </SlidingNav>
         <div className="top-side">
-          {replayMode && <span className="top-note">Bản phát lại, chỉ xem được</span>}
-          <a className="top-source" href={SOURCE_URL}>
-            Mã nguồn
-          </a>
+          {replayMode ? (
+            <>
+              <span className="top-note">Bản phát lại, chỉ xem được</span>
+              <a className="top-source" href={SOURCE_URL}>
+                Mã nguồn
+              </a>
+            </>
+          ) : session?.account ? (
+            <AccountMenu account={session.account} />
+          ) : (
+            session && (
+              <Link className="btn btn-small" to={loginUrl}>
+                Đăng nhập
+              </Link>
+            )
+          )}
         </div>
       </div>
     </header>

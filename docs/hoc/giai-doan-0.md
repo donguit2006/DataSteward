@@ -2,7 +2,7 @@
 
 ## Luồng xử lý
 
-1. `docker compose up` tạo container PostgreSQL. Vì volume trống, image chạy lần lượt `sql/001_init.sql` (schema, bảng, role) và `docker/002_agent_user.sh` (user đăng nhập của agent).
+1. `docker compose up` tạo container PostgreSQL. Vì volume trống, image chạy lần lượt `sql/001_init.sql` (schema, bảng, role), `docker/002_agent_user.sh` (user đăng nhập của agent) và `sql/002_auth.sql` (bảng tài khoản, thêm ở [phần 22](giai-doan-22.md)).
 2. Khi PostgreSQL khỏe, `dagster` và `api` khởi động từ **cùng một image** Python.
 3. `web` là nginx: phục vụ file React đã build và chuyển `/api` sang `api`.
 

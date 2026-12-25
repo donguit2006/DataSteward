@@ -66,8 +66,13 @@ def tool_specs() -> list[ToolSpec]:
     ]
 
 
-def start_investigation(conn: DictConnection, incident_id: int, model: str) -> int:
-    """Tạo bản ghi `running`. Index one_running_investigation bảo đảm chỉ có một."""
+def start_investigation(
+    conn: DictConnection, incident_id: int, model: str, started_by: int | None = None
+) -> int:
+    """Tạo bản ghi `running`. Index one_running_investigation bảo đảm chỉ có một.
+
+    `started_by` là tài khoản bấm nút trên web; chạy bằng lệnh thì không có.
+    """
     with conn.transaction():
         incident = conn.execute(
             "SELECT status FROM ops.incident WHERE incident_id = %s FOR UPDATE", (incident_id,)
@@ -79,9 +84,10 @@ def start_investigation(conn: DictConnection, incident_id: int, model: str) -> i
         try:
             with conn.transaction():
                 row = conn.execute(
-                    """INSERT INTO ops.investigation (incident_id, status, model, prompt_version)
-                       VALUES (%s, 'running', %s, %s) RETURNING investigation_id""",
-                    (incident_id, model, PROMPT_VERSION),
+                    """INSERT INTO ops.investigation
+                           (incident_id, status, model, prompt_version, started_by)
+                       VALUES (%s, 'running', %s, %s, %s) RETURNING investigation_id""",
+                    (incident_id, model, PROMPT_VERSION, started_by),
                 ).fetchone()
         except errors.UniqueViolation as error:
             raise AlreadyRunningError(f"Sự cố #{incident_id} đang được điều tra") from error

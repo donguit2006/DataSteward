@@ -18,6 +18,7 @@ from datasteward.agent.loop import (
 )
 from datasteward.agent.scripted import SCRIPTED_MODEL
 from datasteward.api.main import app as api
+from datasteward.auth import mail
 from datasteward.checks.alert import AlertError, post_message, send_alerts
 from datasteward.checks.runner import run_checks
 from datasteward.config import PROJECT_ROOT, get_settings
@@ -183,6 +184,20 @@ def send_test_alert() -> None:
         typer.echo(f"Lỗi: không gửi được, {error}", err=True)
         raise typer.Exit(1) from None
     typer.echo("Đã gửi tin thử")
+
+
+@app.command("test-mail")
+def send_test_mail(to: Annotated[str, typer.Argument(help="Địa chỉ nhận thư thử")]) -> None:
+    """Gửi một thư thử để biết các dòng SMTP trong .env đã khai báo đúng."""
+    if not mail.is_configured():
+        typer.echo("Lỗi: chưa điền SMTP_HOST và SMTP_USER trong .env", err=True)
+        raise typer.Exit(1)
+    try:
+        mail.send_letter(to, mail.TEST_LETTER)
+    except mail.MailError as error:
+        typer.echo(f"Lỗi: không gửi được, {error}", err=True)
+        raise typer.Exit(1) from None
+    typer.echo(f"Đã gửi thư thử tới {to}")
 
 
 @app.command()

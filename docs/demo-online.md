@@ -49,10 +49,10 @@ Mở http://localhost:18080, đọc lại từng sự cố và duyệt kết lu�
 
 ## 2. Xuất database
 
-Lệnh chạy trong container để tránh PowerShell làm hỏng file:
+Lệnh này chép database sang một bản tạm, xóa hết tài khoản và mã xác nhận trong bản tạm rồi mới xuất, nên email và số điện thoại không theo file ra ngoài. Database đang dùng giữ nguyên. Lệnh chạy trong container để tránh PowerShell làm hỏng file:
 
 ```powershell
-docker compose exec postgres sh -c "pg_dump -U datasteward --clean --if-exists --no-owner --no-privileges datasteward > /tmp/demo.dump"
+docker compose exec postgres sh -c "createdb -U datasteward demo_copy && pg_dump -U datasteward datasteward | psql -q -U datasteward demo_copy > /dev/null && psql -q -U datasteward demo_copy -c 'DELETE FROM auth.account; DELETE FROM auth.email_code; DELETE FROM auth.attempt' && pg_dump -U datasteward --clean --if-exists --no-owner --no-privileges demo_copy > /tmp/demo.dump && dropdb -U datasteward demo_copy"
 ```
 
 ```powershell
@@ -67,7 +67,7 @@ Cần một máy Linux có Docker. Chép mã nguồn và `demo.dump` lên, tạo
 
 - `REPLAY_MODE=true`
 - mật khẩu database mới, dài và ngẫu nhiên; sửa cả trong `DATABASE_URL` và `AGENT_DATABASE_URL`
-- `LLM_API_KEY` để trống
+- `LLM_API_KEY`, các dòng `SMTP_` và `GOOGLE_` để trống: bản phát lại không gọi LLM và không có tài khoản
 
 ```bash
 docker compose up -d --build postgres api web

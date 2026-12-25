@@ -19,6 +19,11 @@ export type Method = EvalRun['method']
 export type Lineage = Schemas['Lineage']
 export type LineageNode = Schemas['LineageNode']
 export type Verdict = Schemas['ReviewRequest']['verdict']
+export type Session = Schemas['Session']
+export type Account = Schemas['Account']
+export type Profile = Schemas['ProfileRequest']
+export type Device = Schemas['Device']
+export type CodeSent = Schemas['CodeSent']
 
 export const api = createClient<paths>({
   baseUrl: window.location.origin,
@@ -28,11 +33,21 @@ export const api = createClient<paths>({
       : (request) => globalThis.fetch(request), // tra fetch lúc gọi để test thay được
 })
 
+/** Lỗi API báo về. `code` để trang biết phải làm gì, ví dụ hiện lỗi ngay dưới ô mật khẩu. */
+export class ApiError extends Error {
+  code?: string
+
+  constructor(message: string, code?: string) {
+    super(message)
+    this.code = code
+  }
+}
+
 /** Đổi `{ data, error }` của openapi-fetch thành giá trị hoặc lỗi ném ra, đúng kiểu TanStack Query cần. */
 export async function unwrap<T>(
   request: Promise<{ data?: T; error?: Schemas['ErrorResponse']; response: Response }>,
 ): Promise<T> {
   const { data, error, response } = await request
-  if (data !== undefined) return data
-  throw new Error(error?.error?.message ?? `Máy chủ trả về lỗi ${response.status}`)
+  if (response.ok) return data as T // 204 thì không có gì để trả về
+  throw new ApiError(error?.error?.message ?? `Máy chủ trả về lỗi ${response.status}`, error?.error?.code)
 }

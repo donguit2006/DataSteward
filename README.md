@@ -59,7 +59,7 @@ Cả trang web dùng một quy ước: **một khối là một thứ đếm đ�
 | ![Trang lineage](docs/images/lineage.png) | ![Trang đánh giá](docs/images/danh-gia.png) |
 | Bảng màu cam đang có lỗi. Nét đứt dẫn tới những bảng lấy dữ liệu từ đó nên bị kéo theo. | Mỗi khối là một ca, khối cam là ca trả lời sai. Khác biệt nằm ở nhóm "không phải lỗi": agent đúng 11 trong 18 ca, luật if/else đúng 2. |
 
-Ngoài ra còn trang đầu kể câu chuyện tháng 10 bằng cảnh 3D, trang giới thiệu cách hệ thống hoạt động, và trang đăng nhập, đăng ký (mới có giao diện, xem [Giới hạn](#giới-hạn)).
+Ngoài ra còn trang đầu kể câu chuyện tháng 10 bằng cảnh 3D, trang giới thiệu cách hệ thống hoạt động, và phần tài khoản: đăng ký bằng mã gửi qua email, đăng nhập bằng Google, quên mật khẩu, quản lý các thiết bị đang đăng nhập.
 
 <sub>Ảnh chụp từ dữ liệu demo. Các bước điều tra trong ảnh do LLM thật thực hiện (<code>solar-pro-4</code>, suy luận <code>medium</code>), chữ giữ nguyên. Ảnh trang sự cố chỉ lấy phần trên của trang. Ảnh đánh giá là bộ khó, đủ 38 ca.</sub>
 
@@ -124,8 +124,9 @@ Ba điều giữ cho agent đáng tin hơn:
 - **Biết lỗi lan tới đâu.** Một bảng gốc sai thì web chỉ ra những bảng báo cáo nào bị kéo theo.
 - **Nhớ những lần trước.** Gặp lại đúng bộ cảnh báo cũ thì trang sự cố nhắc nguyên nhân mà người duyệt đã xác nhận lần đó.
 - **Sự cố có vòng đời rõ ràng.** Tự đóng khi dữ liệu đã đúng, tự mở lại khi lỗi quay lại, và gửi tin tới Slack hoặc Discord khi có sự cố mới.
+- **Biết ai đã làm gì.** Ai cũng xem được, nhưng điều tra, duyệt và đóng sự cố thì phải đăng nhập, và tên người làm hiện ngay tại đó. Mật khẩu băm bằng Argon2id, tài khoản chỉ được tạo khi đã xác nhận email.
 - **Đổi nhà cung cấp LLM bằng biến môi trường,** không phải sửa code.
-- **Hơn 400 test tự động,** không test nào gọi LLM thật. GitHub Actions chạy lại toàn bộ mỗi lần đẩy code lên `main`.
+- **Hơn 600 test tự động,** không test nào gọi LLM thật. GitHub Actions chạy lại toàn bộ mỗi lần đẩy code lên `main`.
 
 ## Vì sao làm như vậy
 
@@ -234,7 +235,11 @@ docker compose up -d --build
 docker compose exec api datasteward demo --yes
 ```
 
-**5. Mở http://localhost:18080,** bấm **Mở bản demo**, chọn một sự cố và bấm **Điều tra**.
+**5. Mở http://localhost:18080,** bấm **Mở bản demo** và chọn một sự cố. Xem thì không cần tài khoản. Muốn bấm **Điều tra** thì đăng ký trước. Máy bạn chưa khai báo hộp thư gửi nên mã xác nhận nằm trong log, xem bằng lệnh:
+
+```powershell
+docker compose logs --tail 20 api
+```
 
 | Dịch vụ | Địa chỉ |
 | --- | --- |
@@ -282,6 +287,25 @@ Kết quả ở trên đo với `LLM_PROVIDER=openai`, `LLM_MODEL=solar-pro-4`, 
 </details>
 
 <details>
+<summary><b>Gửi mã qua email thật và đăng nhập bằng Google</b></summary>
+
+Cả hai đều miễn phí. Điền trong `.env`:
+
+| Biến | Giá trị |
+| --- | --- |
+| `SMTP_USER` | địa chỉ Gmail dùng để gửi, ghi đầy đủ |
+| `SMTP_PASSWORD` | mật khẩu ứng dụng 16 chữ, không phải mật khẩu Gmail |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | khóa tạo ở Google Cloud |
+
+[Hướng dẫn lấy từng khóa](docs/tai-khoan.md). Xong thì gửi thư thử:
+
+```powershell
+docker compose exec api datasteward test-mail ten-cua-ban@gmail.com
+```
+
+</details>
+
+<details>
 <summary><b>Nhận tin nhắn khi có sự cố mới</b></summary>
 
 Tạo một webhook ở Slack, đặt địa chỉ vào `ALERT_WEBHOOK_URL` trong `.env`, chạy lại `docker compose up -d`, rồi gửi tin thử:
@@ -304,6 +328,7 @@ src/datasteward/
 ├── checks/         kiểm tra chất lượng, mở sự cố, gửi cảnh báo
 ├── agent/          vòng lặp agent, công cụ, lớp chặn SQL
 ├── evaluation/     chấm điểm các phương pháp
+├── auth/           mật khẩu, mã qua email, phiên đăng nhập, Google
 ├── api/            FastAPI
 └── orchestration/  Dagster
 dbt/                biến đổi raw → staging → mart
@@ -360,6 +385,7 @@ uv run python benchmarks/run.py
 | Các phần ghép với nhau ra sao | [Kiến trúc](docs/02-kien-truc.md), [database](docs/03-database.md), [API và web](docs/05-api-va-web.md) |
 | Chạy với dữ liệu bán hàng thật của Olist | [Dữ liệu thật](docs/du-lieu-that.md) |
 | Agent và cách chấm điểm | [Agent và đánh giá](docs/04-agent-va-danh-gia.md), [chạy đánh giá](docs/danh-gia.md) |
+| Khai báo hộp thư gửi mã và khóa Google | [Tài khoản](docs/tai-khoan.md) |
 | Vì sao chọn cách này mà không chọn cách khác | [Các quyết định](docs/quyet-dinh.md) |
 | Học từng phần, kèm câu hỏi phỏng vấn | [docs/hoc/](docs/hoc/) |
 | Đưa bản demo lên mạng | [Demo online](docs/demo-online.md) |
@@ -370,5 +396,6 @@ uv run python benchmarks/run.py
 - **Agent viết tiếng Việt chưa sạch:** 17 trên 68 kết luận có lẫn từ tiếng Trung, Hàn hoặc Nga.
 - **Chưa gửi cảnh báo tới Slack hay Discord thật,** mới thử với máy chủ giả trong test.
 - **Dữ liệu và lỗi đều là tổng hợp.** Kết quả không nói lên độ chính xác trên dữ liệu thật. Đã có [bộ nhập dữ liệu thật của Olist](docs/du-lieu-that.md) nhưng mới thử với vài đơn mẫu, chưa chạy với bộ đầy đủ.
-- **Chưa có tài khoản thật.** Trang đăng nhập và đăng ký mới là giao diện, không gửi hay lưu gì. Ai mở được web thì xem và duyệt được.
+- **Chưa phân quyền theo vai trò.** Ai đăng ký được thì cũng duyệt được.
+- **Gửi mã qua Gmail và đăng nhập bằng Google** mới thử với máy chủ giả trong test, chưa thử với Google thật.
 - **Chỉ có năm loại lỗi.** Không xử lý dữ liệu theo thời gian thực, không tự sửa dữ liệu.

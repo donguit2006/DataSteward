@@ -1,139 +1,264 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
-import { FloorTower, type Floor } from './FloorTower'
-import { FIELDS, filledBlocks, FLOOR, type FieldName } from './rules'
-import './AccountPage.css'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type ReactNode } from 'react'
+import { Link, Navigate } from 'react-router'
+import { api, ApiError, unwrap, type Account, type Profile } from '../api/client'
+import { useSession } from '../api/useSession'
+import { QueryState } from '../components/QueryState'
+import { formatTime } from '../lib/labels'
+import { Avatar } from './Avatar'
+import { deviceName } from './device'
+import { Field } from './Field'
+import { PERSON } from './rules'
+import { useFields } from './useFields'
+import './account.css'
 
-const EMPTY: Record<FieldName, string> = { name: '', email: '', password: '' }
-
-const PAGES = {
-  login: {
-    title: 'Đăng nhập',
-    fields: ['email', 'password'] as FieldName[],
-    passwordHint: 'current-password',
-    other: { ask: 'Chưa có tài khoản?', to: '/signup', label: 'Tạo tài khoản' },
-  },
-  signup: {
-    title: 'Tạo tài khoản',
-    fields: ['name', 'email', 'password'] as FieldName[],
-    passwordHint: 'new-password',
-    other: { ask: 'Đã có tài khoản?', to: '/login', label: 'Đăng nhập' },
-  },
-}
-
-/**
- * Đăng nhập và đăng ký. Bản này mới có giao diện: chưa có máy chủ nào nhận tài khoản,
- * nên trang không gửi gì đi và phải nói rõ điều đó.
- */
-export default function AccountPage({ mode }: { mode: 'login' | 'signup' }) {
-  const { title, fields, passwordHint, other } = PAGES[mode]
-  const [values, setValues] = useState(EMPTY)
-  const [visited, setVisited] = useState<FieldName[]>([]) // chỉ báo sai sau khi người dùng đã rời ô đó
-  const [shown, setShown] = useState(false)
-  const [done, setDone] = useState(false)
-  const form = useRef<HTMLFormElement>(null)
-
-  const isRight = (name: FieldName) => FIELDS[name].check(values[name])
-  const isWrong = (name: FieldName) => visited.includes(name) && !isRight(name)
-  const floors = fields.map(
-    (name): Floor => ({
-      name,
-      label: FIELDS[name].label,
-      filled: done ? FLOOR : filledBlocks(name, values[name]),
-      state: done || isRight(name) ? 'right' : isWrong(name) ? 'wrong' : 'waiting',
-    }),
-  )
-
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    const wrong = fields.find((name) => !isRight(name))
-    if (wrong) {
-      setVisited(fields)
-      form.current!.querySelector<HTMLInputElement>(`#${wrong}`)!.focus()
-      return
-    }
-    setDone(true)
-    setValues(EMPTY) // không giữ lại mật khẩu trong trang
-    setVisited([])
-  }
-
+export default function AccountPage() {
+  const session = useSession()
+  if (!session) return <div className="sky page-alone" />
+  if (!session.account) return <Navigate to="/login?next=/account" replace />
+  const { account } = session
   return (
-    <div className="account">
-      <div className="account-sky">
-        <h1>{title}</h1>
-        <p className="lead">Ô nào điền đúng luật thì tháp cao thêm một tầng. Dữ liệu trong hệ thống cũng bị kiểm tra như vậy.</p>
-        <FloorTower floors={floors} done={done} />
-      </div>
-      <div className="account-paper">
-        {done ? (
-          <Done again={() => setDone(false)} />
-        ) : (
-          <form onSubmit={submit} ref={form} noValidate aria-label={title}>
-            <p className="message account-notice">
-              Phần tài khoản mới có giao diện. Bạn gõ gì cũng không gửi đi đâu, nhưng đừng dùng mật khẩu thật.
+    <>
+      <div className="sky">
+        <div className="wrap account-head">
+          <Avatar name={account.full_name} big />
+          <div>
+            <h1>{account.full_name}</h1>
+            <p className="lead">
+              {account.email}, có tài khoản từ ngày{' '}
+              {new Date(account.created_at).toLocaleDateString('vi-VN')}
             </p>
-            {fields.map((name) => {
-              const { label, type, rule } = FIELDS[name]
-              const secret = type === 'password'
-              return (
-                <div className="field" key={name}>
-                  <label htmlFor={name}>{label}</label>
-                  <div className="account-input">
-                    <input
-                      id={name}
-                      className="input"
-                      type={secret && shown ? 'text' : type}
-                      value={values[name]}
-                      autoComplete={secret ? passwordHint : name}
-                      required
-                      aria-invalid={isWrong(name)}
-                      aria-describedby={`${name}-rule`}
-                      onChange={(event) => setValues({ ...values, [name]: event.target.value })}
-                      onBlur={() => values[name] && setVisited([...visited, name])}
-                    />
-                    {secret && (
-                      <button type="button" aria-pressed={shown} onClick={() => setShown(!shown)}>
-                        {shown ? 'Ẩn' : 'Hiện'} <span className="sr-only">mật khẩu</span>
-                      </button>
-                    )}
-                  </div>
-                  <small id={`${name}-rule`} className={isWrong(name) ? 'account-wrong' : ''}>
-                    {isWrong(name) ? `Chưa đúng: ${rule.toLowerCase()}` : rule}
-                  </small>
-                </div>
-              )
-            })}
-            <button className="btn">{title}</button>
-            <p className="account-other">
-              {other.ask} <Link to={other.to}>{other.label}</Link>
-            </p>
-          </form>
-        )}
+          </div>
+        </div>
       </div>
-    </div>
+      <div className="sheet">
+        <div className="wrap settings">
+          <Section title="Thông tin của bạn" note="Họ tên hiện ở sự cố bạn xử lý. Phần còn lại không hiện cho người khác.">
+            <ProfileForm account={account} />
+          </Section>
+          <Section title="Mật khẩu" note="Đổi mật khẩu thì các thiết bị khác bị đăng xuất.">
+            {account.has_password ? <PasswordForm /> : <NoPassword email={account.email} />}
+          </Section>
+          <Section
+            title="Thiết bị đang đăng nhập"
+            note="Thấy thiết bị lạ thì đăng xuất nó, rồi đổi mật khẩu. Bảy ngày không dùng thì thiết bị tự bị đăng xuất."
+          >
+            <Devices email={account.email} />
+          </Section>
+          <Section title="Xóa tài khoản" note="Xóa hẳn ngay lập tức, không lấy lại được.">
+            <DeleteForm account={account} />
+          </Section>
+        </div>
+      </div>
+    </>
   )
 }
 
-function Done({ again }: { again: () => void }) {
-  const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => heading.current!.focus(), []) // ô nhập vừa biến mất, đưa trình đọc màn hình tới lời nhắn
+function Section({ title, note, children }: { title: string; note: string; children: ReactNode }) {
   return (
-    <div className="account-done">
-      <h2 ref={heading} tabIndex={-1}>
-        Đúng hết, nhưng chưa có tài khoản thật
-      </h2>
-      <p>
-        Bản này chưa có máy chủ nhận đăng ký. Những gì bạn gõ đã bị xóa khỏi trang và chưa từng gửi đi. Mọi trang đều xem
-        được mà không cần đăng nhập.
-      </p>
-      <div className="row">
-        <Link className="btn" to="/overview">
-          Mở trang Tổng quan
-        </Link>
-        <button className="btn btn-line" onClick={again}>
-          Điền lại
+    <section aria-label={title}>
+      <div>
+        <h2>{title}</h2>
+        <p className="note">{note}</p>
+      </div>
+      <div className="settings-body">{children}</div>
+    </section>
+  )
+}
+
+function ProfileForm({ account }: { account: Account }) {
+  const queryClient = useQueryClient()
+  const person = useFields(PERSON, {
+    full_name: account.full_name,
+    workplace: account.workplace ?? '',
+    job: account.job ?? '',
+    phone: account.phone ?? '',
+  })
+  const save = useMutation({
+    mutationFn: () => unwrap(api.PATCH('/api/auth/me', { body: person.values as Profile })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['session'] }),
+  })
+  const changed = PERSON.some((name) => person.values[name] !== (account[name] ?? ''))
+  return (
+    <form
+      ref={person.form}
+      noValidate
+      aria-label="Thông tin của bạn"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (person.checkAll()) save.mutate()
+      }}
+    >
+      <Field {...person.bind('full_name')} />
+      <Field {...person.bind('workplace')} />
+      <div className="account-pair">
+        <Field {...person.bind('job')} />
+        <Field {...person.bind('phone')} />
+      </div>
+      <Result of={save} done={changed ? null : 'Đã lưu'}>
+        <button className="btn btn-small" disabled={save.isPending || !changed}>
+          Lưu thay đổi
         </button>
+      </Result>
+    </form>
+  )
+}
+
+function PasswordForm() {
+  const fields = useFields(['password', 'new_password'])
+  const queryClient = useQueryClient()
+  const change = useMutation({
+    mutationFn: () => {
+      const { password: current, new_password } = fields.values
+      return unwrap(api.PUT('/api/auth/me/password', { body: { current, new: new_password } }))
+    },
+    onSuccess: () => {
+      fields.clear()
+      return queryClient.invalidateQueries({ queryKey: ['devices'] })
+    },
+  })
+  const code = change.error instanceof ApiError ? change.error.code : undefined
+  return (
+    <form
+      ref={fields.form}
+      noValidate
+      aria-label="Đổi mật khẩu"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (fields.checkAll()) change.mutate()
+      }}
+    >
+      <Field
+        {...fields.bind('password')}
+        label="Mật khẩu hiện tại"
+        error={code === 'wrong_password' ? change.error?.message : undefined}
+      />
+      <Field {...fields.bind('new_password')} error={code === 'easy_password' ? change.error?.message : undefined}>
+        Ít nhất 8 ký tự.
+      </Field>
+      <Result of={change} done="Đã đổi mật khẩu" silent={code === 'wrong_password' || code === 'easy_password'}>
+        <button className="btn btn-small" disabled={change.isPending}>
+          Đổi mật khẩu
+        </button>
+      </Result>
+    </form>
+  )
+}
+
+function NoPassword({ email }: { email: string }) {
+  return (
+    <>
+      <p>Bạn đang vào bằng Google nên không cần mật khẩu. Muốn vào được cả bằng email thì đặt thêm một mật khẩu.</p>
+      <Link className="btn btn-line btn-small" to="/forgot" state={{ email, firstPassword: true }}>
+        Đặt mật khẩu
+      </Link>
+    </>
+  )
+}
+
+function Devices({ email }: { email: string }) {
+  const queryClient = useQueryClient()
+  // Có email trong khóa để người đăng nhập sau không thấy danh sách của người trước.
+  const query = useQuery({ queryKey: ['devices', email], queryFn: () => unwrap(api.GET('/api/auth/sessions')) })
+  const signOut = useMutation({
+    mutationFn: (session_id: number) =>
+      unwrap(api.DELETE('/api/auth/sessions/{session_id}', { params: { path: { session_id } } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['devices'] }),
+  })
+  return (
+    <QueryState query={query}>
+      {(devices) => (
+        <ul className="devices">
+          {devices.map((item) => (
+            <li key={item.session_id}>
+              <div>
+                <strong>{deviceName(item.device)}</strong>
+                <p className="note">
+                  {item.is_current ? 'Thiết bị này' : `Dùng lần cuối ${formatTime(item.last_used_at)}`}, đăng nhập{' '}
+                  {formatTime(item.created_at)}
+                </p>
+              </div>
+              {!item.is_current && (
+                <button
+                  className="btn btn-line btn-small"
+                  disabled={signOut.isPending}
+                  onClick={() => signOut.mutate(item.session_id)}
+                >
+                  Đăng xuất <span className="sr-only">{deviceName(item.device)}</span>
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </QueryState>
+  )
+}
+
+function DeleteForm({ account }: { account: Account }) {
+  const [confirm, setConfirm] = useState('')
+  const queryClient = useQueryClient()
+  const remove = useMutation({
+    mutationFn: () => unwrap(api.POST('/api/auth/me/delete', { body: { confirm } })),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['session'] }) // rời trang này trước
+      await queryClient.invalidateQueries() // rồi tải lại phần còn lại, vì tên người này đã biến mất khỏi sự cố
+    },
+  })
+  return (
+    <details>
+      <summary>Tôi muốn xóa tài khoản</summary>
+      <form
+        aria-label="Xóa tài khoản"
+        onSubmit={(event) => {
+          event.preventDefault()
+          remove.mutate()
+        }}
+      >
+        <p>
+          Họ tên, email, số điện thoại, nơi làm việc, công việc và mật khẩu của bạn bị xóa khỏi máy chủ. Những sự cố bạn
+          đã điều tra, duyệt hay đóng vẫn còn, chỉ không còn tên bạn.
+        </p>
+        <label className="field">
+          {account.has_password ? 'Gõ mật khẩu để xác nhận' : `Gõ lại ${account.email} để xác nhận`}
+          <input
+            className="input"
+            type={account.has_password ? 'password' : 'email'}
+            autoComplete={account.has_password ? 'current-password' : 'off'}
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+          />
+        </label>
+        <Result of={remove}>
+          <button className="btn btn-small" disabled={!confirm || remove.isPending}>
+            Xóa hẳn tài khoản
+          </button>
+        </Result>
+      </form>
+    </details>
+  )
+}
+
+type ResultProps = {
+  of: { isSuccess: boolean; error: Error | null }
+  done?: string | null
+  silent?: boolean // lỗi đã hiện ngay dưới ô nhập
+  children: ReactNode
+}
+
+/** Nút gửi, kèm lời báo đã xong hoặc vì sao chưa được. */
+function Result({ of, done, silent = false, children }: ResultProps) {
+  return (
+    <>
+      <div className="row">
+        {children}
+        <span role="status">{of.isSuccess && done}</span>
       </div>
-    </div>
+      {of.error && !silent && (
+        <p className="message message-wrong" role="alert">
+          {of.error.message}
+        </p>
+      )}
+    </>
   )
 }

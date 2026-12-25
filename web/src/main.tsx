@@ -1,14 +1,15 @@
 import '@fontsource-variable/jetbrains-mono'
 import '@fontsource-variable/mona-sans/wdth.css'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
+import { createQueryClient } from './api/queryClient'
 import App from './App'
 import './styles/base.css'
 import './styles/components.css'
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
+const queryClient = createQueryClient(1)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

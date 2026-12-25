@@ -5,7 +5,7 @@ import { SOURCE_URL } from '../lib/links'
 import { AppHeader, SiteHeader } from './Header'
 import './shell.css'
 
-/** Landing, giới thiệu, đăng nhập, đăng ký. */
+/** Landing, giới thiệu, và các trang chưa đăng nhập. */
 export function SiteLayout() {
   usePageChange()
   return (
@@ -61,6 +61,9 @@ const TITLES: Record<string, string> = {
   about: 'Giới thiệu',
   login: 'Đăng nhập',
   signup: 'Tạo tài khoản',
+  forgot: 'Quên mật khẩu',
+  welcome: 'Về bạn',
+  account: 'Tài khoản',
 }
 
 /** Đổi trang thì đổi tên trên thẻ trình duyệt và về đầu trang, vì trình duyệt không tự làm hộ. */

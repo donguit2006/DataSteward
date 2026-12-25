@@ -65,7 +65,7 @@ def test_overview_lists_incidents_until_they_are_resolved(client, conn, status):
     assert client.get("/api/overview").json()["open_incidents"] == []
 
 
-def test_revenue_marks_days_with_unresolved_incidents(client, conn, tmp_path):
+def test_revenue_marks_days_with_unresolved_incidents(client, conn, tmp_path, signed_in_as):
     scenario = get_scenario("s01")  # đơn hàng bị nạp hai lần
     incident_id = prepare_scenario(conn, scenario, tmp_path)
     conn.commit()
@@ -85,7 +85,8 @@ def test_revenue_marks_days_with_unresolved_incidents(client, conn, tmp_path):
     assert days[2]["incident"]["incident_id"] == incident_id
 
     # Người phụ trách tự đóng thì số liệu tin được, dù luật vẫn không đạt.
-    client.put(f"/api/incidents/{incident_id}/resolution", json={"note": "đã đối chiếu"})
+    closed = client.put(f"/api/incidents/{incident_id}/resolution", json={"note": "đã đối chiếu"})
+    assert closed.status_code == 200
     body = client.get("/api/revenue", params={"days": 1}).json()
     [day] = body["days"]
     assert day["trust"] == "ok"

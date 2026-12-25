@@ -30,6 +30,15 @@ class Settings(BaseSettings):
     alert_webhook_url: str = ""  # để trống thì không gửi cảnh báo
     web_url: str = "http://localhost:18080"  # để đặt đường dẫn vào tin cảnh báo
 
+    smtp_host: str = ""  # để trống thì thư chỉ ghi ra log của API
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    mail_from: str = ""  # để trống thì gửi từ smtp_user
+
+    google_client_id: str = ""  # để trống thì không có nút đăng nhập bằng Google
+    google_client_secret: str = ""
+
     incoming_dir: Path = PROJECT_ROOT / "data" / "incoming"
     dbt_dir: Path = PROJECT_ROOT / "dbt"
 

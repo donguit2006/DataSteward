@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { docUrl, SOURCE_URL } from '../lib/links'
+import { useScrollToHash } from '../lib/useScrollToHash'
 import { SiteFooter } from '../shell/SiteFooter'
 import { LAYERS } from './layers'
 import { Machine } from './Machine'
@@ -47,7 +48,18 @@ const LIMITS = [
   '17 trên 68 kết luận của agent có lẫn từ tiếng Trung, Hàn hoặc Nga.',
   'Chỉ nhận ra năm loại lỗi: nạp trùng, thiếu dữ liệu, đổi cấu trúc, sai đơn vị và khóa mồ côi.',
   'Tin báo sự cố mới thử với máy chủ giả, chưa gửi tới Slack hay Discord thật.',
-  'Trang đăng nhập và đăng ký mới có giao diện.',
+  'Gửi mã qua Gmail và đăng nhập bằng Google mới thử với máy chủ giả, chưa thử với Google thật.',
+  'Ai đăng ký được là điều tra, duyệt và đóng được sự cố. Chưa phân quyền theo vai trò.',
+]
+
+const STORED = [
+  { what: 'Họ và tên', who: 'Mọi người xem trang, ở cạnh sự cố bạn đã điều tra, duyệt hay đóng.' },
+  {
+    what: 'Email, số điện thoại, nơi làm việc, công việc',
+    who: 'Bạn, và người quản lý máy chủ vì họ đọc được database.',
+  },
+  { what: 'Mật khẩu', who: 'Không ai. Máy chủ chỉ giữ mã băm, từ đó không đổi ngược lại thành mật khẩu được.' },
+  { what: 'Thiết bị đang đăng nhập', who: 'Bạn. Tự mất sau 7 ngày không dùng, lâu nhất là 30 ngày.' },
 ]
 
 const READING = [
@@ -59,6 +71,7 @@ const READING = [
 
 export default function AboutPage() {
   const [words, active] = useActiveLayer()
+  useScrollToHash()
   return (
     <>
       <div className="journey">
@@ -129,6 +142,26 @@ export default function AboutPage() {
                 <li key={limit}>{limit}</li>
               ))}
             </ul>
+          </section>
+
+          <section className="about-split" aria-labelledby="tai-khoan">
+            <h2 id="tai-khoan">Tài khoản lưu những gì</h2>
+            <div>
+              <dl className="running">
+                {STORED.map(({ what, who }) => (
+                  <div key={what}>
+                    <dt>{what}</dt>
+                    <dd>{who}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="note stored-note">
+                Đăng ký dở mà không nhập mã thì thông tin chỉ nằm lại tạm: quá một giờ, có người xin mã tiếp theo là nó
+                bị xóa. Muốn xóa hết thì vào{' '}
+                <Link to="/account">trang Tài khoản</Link>, mục cuối cùng. Việc bạn đã điều tra hay duyệt vẫn còn, chỉ
+                không còn tên bạn.
+              </p>
+            </div>
           </section>
 
           <section className="about-split" aria-labelledby="reading-title">

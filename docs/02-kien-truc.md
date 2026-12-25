@@ -21,7 +21,8 @@ flowchart LR
 | dbt | staging, mart (build hết hoặc theo khoảng ngày), test, `manifest.json` cho lineage |
 | `checks` | luật Python/SQL, ghi `check_result`, mở và đóng `incident`, báo tin qua webhook |
 | `agent` | vòng lặp, công cụ, gọi LLM |
-| `api` | REST và SSE |
+| `auth` | mật khẩu, mã gửi qua email, phiên đăng nhập, đăng nhập bằng Google |
+| `api` | REST và SSE; kiểm tra đã đăng nhập trước mọi thao tác làm thay đổi sự cố |
 | `web` | giao diện |
 
 ## Cấu trúc thư mục
@@ -31,7 +32,7 @@ datasteward/
 ├── docker-compose.yml
 ├── .env.example
 ├── .github/workflows/ # CI
-├── sql/001_init.sql
+├── sql/               # 001_init.sql, 002_auth.sql (tài khoản)
 ├── docs/
 ├── src/datasteward/
 │   ├── config.py
@@ -42,6 +43,7 @@ datasteward/
 │   ├── checks/
 │   ├── agent/         # loop.py, tools.py, llm.py, schemas.py
 │   ├── evaluation/
+│   ├── auth/          # passwords.py, codes.py, mail.py, sessions.py, google.py
 │   ├── api/
 │   └── orchestration/ # Dagster
 ├── dbt/
@@ -66,7 +68,11 @@ datasteward/
 | `AGENT_MAX_TOKENS` | trần token mỗi lần điều tra, không tính phần đọc lại từ cache |
 | `REPLAY_MODE` | `true` thì API chỉ đọc, không gọi LLM |
 | `ALERT_WEBHOOK_URL` | webhook kiểu Slack nhận tin khi có sự cố mới; để trống thì không gửi |
-| `WEB_URL` | địa chỉ web, để đặt đường dẫn vào tin |
+| `WEB_URL` | địa chỉ web, để đặt đường dẫn vào tin. Bắt đầu bằng `https://` thì cookie đăng nhập chỉ đi qua HTTPS |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | hộp thư gửi mã đăng ký và đổi mật khẩu; để trống thì mã hiện trong log của API |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | bật nút "Tiếp tục với Google" |
+
+Cách lấy các khóa ở hai dòng cuối: [tai-khoan.md](tai-khoan.md). Trong Docker chỉ dịch vụ `api` nhận chúng.
 
 ## Quyết định chính
 

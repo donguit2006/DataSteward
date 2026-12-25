@@ -12,6 +12,9 @@ from datasteward.dbt_runner import build
 from datasteward.faults.inject import prepare_scenario
 from datasteward.faults.scenarios import get_scenario
 
+# Điều tra, duyệt và đóng sự cố đều cần đăng nhập. Phần đăng nhập có test riêng ở test_auth.py.
+pytestmark = pytest.mark.usefixtures("signed_in_as")
+
 
 @pytest.fixture(scope="module")
 def client(test_database):

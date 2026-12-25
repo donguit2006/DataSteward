@@ -7,6 +7,8 @@ import {
   investigationSummary,
   mockApi,
   renderApp,
+  signedIn,
+  signedOut,
   step,
   stubBrowserApis,
 } from '../test-utils'
@@ -21,6 +23,7 @@ it('bấm Điều tra, xem các bước rồi xác nhận kết luận', async (
   let current: object = incident
   let detail: object = investigation
   const requests = mockApi({
+    'GET /api/auth/session': signedIn(),
     'GET /api/incidents/1': () => ({ body: current }),
     'POST /api/incidents/1/investigations': () => {
       current = { ...incident, status: 'awaiting_review', investigations: [investigationSummary] }
@@ -28,7 +31,12 @@ it('bấm Điều tra, xem các bước rồi xác nhận kết luận', async (
     },
     'GET /api/investigations/7': () => ({ body: detail }),
     'PUT /api/investigations/7/review': () => {
-      const review = { verdict: 'confirmed', note: 'đúng rồi', reviewed_at: '2026-10-17T02:00:00Z' }
+      const review = {
+        verdict: 'confirmed',
+        note: 'đúng rồi',
+        reviewed_at: '2026-10-17T02:00:00Z',
+        reviewed_by: 'Lê Thu An',
+      }
       detail = { ...investigation, review }
       current = { ...current, status: 'confirmed' }
       return { body: review }
@@ -52,6 +60,7 @@ it('bấm Điều tra, xem các bước rồi xác nhận kết luận', async (
   await userEvent.type(screen.getByLabelText(/Ghi chú/), 'đúng rồi')
   await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
   expect(await screen.findByText('đúng rồi')).toBeTruthy()
+  expect(screen.getByText(/người duyệt là Lê Thu An/)).toBeTruthy()
   expect(requests.find((r) => r.key.startsWith('PUT'))!.body).toEqual({
     verdict: 'confirmed',
     note: 'đúng rồi',
@@ -60,8 +69,42 @@ it('bấm Điều tra, xem các bước rồi xác nhận kết luận', async (
   await vi.waitFor(() => expect(screen.queryByRole('button', { name: /Điều tra/ })).toBeNull())
 })
 
+it('chưa đăng nhập thì xem được hết, còn chỗ các nút ghi là link đăng nhập', async () => {
+  mockApi({
+    'GET /api/incidents/1': {
+      body: { ...incident, status: 'awaiting_review', investigations: [investigationSummary] },
+    },
+    'GET /api/investigations/7': { body: { ...investigation, started_by: 'Trần Quang Minh' } },
+  })
+  renderApp('/incidents/1')
+  expect(await screen.findByText('Kết luận của agent')).toBeTruthy()
+  expect(screen.getByText(/Trần Quang Minh/)).toBeTruthy()
+  await userEvent.click(screen.getByText('Dữ liệu đúng, không cần sửa'))
+  for (const name of ['Đăng nhập để điều tra', 'Đăng nhập để duyệt', 'Đăng nhập để đóng sự cố']) {
+    expect(screen.getByRole('link', { name }).getAttribute('href')).toBe('/login?next=%2Fincidents%2F1')
+  }
+  expect(screen.queryByRole('button', { name: /Điều tra|Xác nhận|Bác bỏ|Đóng sự cố/ })).toBeNull()
+})
+
+it('phiên đăng nhập hết hạn giữa chừng thì báo, rồi đổi nút thành link đăng nhập', async () => {
+  let session = signedIn() as { body: unknown }
+  mockApi({
+    'GET /api/auth/session': () => session,
+    'GET /api/incidents/1': { body: incident },
+    'POST /api/incidents/1/investigations': () => {
+      session = signedOut
+      return { status: 401, body: { error: { code: 'sign_in_required', message: 'Hãy đăng nhập để làm việc này' } } }
+    },
+  })
+  renderApp('/incidents/1')
+  await userEvent.click(await screen.findByRole('button', { name: 'Điều tra' }))
+  expect((await screen.findByRole('alert')).textContent).toContain('Hãy đăng nhập để làm việc này')
+  expect(await screen.findByRole('link', { name: 'Đăng nhập để điều tra' })).toBeTruthy()
+})
+
 it('hiện lý do khi không bắt đầu được', async () => {
   mockApi({
+    'GET /api/auth/session': signedIn(),
     'GET /api/incidents/1': { body: incident },
     'POST /api/incidents/1/investigations': {
       status: 503,
@@ -75,6 +118,7 @@ it('hiện lý do khi không bắt đầu được', async () => {
 
 it('lần điều tra thất bại vẫn giữ các bước và cho chạy lại', async () => {
   mockApi({
+    'GET /api/auth/session': signedIn(),
     'GET /api/incidents/1': {
       body: { ...incident, investigations: [{ ...investigationSummary, status: 'failed' }] },
     },
@@ -117,12 +161,14 @@ it('bản demo chỉ đọc thì không hiện nút ghi nào', async () => {
 it('đóng bằng tay một sự cố không cần sửa dữ liệu, phải có lý do', async () => {
   let current: object = { ...incident, status: 'rejected' }
   const requests = mockApi({
+    'GET /api/auth/session': signedIn(),
     'GET /api/incidents/1': () => ({ body: current }),
     'PUT /api/incidents/1/resolution': () => {
       current = {
         ...incident,
         status: 'resolved',
         resolved_at: '2026-10-17T03:00:00Z',
+        resolved_by: 'Lê Thu An',
         resolution_note: 'xả kho',
       }
       return { body: current }
@@ -136,7 +182,7 @@ it('đóng bằng tay một sự cố không cần sửa dữ liệu, phải có
   await userEvent.type(screen.getByLabelText('Lý do đóng'), 'xả kho ')
   await userEvent.click(button)
 
-  expect(await screen.findByText('Người dùng tự đóng: xả kho')).toBeTruthy()
+  expect(await screen.findByText('Lê Thu An tự đóng: xả kho')).toBeTruthy()
   expect(requests.find((r) => r.key.startsWith('PUT'))!.body).toEqual({ note: 'xả kho' })
   expect(screen.getByText('Đã xử lý')).toBeTruthy()
   expect(screen.queryByRole('button', { name: /Điều tra|Đóng/ })).toBeNull()

@@ -5,6 +5,7 @@ description = "Pipeline ELT, kiểm tra chất lượng dữ liệu và agent đ
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "anthropic>=2.20.0",
+    "argon2-cffi>=25.1.0",
     "dagster>=1.13.33",
     "dagster-webserver>=1.13.33",
     "dbt-core>=1.10",

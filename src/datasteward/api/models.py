@@ -1,9 +1,10 @@
 """Dữ liệu vào và ra của API. OpenAPI và type TypeScript của web đều sinh từ đây."""
 
+import re
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
 
 from datasteward.agent.schemas import Evidence, RootCauseType
 from datasteward.evaluation.runner import Method
@@ -27,6 +28,110 @@ class ErrorResponse(BaseModel):
 class Health(BaseModel):
     status: Literal["ok"]
     replay_mode: bool = Field(description="true: chỉ đọc, web ẩn các nút ghi")
+
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
+Workplace = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+Job = Literal["data_engineer", "data_analyst", "shop_owner", "student", "other"]
+# Cùng luật với ô type="email" của trình duyệt. Không nhận dấu phẩy, ngoặc, nháy kép, vì trong
+# thư chúng ngăn cách nhiều địa chỉ: "a,nguoi-khac@mail.com" sẽ thành thư gửi cho người khác.
+Email = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        to_lower=True,
+        max_length=254,
+        pattern=r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$",
+    ),
+]
+Phone = Annotated[
+    str,
+    BeforeValidator(
+        lambda value: re.sub(r"[\s.()-]", "", value) if isinstance(value, str) else value
+    ),
+    StringConstraints(pattern=r"^\+?[0-9]{9,15}$"),
+]
+# Có trần vì băm một mật khẩu dài hàng triệu ký tự cũng là cách làm máy chủ bận.
+NewPassword = Annotated[str, StringConstraints(min_length=8, max_length=128)]
+Password = Annotated[str, StringConstraints(max_length=128)]
+Code = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9]{6}$")]
+Ticket = Annotated[str, StringConstraints(max_length=100)]
+
+
+class Account(BaseModel):
+    email: str
+    full_name: str
+    phone: str | None
+    workplace: str | None
+    job: Job | None
+    has_password: bool = Field(description="false: chỉ đăng nhập bằng Google")
+    has_google: bool
+    created_at: datetime
+
+
+class Session(BaseModel):
+    account: Account | None = Field(description="null: chưa đăng nhập")
+    google: bool = Field(description="Máy chủ có nhận đăng nhập bằng Google không")
+    mail: bool = Field(description="false: thư không gửi đi mà chỉ ghi ra log của API")
+
+
+class ProfileRequest(BaseModel):
+    full_name: Name
+    phone: Phone
+    workplace: Workplace
+    job: Job
+
+
+class SignupRequest(ProfileRequest):
+    email: Email
+    password: NewPassword
+    agreed: Literal[True] = Field(description="Người đăng ký đã đồng ý cho lưu thông tin này")
+
+
+class LoginRequest(BaseModel):
+    email: Email
+    password: Password
+
+
+class EmailRequest(BaseModel):
+    email: Email
+
+
+class CodeSent(BaseModel):
+    ticket: str = Field(description="Gửi lại chuỗi này cùng mã trong thư")
+    email: str
+    minutes: int = Field(description="Mã dùng được trong bao nhiêu phút")
+
+
+class TicketRequest(BaseModel):
+    ticket: Ticket
+
+
+class CodeRequest(TicketRequest):
+    code: Code
+
+
+class ResetRequest(CodeRequest):
+    password: NewPassword
+
+
+class PasswordRequest(BaseModel):
+    current: Password
+    new: NewPassword
+
+
+class DeleteAccountRequest(BaseModel):
+    confirm: str = Field(
+        max_length=254, description="Mật khẩu. Tài khoản chỉ dùng Google thì gõ lại email"
+    )
+
+
+class Device(BaseModel):
+    session_id: int
+    device: str = Field(description="User-Agent lúc đăng nhập")
+    is_current: bool
+    created_at: datetime
+    last_used_at: datetime
 
 
 class IncidentSummary(BaseModel):
@@ -73,6 +178,9 @@ class SimilarIncident(BaseModel):
 
 
 class IncidentDetail(IncidentSummary):
+    resolved_by: str | None = Field(
+        description="Tên người tự đóng; null khi đóng vì mọi luật đã đạt lại, hoặc đã xóa tài khoản"
+    )
     checks: list[Check]
     affected_tables: list[str] = Field(
         description="Các bảng mart lấy dữ liệu, trực tiếp hoặc qua bảng khác, từ bảng có cảnh báo"
@@ -98,6 +206,7 @@ class Review(BaseModel):
     verdict: Verdict
     note: str | None
     reviewed_at: datetime
+    reviewed_by: str | None = Field(description="Tên người duyệt; null khi đã xóa tài khoản")
 
 
 class InvestigationDetail(BaseModel):
@@ -117,6 +226,9 @@ class InvestigationDetail(BaseModel):
     cache_read_tokens: int = Field(description="Phần của input_tokens đọc lại từ cache")
     error: str | None
     started_at: datetime
+    started_by: str | None = Field(
+        description="Tên người bấm điều tra; null khi chạy bằng lệnh hoặc đã xóa tài khoản"
+    )
     finished_at: datetime | None
     steps: list[Step]
     review: Review | None

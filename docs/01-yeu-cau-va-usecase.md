@@ -8,16 +8,19 @@ Khi số liệu sai, giúp data engineer tìm ra nguyên nhân: loại lỗi, b�
 
 | Tác nhân | Vai trò |
 | --- | --- |
+| Khách | chưa đăng nhập: xem được mọi trang, không thay đổi được gì |
 | Data Engineer (DE) | vận hành pipeline, xử lý sự cố, chạy đánh giá |
 | Data Analyst (DA) | xem dữ liệu hôm nay có tin được không |
 | Scheduler | Dagster, chạy pipeline theo ngày |
 
-MVP không có đăng nhập. Web chạy local hoặc ở chế độ phát lại (chỉ đọc). Trang đăng nhập và đăng ký mới là giao diện, chưa có tài khoản thật.
+Xem thì không cần đăng nhập. Điều tra, duyệt và đóng sự cố trên web thì phải đăng nhập (UC13). Ai có tài khoản cũng làm được cả ba việc: DE và DA là hai cách dùng, chưa phải hai loại quyền. Chế độ phát lại chỉ đọc nên không có tài khoản.
 
 ```mermaid
 flowchart LR
   DE((DE)) --> UC3 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11
   DA((DA)) --> UC4 & UC5 & UC12
+  K((Khách)) --> UC13
+  UC6 & UC8 & UC11 -.->|cần| UC13
   S((Scheduler)) --> UC1 & UC2
   UC1[UC1 Nạp dữ liệu]
   UC2[UC2 Biến đổi và kiểm tra]
@@ -31,6 +34,9 @@ flowchart LR
   UC10[UC10 Đánh giá]
   UC11[UC11 Xử lý xong sự cố]
   UC12[UC12 Xem doanh thu]
+  UC13[UC13 Đăng ký, đăng nhập]
+  UC14[UC14 Quản lý tài khoản]
+  DE & DA --> UC14
 ```
 
 ## Đặc tả
@@ -60,7 +66,7 @@ flowchart LR
 - Nếu trước đây có sự cố với đúng bộ luật không đạt này và kết luận đã được xác nhận, hiện tối đa ba sự cố gần nhất kèm nguyên nhân.
 
 ### UC6. Điều tra bằng agent
-- **Kích hoạt:** DE bấm "Điều tra" hoặc chạy CLI.
+- **Kích hoạt:** DE đã đăng nhập bấm "Điều tra", hoặc chạy CLI. Sự cố ghi lại ai đã bấm.
 - **Luồng chính:** theo `04-agent-va-danh-gia.md`.
 - **Ngoại lệ:** quá số bước hoặc token thì kết luận `inconclusive`. Lỗi API thì lần điều tra `failed` và được chạy lại. Một sự cố chỉ có một lần điều tra đang chạy.
 - **Cảnh báo giả:** dữ liệu đúng, chỉ là kinh doanh khác ngày thường, thì kết luận `not_an_error`, không nêu bảng.
@@ -70,7 +76,7 @@ flowchart LR
 - Web hiện từng bước ngay khi có (SSE). Tải lại trang không mất bước đã chạy.
 
 ### UC8. Duyệt kết luận
-- DE chọn `confirmed` hoặc `rejected`, kèm ghi chú. Hệ thống không tự sửa dữ liệu.
+- DE đã đăng nhập chọn `confirmed` hoặc `rejected`, kèm ghi chú. Tên người duyệt hiện cạnh ý kiến. Hệ thống không tự sửa dữ liệu.
 - Chép được báo cáo dạng Markdown để gửi bên cung cấp dữ liệu. Báo cáo ghi rõ kết luận đã có người duyệt hay chưa.
 
 ### UC9. Xem lineage
@@ -83,7 +89,7 @@ flowchart LR
 
 ### UC11. Xử lý xong sự cố
 - **Dữ liệu hỏng:** DE đặt file đúng vào `data/incoming` rồi chạy lại ngày đó. Mọi luật đạt thì sự cố tự chuyển sang `resolved`.
-- **Dữ liệu đúng:** cảnh báo sẽ không bao giờ hết, nên DE tự đóng trên web và phải ghi lý do.
+- **Dữ liệu đúng:** cảnh báo sẽ không bao giờ hết, nên DE đã đăng nhập tự đóng trên web và phải ghi lý do.
 - **Quy tắc:** `confirmed` chỉ là đã biết nguyên nhân, sự cố vẫn đang mở. Lỗi quay lại thì sự cố mở lại.
 - **Chấp nhận:** sau khi nạp lại file đúng, không còn dòng trùng ở `raw`, `staging`, `mart` và sự cố của ngày đó đã đóng.
 
@@ -93,6 +99,17 @@ flowchart LR
 - **Theo thành phố và nhóm hàng:** đơn tính cho nơi khách ở lúc mua. Khách chuyển nhà thì đơn cũ vẫn thuộc thành phố cũ.
 - **Chấp nhận:** ngày mới nhất không có file đơn hàng vẫn hiện ra và bị đánh dấu. Cộng doanh thu mọi thành phố trong một ngày bằng đúng doanh thu ngày đó.
 
+### UC13. Đăng ký, đăng nhập
+- **Đăng ký:** khách điền họ tên, nơi làm việc, công việc, số điện thoại, email, mật khẩu và đồng ý cho lưu. Hệ thống gửi mã 6 số tới email. Gõ đúng mã thì mới có tài khoản, và được đăng nhập luôn.
+- **Đăng nhập:** bằng email và mật khẩu, hoặc bằng Google nếu máy chủ đã khai báo khóa. Xong thì về đúng trang đang xem.
+- **Quên mật khẩu:** nhận mã qua email rồi đặt mật khẩu mới. Mọi thiết bị đang đăng nhập bị đăng xuất.
+- **Quy tắc:** mã dùng một lần, trong 10 phút, gõ sai 5 lần thì hỏng. Sai mật khẩu 5 lần trong 15 phút thì phải chờ. Web không cho biết một email đã có tài khoản hay chưa; điều đó chỉ nằm trong thư gửi tới chính email đó.
+- **Chấp nhận:** chưa đăng nhập mà gọi thẳng API để điều tra, duyệt hay đóng sự cố thì nhận lỗi 401.
+
+### UC14. Quản lý tài khoản
+- Sửa thông tin, đổi mật khẩu, xem các thiết bị đang đăng nhập và đăng xuất từng cái, xóa hẳn tài khoản.
+- **Chấp nhận:** xóa tài khoản thì mọi thông tin của người đó mất khỏi database. Các lần điều tra, duyệt và đóng sự cố vẫn còn, chỉ không còn tên.
+
 ## Yêu cầu phi chức năng
 
 - `docker compose up` là chạy được trên máy mới.
@@ -101,4 +118,4 @@ flowchart LR
 
 ## Ngoài phạm vi
 
-Streaming và CDC, tự sửa dữ liệu, phân quyền nhiều người dùng, ML phát hiện bất thường, lineage cấp cột.
+Streaming và CDC, tự sửa dữ liệu, phân quyền theo vai trò, ML phát hiện bất thường, lineage cấp cột.

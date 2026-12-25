@@ -90,7 +90,8 @@ def _record_incident(
     changed = previous is None or _alerts(conn, previous["run_id"]) != _alerts(conn, run_id)
     if changed and incident["status"] != "investigating":
         conn.execute(
-            """UPDATE ops.incident SET status = 'open', resolved_at = NULL, resolution_note = NULL
+            """UPDATE ops.incident SET status = 'open', resolved_at = NULL, resolution_note = NULL,
+                      resolved_by = NULL
                WHERE incident_id = %s""",
             (incident_id,),
         )

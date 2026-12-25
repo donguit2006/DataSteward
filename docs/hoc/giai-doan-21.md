@@ -52,7 +52,7 @@ Máy không có WebGL thì các cảnh thành đoạn văn bình thường, kèm
 - **Số liệu trang đầu chép sẵn vào code, có test canh.** Trang đầu phải hiện ngay, kể cả khi API đang tắt. Đổi dữ liệu demo mà quên sửa ở đây thì test báo lỗi.
 - **Lựa chọn của người xem nằm trong địa chỉ.** Bảng đang chọn (`?table=`), bộ ca (`?suite=`), bộ lọc (`?status=`) đều nằm trên đường dẫn. Gửi link là người khác thấy đúng chỗ đó, và nút Quay lại của trình duyệt vẫn đúng.
 - **`story` soạn ở máy chủ, không viết tay ở web.** Mỗi câu ghép từ tham số đã dùng để tạo ca, nên không lệch với đáp án. Agent không thấy câu này.
-- **Trang đăng nhập nói thật là chưa có tài khoản.** Một form trông như thật mà không làm gì dễ khiến người xem gõ mật khẩu thật.
+- **Trang đăng nhập lúc này chỉ là giao diện, và nói thật điều đó.** Một form trông như thật mà không làm gì dễ khiến người xem gõ mật khẩu thật. Tài khoản thật làm ở [phần 22](giai-doan-22.md).
 - **Chỉ một bộ màu sáng.** Hình khối dựa vào ánh sáng và bóng đổ, làm thêm nền tối gần như phải vẽ và kiểm lại từ đầu.
 
 ## Hai lỗi thật đã gặp
@@ -83,7 +83,7 @@ Mở http://localhost:4173/DataSteward/, rồi thử:
 
 ## Giới hạn
 
-- Đăng nhập và đăng ký mới là giao diện.
+- Đăng nhập và đăng ký ở phần này mới là giao diện, làm thật ở [phần 22](giai-doan-22.md).
 - Đã xem trên Edge và Firefox của Windows, kể cả ở cỡ màn hình điện thoại. Chưa thử trên Safari và điện thoại thật.
 - Ảnh xem trước các trang ở trang đầu phải chụp lại bằng tay khi giao diện đổi.
 
@@ -92,5 +92,5 @@ Mở http://localhost:4173/DataSteward/, rồi thử:
 1. **Vẽ gần 8.000 khối mà trang không giật bằng cách nào?** Ở cảnh 3D, mọi khối dùng chung một hình và chỉ khác vị trí, cỡ và màu, nên gửi sang card đồ họa một lần. Ở các trang khác, cả tháp gộp thành vài nét vẽ và bỏ mặt bị che. Khi không có gì chuyển động thì ngừng vẽ.
 2. **Vì sao trang đầu dùng WebGL mà các trang khác dùng SVG?** SVG là một phần của trang: tô màu bằng CSS, bấm được từng tháp, nét ở mọi độ phóng và không phải tải thêm gì. WebGL chỉ cần khi hàng nghìn vật chuyển động cùng lúc và góc nhìn thay đổi.
 3. **Người không phân biệt được màu, hoặc dùng trình đọc màn hình, thì xem thế nào?** Màu cam luôn đi kèm chữ. Thông tin trong hình đều có ở dạng chữ hoặc bảng. Mọi thao tác làm được bằng bàn phím, và trang tôn trọng cài đặt giảm chuyển động.
-4. **Muốn đăng nhập thật thì cần gì?** Băm mật khẩu bằng thuật toán chậm như Argon2id, phiên đăng nhập trong cookie `HttpOnly`, giới hạn số lần thử, chống CSRF. Quan trọng nhất là kiểm tra quyền ở API; chỉ ẩn nút trên web thì ai gọi thẳng API vẫn làm được.
+4. **Vì sao chép sẵn số liệu vào trang đầu mà không gọi API?** Trang đầu phải hiện ngay cả khi API đang tắt, và là thứ người xem thấy trước tiên. Rủi ro là số cũ, nên có test so từng số với dữ liệu demo: đổi dữ liệu mà quên sửa trang đầu thì test báo lỗi.
 5. **Làm lại cả giao diện thì sao biết không làm hỏng chức năng?** Kiểu dữ liệu sinh từ OpenAPI, nên dùng sai trường là lỗi ngay lúc build. Test tìm nút theo tên, bấm rồi đọc chữ hiện ra, nên không phụ thuộc cách vẽ. Cuối cùng đi hết một vòng trên trình duyệt thật với API thật và database tạm: điều tra, xác nhận, bác bỏ, đóng sự cố.

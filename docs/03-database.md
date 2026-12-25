@@ -1,6 +1,6 @@
 # Database
 
-DDL đầy đủ nằm ở `sql/001_init.sql`. File này giải thích và mô tả dữ liệu nghiệp vụ.
+DDL đầy đủ nằm ở `sql/001_init.sql`, riêng phần tài khoản ở `sql/002_auth.sql`. File này giải thích và mô tả dữ liệu nghiệp vụ.
 
 ## Các schema
 
@@ -11,6 +11,7 @@ DDL đầy đủ nằm ở `sql/001_init.sql`. File này giải thích và mô t
 | `mart` | fact và dimension | dbt | có |
 | `ops` | vận hành, sự cố, log agent | pipeline, API, agent loop | chỉ `load_history`, `schema_snapshot`, `check_result` |
 | `eval` | đáp án, kết quả | evaluation | không |
+| `auth` | tài khoản, phiên đăng nhập, mã gửi qua email | API | không |
 
 Vòng lặp agent ghi log bằng kết nối của ứng dụng. Chỉ các công cụ truy vấn dùng kết nối chỉ đọc.
 
@@ -57,6 +58,24 @@ erDiagram
   investigation ||--o{ agent_step : logs
   investigation ||--o| review : gets
 ```
+
+## Tài khoản
+
+```mermaid
+erDiagram
+  account ||--o{ session : "đăng nhập từ"
+  account |o--o{ investigation : "bấm điều tra"
+  account |o--o{ review : "duyệt"
+  account |o--o{ incident : "tự đóng"
+  email_code
+  attempt
+```
+
+- **`auth.account`:** mỗi người một dòng. `password_hash` là NULL nếu chỉ vào bằng Google, `google_id` là NULL nếu chỉ dùng mật khẩu. Không được thiếu cả hai.
+- **`auth.session`:** mỗi thiết bị đang đăng nhập một dòng. Cookie giữ một chuỗi ngẫu nhiên, bảng này chỉ giữ mã băm của chuỗi đó.
+- **`auth.email_code`:** mỗi lần xin mã một dòng. Thông tin đăng ký nằm chờ ở cột `signup` cho tới khi gõ đúng mã, nên chưa xác nhận thì chưa có tài khoản nào.
+- **`auth.attempt`:** nhật ký để đếm số lần gõ sai mật khẩu và số thư đã gửi. Dòng cũ hơn một ngày bị xóa.
+- **`started_by`, `reviewed_by`, `resolved_by`** trong `ops` cho biết ai đã làm. NULL khi chạy bằng lệnh, hoặc khi người đó đã xóa tài khoản (`ON DELETE SET NULL`).
 
 ## Dữ liệu nguồn (cột trong CSV)
 

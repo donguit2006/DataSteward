@@ -1,0 +1,452 @@
+/* ---------- khung chia đôi: trời và tháp bên trái, tờ giấy bên phải ---------- */
+.account {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(440px, 5fr);
+  min-height: 100svh;
+  background: linear-gradient(var(--sky), var(--sky-low));
+  overflow: clip;
+}
+
+/* Mẫu điền dài hơn màn hình thì chỉ tờ giấy cuộn, tháp vẫn nằm trọn trước mắt */
+.account-sky {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  height: 100svh;
+  padding: 128px var(--s7) var(--s6) var(--side);
+}
+
+.account-sky .lead {
+  max-width: 46ch;
+  margin-top: var(--s4);
+  color: var(--soft-sky);
+  font-size: 19px;
+  text-wrap: balance;
+}
+
+.account-sky .floors {
+  align-self: end;
+  width: 100%;
+  height: min(58svh, 680px);
+  margin-top: var(--s5);
+}
+
+/* Tờ giấy trượt vào từ bên phải */
+.account-paper {
+  display: grid;
+  align-content: center;
+  padding: 120px clamp(32px, 5vw, 104px) var(--s7);
+  border-radius: 40px 0 0 40px;
+  background: var(--paper);
+  animation: paper-in 0.7s var(--ease);
+}
+
+@keyframes paper-in {
+  from {
+    transform: translateX(90px);
+  }
+}
+
+.account-column,
+.account form,
+.account-done,
+.account-choice {
+  display: grid;
+  gap: var(--s5);
+}
+
+.account-column {
+  width: 100%;
+  max-width: 480px;
+}
+
+.account .message {
+  padding: var(--s4) var(--s5);
+  font-size: 16px;
+}
+
+/* ---------- mẫu điền ---------- */
+.account form {
+  animation: appear 0.4s var(--ease);
+}
+
+.account-step {
+  margin-bottom: var(--s1);
+  color: var(--soft);
+}
+
+.account-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--s4);
+}
+
+.account-input {
+  position: relative;
+}
+
+.account-input .input {
+  height: 54px;
+}
+
+.account-input button {
+  position: absolute;
+  inset: 6px 6px 6px auto;
+  min-width: 60px;
+  border-radius: 10px;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.account-input input:has(+ button) {
+  padding-right: 80px;
+}
+
+/* Edge tự thêm một nút hiện mật khẩu nữa */
+.account-input input::-ms-reveal {
+  display: none;
+}
+
+@media (hover: hover) {
+  .account-input button:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+}
+
+.field small:empty {
+  display: none;
+}
+
+.account-wrong,
+.field .account-wrong {
+  color: var(--wrong-ink);
+  font-weight: 550;
+}
+
+.account-agree {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s3);
+  color: var(--soft);
+  font-size: 16px;
+}
+
+.account-agree input {
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--ink);
+}
+
+.account-agree a,
+.account .note a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.account-link {
+  justify-self: start;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+
+.account-link:disabled {
+  color: var(--soft);
+  font-weight: 450;
+  text-decoration: none;
+  cursor: default;
+}
+
+.account-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s2) var(--s5);
+}
+
+.account-links span {
+  order: 1; /* lời báo xuống dòng riêng, hai nút vẫn nằm yên */
+  flex-basis: 100%;
+}
+
+.account-other {
+  color: var(--soft);
+}
+
+.account-other a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---------- nút Google ---------- */
+.account-or {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--s4);
+  color: var(--soft);
+}
+
+.account-or::before,
+.account-or::after {
+  content: '';
+  height: 1px;
+  background: var(--line);
+}
+
+.account-choice {
+  gap: var(--s4);
+}
+
+.account-choice .note {
+  font-size: 15px;
+}
+
+.btn.google {
+  gap: var(--s3);
+  background: #fff;
+  color: #1f1f1f;
+  box-shadow: inset 0 0 0 1px #747775;
+}
+
+/* ---------- sáu khối của mã ---------- */
+.code {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Ô nhập thật nằm dưới sáu khối: nhận phím, dán và tự điền, còn chữ thì các khối vẽ. */
+.code input {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: transparent;
+  caret-color: transparent;
+  font: inherit;
+  outline: none;
+}
+
+.code-blocks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  padding-bottom: 7px;
+  pointer-events: none;
+}
+
+.code-blocks i {
+  display: grid;
+  place-items: center;
+  height: 72px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1.5px var(--field),
+    0 7px 0 -1px var(--line);
+  font-size: 34px;
+  font-style: normal;
+  font-weight: 680;
+  letter-spacing: -0.03em;
+  transition: box-shadow 0.2s;
+}
+
+.code-blocks .code-on {
+  background: var(--fill);
+  box-shadow: 0 7px 0 -1px #4f5fb8;
+  color: #fff;
+  animation: code-drop 0.32s cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+
+@keyframes code-drop {
+  from {
+    transform: translateY(-16px);
+  }
+}
+
+.code input:focus + .code-blocks .code-here {
+  box-shadow:
+    inset 0 0 0 2px var(--ink),
+    0 7px 0 -1px var(--ink),
+    0 0 0 5px rgb(109 127 220 / 0.3);
+}
+
+.code input:focus + .code-blocks .code-here.code-on {
+  box-shadow:
+    0 7px 0 -1px #4f5fb8,
+    0 0 0 5px rgb(109 127 220 / 0.3);
+}
+
+.code-wrong .code-blocks {
+  animation: code-wrong 0.36s;
+}
+
+.code-wrong .code-blocks i {
+  box-shadow:
+    inset 0 0 0 1.5px var(--wrong-fill),
+    0 7px 0 -1px var(--wrong-fill);
+}
+
+@keyframes code-wrong {
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
+}
+
+/* ---------- đã xong ---------- */
+.account-done {
+  animation: appear 0.4s 0.3s var(--ease) backwards;
+}
+
+.account-done h2:focus {
+  outline: none;
+}
+
+.account-done p {
+  color: var(--soft);
+}
+
+.account-done .btn {
+  justify-self: start;
+}
+
+/* ---------- trang tài khoản ---------- */
+.account-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s6);
+}
+
+.settings section {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: var(--s5) var(--s7);
+}
+
+.settings h2 {
+  max-width: 11em;
+}
+
+.settings h2 + .note {
+  max-width: 34ch;
+  margin-top: var(--s3);
+}
+
+.settings-body {
+  max-width: 600px;
+}
+
+.settings form {
+  display: grid;
+  gap: var(--s5);
+}
+
+.settings-body > p + .btn {
+  margin-top: var(--s4);
+}
+
+.settings summary {
+  font-weight: 600;
+}
+
+.settings details form {
+  margin-top: var(--s5);
+}
+
+.devices li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s4);
+  padding-block: var(--s4);
+  border-top: 1px solid var(--line);
+}
+
+.devices li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media (max-width: 1000px) {
+  .account {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .account-sky {
+    position: static;
+    height: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: var(--s4);
+    padding: 96px var(--side) var(--s7);
+  }
+
+  /* Bỏ chữ cạnh tháp vì quá nhỏ, và phóng tháp ra cho vừa cột */
+  .account-sky .floors {
+    grid-area: 1 / 2 / span 2;
+    width: 150%;
+    height: auto;
+    margin: 0;
+  }
+
+  .floors text {
+    display: none;
+  }
+
+  .account-sky .lead {
+    margin-top: var(--s3);
+    font-size: 16px;
+  }
+
+  .account-paper {
+    justify-items: center;
+    align-content: start;
+    margin-top: -28px;
+    padding: var(--s6) var(--side) var(--s8);
+    border-radius: 28px 28px 0 0;
+    animation: none;
+  }
+
+  .settings section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .account-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s5);
+  }
+
+  .code-blocks {
+    gap: 7px;
+  }
+
+  .code-blocks i {
+    height: 60px;
+    border-radius: 15px;
+    font-size: 28px;
+  }
+
+  .account-head {
+    align-items: flex-start;
+    gap: var(--s4);
+  }
+}

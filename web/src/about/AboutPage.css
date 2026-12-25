@@ -164,6 +164,10 @@
   padding-block: 20px;
 }
 
+.stored-note {
+  margin-top: var(--s5);
+}
+
 .running dt {
   font-size: 19px;
   font-weight: 640;
