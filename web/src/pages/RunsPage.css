@@ -1,0 +1,148 @@
+/* ---------- mỗi chồng khối là một lần chạy ---------- */
+.stacks {
+  display: flex;
+  gap: clamp(4px, 1.4vw, 28px);
+  margin-top: var(--s6);
+}
+
+.stacks li {
+  flex: 0 1 72px;
+  min-width: 0;
+}
+
+.stacks a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* chữ dài không được làm khối của lần chạy đó to hơn */
+  align-content: end;
+  justify-items: center;
+  gap: var(--s3);
+  height: 100%;
+  color: var(--soft-sky);
+  font-size: 15px;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.run-stack {
+  width: 100%;
+  overflow: visible;
+  transition: transform 0.25s var(--ease);
+}
+
+@media (hover: hover) {
+  .stacks a:hover .run-stack {
+    transform: translateY(-6px);
+  }
+}
+
+/* ---------- danh sách ---------- */
+.run-list li {
+  grid-template-columns: 170px minmax(0, 1fr) minmax(0, 470px);
+}
+
+.run-list .status {
+  gap: var(--s3);
+  white-space: normal;
+}
+
+.run-list .open-date {
+  font-size: 34px;
+}
+
+.run-time {
+  color: var(--soft);
+  font-size: 16px;
+}
+
+.runs-pages {
+  margin-top: var(--s5);
+}
+
+/* ---------- chạy một khoảng ngày ---------- */
+.run-form {
+  display: grid;
+  grid-template-columns: repeat(2, 210px) auto;
+  justify-content: start;
+  align-items: end;
+  gap: var(--s4);
+}
+
+.run-form .btn {
+  min-height: 50px;
+}
+
+.run-refetch {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--s3);
+}
+
+.run-refetch input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--ink);
+}
+
+.run-error {
+  margin-top: var(--s5);
+}
+
+@media (max-width: 1100px) {
+  .run-list li {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+
+  .run-list .run-time {
+    grid-column: 2;
+  }
+
+  .run-list .open-date {
+    grid-row: span 2;
+    font-size: 28px;
+  }
+}
+
+@media (max-width: 860px) {
+  /* Đủ chỗ cho sáu lần gần nhất, danh sách bên dưới có hết */
+  .stacks li:nth-last-child(n + 7) {
+    display: none;
+  }
+
+  .stacks a {
+    font-size: 12.5px;
+    letter-spacing: -0.03em;
+  }
+
+  .run-list li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .run-list .open-date {
+    grid-row: auto;
+  }
+
+  .run-list .run-time {
+    grid-column: 1;
+  }
+
+  .run-form {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    justify-content: normal;
+  }
+
+  /* Ô chọn ngày của trình duyệt có bề rộng riêng, không tự co lại theo cột */
+  .run-form .input {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 14px;
+  }
+
+  .run-form .btn {
+    order: 1;
+    grid-column: 1 / -1;
+  }
+}

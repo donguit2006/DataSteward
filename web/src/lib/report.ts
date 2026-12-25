@@ -1,5 +1,5 @@
 import type { Incident, Investigation } from '../api/client'
-import { causeLabels, confidenceLabels, formatDate, formatExpected, formatNumber } from './labels'
+import { causeLabels, confidenceLabels, formatDate, formatExpected, formatNumber, formatTime } from './labels'
 
 /** Báo cáo dạng Markdown để gửi bên cung cấp dữ liệu hoặc dán vào phiếu công việc. */
 export function incidentReport(incident: Incident, investigation: Investigation): string {
@@ -12,7 +12,8 @@ export function incidentReport(incident: Incident, investigation: Investigation)
         : 'Kết luận do agent đưa ra, CHƯA có người duyệt.'
   const sections = [
     `# ${incident.title}`,
-    `Sự cố #${incident.incident_id}, dữ liệu ngày ${formatDate(incident.business_date)}.`,
+    `Sự cố #${incident.incident_id}, dữ liệu ngày ${formatDate(incident.business_date)}.` +
+      (incident.resolved_at ? ` Đã đóng lúc ${formatTime(incident.resolved_at)}.` : ''),
     '## Nguyên nhân',
     `**${causeLabels[cause ?? 'inconclusive']}**${table ? ` ở \`${table}\`` : ''}` +
       `${confidence ? `, độ tin cậy ${confidenceLabels[confidence]}` : ''}. ${verdict}`,
@@ -26,7 +27,12 @@ export function incidentReport(incident: Incident, investigation: Investigation)
         return `\`${check.check_name}\` ở \`${check.table_name}\`: ${observed}, cần ${formatExpected(check.expected)}`
       }),
     ),
-    ...list('## Bảng báo cáo không nên dùng số ngày này', incident.affected_tables.map((name) => `\`${name}\``)),
+    ...list(
+      incident.resolved_at
+        ? '## Bảng báo cáo từng bị ảnh hưởng, nay đã dùng được'
+        : '## Bảng báo cáo không nên dùng số ngày này',
+      incident.affected_tables.map((name) => `\`${name}\``),
+    ),
     '## Đề xuất xử lý',
     investigation.suggested_fix,
   ]

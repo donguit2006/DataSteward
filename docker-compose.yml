@@ -19,6 +19,12 @@ x-python: &python
     REPLAY_MODE: ${REPLAY_MODE:-false}
     ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
     WEB_URL: ${WEB_URL:-http://localhost:${WEB_PORT:-18080}}
+    # API gửi mã đăng ký, cả API lẫn Dagster gửi thư báo sự cố.
+    SMTP_HOST: ${SMTP_HOST:-}
+    SMTP_PORT: ${SMTP_PORT:-587}
+    SMTP_USER: ${SMTP_USER:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    MAIL_FROM: ${MAIL_FROM:-}
     DAGSTER_HOME: /dagster
   volumes:
     - ./data:/app/data
@@ -42,6 +48,7 @@ services:
       - ./sql/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
       - ./docker/002_agent_user.sh:/docker-entrypoint-initdb.d/002_agent_user.sh:ro
       - ./sql/002_auth.sql:/docker-entrypoint-initdb.d/002_auth.sql:ro
+      - ./sql/003_pipeline.sql:/docker-entrypoint-initdb.d/003_pipeline.sql:ro
     healthcheck:
       # -h 127.0.0.1: trong lúc khởi tạo, server tạm chỉ nghe ở unix socket nên chưa bị coi là sẵn sàng
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
@@ -64,12 +71,7 @@ services:
     command: uvicorn datasteward.api.main:app --host 0.0.0.0 --port 8000
     environment:
       <<: *python-env
-      # Chỉ API cần gửi mã đăng ký và đăng nhập bằng Google, nên Dagster không được giữ các khóa này.
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      MAIL_FROM: ${MAIL_FROM:-}
+      # Chỉ API cần đăng nhập bằng Google, nên Dagster không được giữ hai khóa này.
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     ports:

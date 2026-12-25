@@ -1,6 +1,6 @@
 # Database
 
-DDL đầy đủ nằm ở `sql/001_init.sql`, riêng phần tài khoản ở `sql/002_auth.sql`. File này giải thích và mô tả dữ liệu nghiệp vụ.
+DDL đầy đủ nằm ở `sql/001_init.sql`, phần tài khoản ở `sql/002_auth.sql`, nhật ký lần chạy ở `sql/003_pipeline.sql`. File này giải thích và mô tả dữ liệu nghiệp vụ.
 
 ## Các schema
 
@@ -9,7 +9,7 @@ DDL đầy đủ nằm ở `sql/001_init.sql`, riêng phần tài khoản ở `s
 | `raw` | dòng gốc dạng JSONB | ingestion | có |
 | `staging` | đã ép kiểu, đổi tên | dbt | có |
 | `mart` | fact và dimension | dbt | có |
-| `ops` | vận hành, sự cố, log agent | pipeline, API, agent loop | chỉ `load_history`, `schema_snapshot`, `check_result` |
+| `ops` | nhật ký nạp và lần chạy, sự cố, log agent | pipeline, API, agent loop | chỉ `load_history`, `schema_snapshot`, `check_result` |
 | `eval` | đáp án, kết quả | evaluation | không |
 | `auth` | tài khoản, phiên đăng nhập, mã gửi qua email | API | không |
 
@@ -59,6 +59,20 @@ erDiagram
   investigation ||--o| review : gets
 ```
 
+## Nhật ký lần chạy
+
+```mermaid
+erDiagram
+  pipeline_run ||--o{ pipeline_step : "có từ một tới ba bước"
+  pipeline_run |o--o{ load_history : "đã nạp các file"
+  account |o--o{ pipeline_run : "bấm chạy trên web"
+```
+
+- **`ops.pipeline_run`:** mỗi lần chạy một dòng: xử lý từ ngày nào tới ngày nào, bắt đầu từ đâu (`schedule`, `dagster`, `command`, `web`), gồm những bước nào, đang chạy, xong hay hỏng.
+- **`ops.pipeline_step`:** mỗi bước một dòng: `ingest`, `transform`, `check`. `details` là các con số của bước đó, `error` là lý do khi hỏng. Bước chưa chạy tới thì chưa có dòng.
+- **Dữ liệu sai không làm lần chạy hỏng.** Có luật không đạt thì lần chạy vẫn là `done`, và có sự cố. `failed` nghĩa là chính pipeline bị lỗi, ví dụ dbt báo sai SQL.
+- **`load_history.dagster_run_id`** giữ mã của lần chạy đã nạp file đó, kể cả khi không chạy từ Dagster. Không đặt khóa ngoại, vì các file nạp từ trước khi có nhật ký mang mã không nằm trong `pipeline_run`. Lệnh `ingest` nạp file mà không tạo lần chạy, nên để NULL.
+
 ## Tài khoản
 
 ```mermaid
@@ -71,7 +85,7 @@ erDiagram
   attempt
 ```
 
-- **`auth.account`:** mỗi người một dòng. `password_hash` là NULL nếu chỉ vào bằng Google, `google_id` là NULL nếu chỉ dùng mật khẩu. Không được thiếu cả hai.
+- **`auth.account`:** mỗi người một dòng. `password_hash` là NULL nếu chỉ vào bằng Google, `google_id` là NULL nếu chỉ dùng mật khẩu. Không được thiếu cả hai. `alert_email` là có muốn nhận thư báo sự cố không, mặc định là không.
 - **`auth.session`:** mỗi thiết bị đang đăng nhập một dòng. Cookie giữ một chuỗi ngẫu nhiên, bảng này chỉ giữ mã băm của chuỗi đó.
 - **`auth.email_code`:** mỗi lần xin mã một dòng. Thông tin đăng ký nằm chờ ở cột `signup` cho tới khi gõ đúng mã, nên chưa xác nhận thì chưa có tài khoản nào.
 - **`auth.attempt`:** nhật ký để đếm số lần gõ sai mật khẩu và số thư đã gửi. Dòng cũ hơn một ngày bị xóa.
@@ -112,6 +126,35 @@ erDiagram
 | `schema_match` | các bảng raw | cột và kiểu giống lần nạp trước |
 
 Ngưỡng đặt trong file cấu hình, không viết cứng trong code.
+
+## Database tạo từ trước
+
+PostgreSQL chỉ chạy các file trong `sql/` khi database còn trống. Database đang có dữ liệu thì chạy thêm từng file còn thiếu, mỗi file một lần, theo thứ tự. Các file này chỉ thêm bảng và cột mới, không sửa dòng nào. Sao lưu trước cho chắc.
+
+Tài khoản và đăng nhập:
+
+```powershell
+docker compose cp sql/002_auth.sql postgres:/tmp/002_auth.sql
+```
+```powershell
+docker compose exec postgres sh -c "psql -v ON_ERROR_STOP=1 -U datasteward -d datasteward -f /tmp/002_auth.sql"
+```
+
+Nhật ký lần chạy và thư báo sự cố:
+
+```powershell
+docker compose cp sql/003_pipeline.sql postgres:/tmp/003_pipeline.sql
+```
+```powershell
+docker compose exec postgres sh -c "psql -v ON_ERROR_STOP=1 -U datasteward -d datasteward -f /tmp/003_pipeline.sql"
+```
+
+Chạy nhầm lần thứ hai thì lệnh báo bảng đã có rồi dừng, không đổi gì.
+
+Còn hai việc tùy trường hợp:
+
+- **Chạy thẳng trên máy, không qua Docker:** chạy `uv run datasteward transform` một lần, để trang Các bảng có mô tả của từng cột.
+- **Dữ liệu demo tạo bằng bản cũ:** chưa có `data/source` nên phần Sửa dữ liệu không có gì để so. Chạy lại `datasteward demo --yes` thì có, nhưng lệnh này xóa dữ liệu và sự cố đang có.
 
 ## Lưu ý khi cấu hình dbt
 

@@ -3,8 +3,11 @@
 import hashlib
 import json
 import os
+import shutil
+import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
 import psycopg
@@ -42,6 +45,10 @@ os.environ["WEB_URL"] = "http://localhost:18080"
 for name in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "MAIL_FROM"):
     os.environ[name] = ""
 os.environ["GOOGLE_CLIENT_ID"] = os.environ["GOOGLE_CLIENT_SECRET"] = ""
+# Mọi file test ghi ra đều nằm ở thư mục tạm, không lẫn với data/ của máy.
+_folder = tempfile.TemporaryDirectory(prefix="datasteward-test-")
+for name in ("source", "incoming", "archive"):
+    os.environ[f"{name.upper()}_DIR"] = str(Path(_folder.name) / name)
 os.environ["AGENT_MAX_STEPS"] = "10"
 os.environ["AGENT_MAX_TOKENS"] = "100000"
 get_settings.cache_clear()
@@ -55,20 +62,23 @@ def test_database():
         conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(name))
         conn.execute(sql.SQL("CREATE DATABASE {}").format(name))
     with psycopg.connect(get_settings().database_url, autocommit=True) as conn:
-        for file_name in ("001_init.sql", "002_auth.sql"):
+        for file_name in ("001_init.sql", "002_auth.sql", "003_pipeline.sql"):
             conn.execute((PROJECT_ROOT / "sql" / file_name).read_text(encoding="utf-8"))
     yield
 
 
 @pytest.fixture
 def conn():
-    """Kết nối tới database test đã được dọn sạch."""
+    """Kết nối tới database test đã được dọn sạch, cùng ba thư mục file cũng trống."""
     from datasteward.db import connect
 
+    for folder in Path(_folder.name).iterdir():
+        shutil.rmtree(folder)
     with connect() as connection:
         connection.execute(
-            "TRUNCATE ops.load_history, ops.incident, ops.check_result, eval.scenario, eval.run,"
-            " auth.account, auth.email_code, auth.attempt RESTART IDENTITY CASCADE"
+            "TRUNCATE ops.load_history, ops.incident, ops.check_result, ops.pipeline_run,"
+            " eval.scenario, eval.run, auth.account, auth.email_code, auth.attempt"
+            " RESTART IDENTITY CASCADE"
         )
         # Build theo khoảng ngày giữ nguyên các ngày khác, nên dòng của test trước cũng phải dọn.
         for table in ("mart.fct_order_line", "mart.fct_payment", "mart.agg_daily_sales"):

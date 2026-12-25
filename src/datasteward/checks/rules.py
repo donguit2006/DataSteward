@@ -7,6 +7,7 @@ Một dòng thuộc ngày nào được xác định bằng ngày của lần n�
 bằng cột ngày trong dữ liệu, vì chính cột đó có thể bị lỗi.
 """
 
+import re
 import tomllib
 from dataclasses import dataclass, field
 from datetime import date
@@ -267,6 +268,15 @@ def schema_of_latest_load(
         (load["load_id"],),
     )
     return {row["column_name"]: row["data_type"] for row in rows}
+
+
+def allowed_range(expected: str | None) -> tuple[int, int] | None:
+    """Khoảng cho phép ghi trong câu "từ 135 đến 315 dòng". None: luật này không so với khoảng.
+
+    Đọc từ câu đã lưu chứ không tính lại từ rules.toml, vì ngưỡng có thể đã đổi sau lần kiểm tra đó.
+    """
+    found = re.match(r"từ (\d+) đến (\d+) ", expected or "")
+    return (int(found[1]), int(found[2])) if found else None
 
 
 def _split_history(rows: list[dict], day: date, window: int) -> tuple[Any, list]:

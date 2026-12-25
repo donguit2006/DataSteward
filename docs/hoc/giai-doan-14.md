@@ -14,6 +14,8 @@
 3. `send_alerts` gộp các sự cố mới thành một tin, gửi tới webhook, thử lại khi lỗi tạm thời.
 4. Vẫn không gửi được thì ghi log. Pipeline vẫn thành công.
 
+Chính pipeline hỏng thì không có sự cố nào để báo. Phần đó, và thư báo tới từng người, nằm ở `giai-doan-23.md`.
+
 **CI** (`.github/workflows/ci.yml`), khi đẩy lên `main` hoặc mở pull request:
 
 - `python`: năm máy song song, mỗi máy bật PostgreSQL bằng `docker-compose.yml` rồi chạy một phần test.

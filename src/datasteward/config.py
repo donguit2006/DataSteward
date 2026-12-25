@@ -39,7 +39,9 @@ class Settings(BaseSettings):
     google_client_id: str = ""  # để trống thì không có nút đăng nhập bằng Google
     google_client_secret: str = ""
 
-    incoming_dir: Path = PROJECT_ROOT / "data" / "incoming"
+    source_dir: Path = PROJECT_ROOT / "data" / "source"  # hệ thống bán hàng để file ở đây
+    incoming_dir: Path = PROJECT_ROOT / "data" / "incoming"  # bản pipeline đã nhận về
+    archive_dir: Path = PROJECT_ROOT / "data" / "archive"  # các bản đã nhận rồi bị thay
     dbt_dir: Path = PROJECT_ROOT / "dbt"
 
 

@@ -1,18 +1,12 @@
 import type { Check } from '../api/client'
-import { formatNumber, formatPercent, tableLabels } from '../lib/labels'
+import { formatNumber, formatPercent, tableLabel } from '../lib/labels'
 
 /** Phần của một cảnh báo đủ để viết thành câu và vẽ hình. Trang đánh giá cũng lưu đúng phần này. */
 export type CheckFacts = Pick<Check, 'check_name' | 'table_name' | 'observed_value' | 'expected' | 'details'>
 
-/** 'raw.orders' và 'staging.stg_orders' đều là 'đơn hàng'. */
-function tableWords(table: string) {
-  const key = table.replace(/^\w+\.(stg_)?/, '')
-  return (tableLabels[key as keyof typeof tableLabels] ?? table).toLowerCase()
-}
-
 /** Cảnh báo viết thành câu cho người đọc. Tên cột nằm trong dấu ` để CodeText hiện thành mã. */
 export function checkSentence({ check_name, table_name, observed_value: value, details }: CheckFacts): string {
-  const table = tableWords(table_name)
+  const table = tableLabel(table_name).toLowerCase()
   const usual = typeof details.median === 'number' ? details.median : null
   const measured = value === null ? 'không đo được' : formatNumber(value)
   switch (check_name) {

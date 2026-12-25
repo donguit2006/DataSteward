@@ -1,0 +1,162 @@
+.table-head {
+  display: grid;
+  gap: var(--s7);
+}
+
+.table-head h1 {
+  font-size: clamp(32px, 4.1vw, 64px);
+}
+
+.table-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s5);
+  margin-top: var(--s4);
+  font-size: 19px;
+}
+
+.table-facts b {
+  font-weight: 620;
+}
+
+/* ---------- bảng trước, bảng này, bảng sau ---------- */
+.table-flow {
+  --u: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s7);
+}
+
+.neighbours {
+  position: relative;
+  padding: var(--s5);
+  border: 1px solid var(--glass-edge);
+  border-radius: 24px;
+  background: var(--glass);
+}
+
+/* Nét đứt nối vào bảng đang xem */
+.neighbours::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: var(--s7);
+  border-top: 3px dashed rgb(255 255 255 / 0.8);
+}
+
+.neighbours:last-child::after {
+  right: 100%;
+  left: auto;
+}
+
+.neighbours h2 {
+  margin-bottom: var(--s2);
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+
+.neighbours li {
+  padding-block: 5px;
+}
+
+.neighbours a {
+  font-weight: 600;
+}
+
+.neighbours p {
+  color: var(--soft-sky);
+}
+
+/* ---------- các phần trên giấy ---------- */
+.table-section {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+
+.table-section a {
+  font-weight: 550;
+}
+
+.columns th code {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.columns td:nth-child(2) code {
+  color: var(--soft);
+}
+
+.columns .status {
+  white-space: normal;
+}
+
+.guards li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 120px;
+  gap: var(--s1) var(--s5);
+  padding-block: var(--s4);
+  border-top: 1px solid var(--line);
+}
+
+.guards b {
+  font-weight: 600;
+}
+
+.guards li > span:not(.status) {
+  color: var(--soft);
+}
+
+@media (max-width: 860px) {
+  .table-flow {
+    --u: 20px;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+    gap: var(--s5);
+  }
+
+  .table-flow .table-stack {
+    justify-self: center;
+  }
+
+  .neighbours::after,
+  .neighbours:last-child::after {
+    display: none;
+  }
+
+  .table-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Bốn cột không vừa điện thoại: mỗi cột dữ liệu thành một nhóm dòng */
+  .columns thead {
+    display: none;
+  }
+
+  .columns tr {
+    display: grid;
+    gap: 2px;
+    padding-block: var(--s3);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .columns :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+
+  .columns td:empty {
+    display: none;
+  }
+
+  /* Hàng tiêu đề đã ẩn nên phải nói lại đây là gì */
+  .columns .tests::before {
+    content: 'dbt test: ';
+    color: var(--soft);
+  }
+
+  .guards li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

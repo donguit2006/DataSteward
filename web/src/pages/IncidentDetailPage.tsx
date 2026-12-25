@@ -14,7 +14,7 @@ import { CheckFigure } from '../incident/CheckFigure'
 import { checkSentence } from '../incident/checks'
 import { Conclusion } from '../incident/Conclusion'
 import { CopyReport } from '../incident/CopyReport'
-import { ResolutionForm } from '../incident/ResolutionForm'
+import { FixData } from '../incident/FixData'
 import { ReviewForm } from '../incident/ReviewForm'
 import { Steps } from '../incident/Steps'
 import {
@@ -97,7 +97,7 @@ function IncidentView({ incident }: { incident: Incident }) {
           <FailedChecks checks={incident.checks} />
           {incident.affected_tables.length > 0 && (
             <p className="affected">
-              Đừng dùng số ngày này ở các bảng báo cáo:{' '}
+              {incident.resolved_at ? 'Số ngày này đã dùng được' : 'Đừng dùng số ngày này'} ở các bảng báo cáo:{' '}
               {incident.affected_tables.map((table) => (
                 <Link key={table} to={`/lineage?table=${table}`}>
                   {table}
@@ -131,11 +131,7 @@ function IncidentView({ incident }: { incident: Incident }) {
               />
             )}
           </section>
-          {selected === undefined && (
-            <div className="tasks">
-              <ResolutionForm incident={incident} />
-            </div>
-          )}
+          <FixData incident={incident} />
         </div>
       </div>
     </>
@@ -289,11 +285,12 @@ function Dossier({ incident, canInvestigate, investigation, onSwitch }: DossierP
           </>
         }
       />
-      <div className="tasks">
-        {status === 'done' && <ReviewForm investigation={investigation} />}
-        <ResolutionForm incident={incident} />
-        {status === 'done' && <CopyReport incident={incident} investigation={investigation} />}
-      </div>
+      {status === 'done' && (
+        <div className="tasks">
+          <ReviewForm investigation={investigation} />
+          <CopyReport incident={incident} investigation={investigation} />
+        </div>
+      )}
     </>
   )
 }

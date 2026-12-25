@@ -18,7 +18,7 @@
 
 ![Trang đầu của DataSteward](docs/images/trang-dau.jpg)
 
-> **In English.** DataSteward is a daily ELT pipeline for sales data (PostgreSQL, dbt, Dagster) that checks data quality, opens an incident when numbers look wrong, and lets a read-only LLM agent investigate the root cause step by step. A person reviews every conclusion on a React web app. It ships with 68 labelled scenarios to compare the agent against simpler methods. On the 38 hard ones, where the same alert can have different causes, the agent solved 30, if/else rules 22 and a single LLM call 21; hand-written SQL by someone who knew the fault list solved all 38. All data is synthetic.
+> **In English.** DataSteward is a daily ELT pipeline for sales data (PostgreSQL, dbt, Dagster) that checks data quality, opens an incident when numbers look wrong, and lets a read-only LLM agent investigate the root cause step by step. A person reviews every conclusion on a React web app, where they can also replace a bad file, re-run that day, and look up every pipeline run, quality over time and a data catalogue. It ships with 68 labelled scenarios to compare the agent against simpler methods. On the 38 hard ones, where the same alert can have different causes, the agent solved 30, if/else rules 22 and a single LLM call 21; hand-written SQL by someone who knew the fault list solved all 38. All data is synthetic.
 
 ## Dự án này làm gì?
 
@@ -32,7 +32,7 @@ Bình thường, một người phải tự mở database, viết từng câu tr
 | 2 | **Điều tra** | Một trợ lý AI (*agent*) tự đặt giả thuyết, truy vấn dữ liệu và xem nhật ký nạp file. |
 | 3 | **Kết luận** | "File đơn hàng bị nạp hai lần", kèm bằng chứng lấy từ các bước đã chạy và cách sửa. |
 | 4 | **Người duyệt** | Người phụ trách xem lại từng bước trên web, rồi xác nhận hoặc bác bỏ. |
-| 5 | **Sửa và đóng** | Nạp lại file đúng. Mọi kiểm tra đạt thì sự cố tự đóng. |
+| 5 | **Sửa và đóng** | Lấy lại file đúng và chạy lại ngày đó, ngay trên web. Mọi kiểm tra đạt thì sự cố tự đóng. |
 
 Câu trả lời cũng có thể là **"không phải lỗi"**, ví dụ số liệu lạ vì hôm đó cửa hàng xả kho thật. Phân biệt được hai trường hợp này mới là phần khó.
 
@@ -54,10 +54,19 @@ Cả trang web dùng một quy ước: **một khối là một thứ đếm đ�
 
 ![Trang doanh thu](docs/images/doanh-thu.png)
 
+**Trang chất lượng** nhìn lại cả tháng. Mỗi hàng là một luật kiểm tra, mỗi khối là một ngày. 26 trên 30 ngày sạch ngay lần đầu. Ô cam cho biết ngày nào hỏng và hỏng ở luật nào, bấm vào thì mở sự cố.
+
+![Trang chất lượng](docs/images/chat-luong.png)
+
 | Dữ liệu chảy từ đâu tới đâu | So sánh các phương pháp điều tra |
 | --- | --- |
-| ![Trang lineage](docs/images/lineage.png) | ![Trang đánh giá](docs/images/danh-gia.png) |
+| ![Trang đường đi dữ liệu](docs/images/lineage.png) | ![Trang đánh giá](docs/images/danh-gia.png) |
 | Bảng màu cam đang có lỗi. Nét đứt dẫn tới những bảng lấy dữ liệu từ đó nên bị kéo theo. | Mỗi khối là một ca, khối cam là ca trả lời sai. Khác biệt nằm ở nhóm "không phải lỗi": agent đúng 11 trong 18 ca, luật if/else đúng 2. |
+
+| Pipeline đã chạy thế nào | Có những bảng nào, mỗi cột nghĩa là gì |
+| --- | --- |
+| ![Trang lần chạy](docs/images/lan-chay.png) | ![Trang các bảng](docs/images/danh-muc.png) |
+| Mỗi khối là một bước: nạp file, dựng bảng, kiểm tra. Lần hỏng trong ảnh là do cố ý gõ sai một tên cột để thử, bấm vào sẽ thấy lỗi. | Mỗi khối là một cột. Tìm được theo tên hoặc theo nghĩa, gõ không dấu cũng ra. |
 
 Ngoài ra còn trang đầu kể câu chuyện tháng 10 bằng cảnh 3D, trang giới thiệu cách hệ thống hoạt động, và phần tài khoản: đăng ký bằng mã gửi qua email, đăng nhập bằng Google, quên mật khẩu, quản lý các thiết bị đang đăng nhập.
 
@@ -77,7 +86,7 @@ flowchart LR
   AGENT --> WEB["Người duyệt<br/>trên web"]
 ```
 
-Khi đã rõ nguyên nhân, người phụ trách nạp lại file đúng và chuỗi trên chạy lại cho ngày đó.
+Khi đã rõ nguyên nhân, người phụ trách lấy lại file đúng và chuỗi trên chạy lại cho ngày đó.
 
 Dữ liệu đi qua ba tầng, mỗi tầng một việc:
 
@@ -123,10 +132,13 @@ Ba điều giữ cho agent đáng tin hơn:
 - **Giữ lịch sử khách hàng và sản phẩm** (*SCD loại 2*). Khách chuyển từ Huế ra Hà Nội thì đơn cũ vẫn tính cho Huế, nên báo cáo tháng trước không tự đổi số. Nạp bù hay sửa một ngày cũ vẫn cho lịch sử đúng.
 - **Biết lỗi lan tới đâu.** Một bảng gốc sai thì web chỉ ra những bảng báo cáo nào bị kéo theo.
 - **Nhớ những lần trước.** Gặp lại đúng bộ cảnh báo cũ thì trang sự cố nhắc nguyên nhân mà người duyệt đã xác nhận lần đó.
-- **Sự cố có vòng đời rõ ràng.** Tự đóng khi dữ liệu đã đúng, tự mở lại khi lỗi quay lại, và gửi tin tới Slack hoặc Discord khi có sự cố mới.
-- **Biết ai đã làm gì.** Ai cũng xem được, nhưng điều tra, duyệt và đóng sự cố thì phải đăng nhập, và tên người làm hiện ngay tại đó. Mật khẩu băm bằng Argon2id, tài khoản chỉ được tạo khi đã xác nhận email.
+- **Sự cố có vòng đời rõ ràng.** Tự đóng khi dữ liệu đã đúng, tự mở lại khi lỗi quay lại. Có sự cố mới hoặc chính pipeline bị hỏng thì báo qua email, Slack hoặc Discord.
+- **Sửa được ngay trên web.** Trang sự cố so từng file đã nhận với bản ở nguồn, cho lấy lại hoặc tải file khác lên, rồi chạy lại đúng ngày đó. Bản bị thay được cất lại, không mất.
+- **Lần chạy nào cũng có nhật ký,** dù từ Dagster, gõ lệnh hay bấm trên web: bước nào, mất bao lâu, lỗi gì. Mỗi lúc chỉ một bước được chạy, và tiến trình bị tắt đột ngột cũng không làm hệ thống kẹt.
+- **Mọi cột đều có mô tả.** 19 bảng, 111 cột, viết cùng chỗ với code dbt và có test bắt nếu thiếu.
+- **Biết ai đã làm gì.** Ai cũng xem được, nhưng điều tra, duyệt, đóng sự cố và chạy lại thì phải đăng nhập, và tên người làm hiện ngay tại đó. Mật khẩu băm bằng Argon2id, tài khoản chỉ được tạo khi đã xác nhận email.
 - **Đổi nhà cung cấp LLM bằng biến môi trường,** không phải sửa code.
-- **Hơn 600 test tự động,** không test nào gọi LLM thật. GitHub Actions chạy lại toàn bộ mỗi lần đẩy code lên `main`.
+- **Hơn 750 test tự động,** không test nào gọi LLM thật. GitHub Actions chạy lại toàn bộ mỗi lần đẩy code lên `main`.
 
 ## Vì sao làm như vậy
 
@@ -250,16 +262,20 @@ docker compose logs --tail 20 api
 
 Muốn đổi cổng hay mật khẩu database thì sửa `.env` trước lần chạy đầu tiên, vì PostgreSQL chỉ tạo tài khoản khi chưa có dữ liệu.
 
-<details>
-<summary><b>Thử sửa sự cố:</b> nạp lại file đúng và xem sự cố tự đóng</summary>
+Đang có database của bản cũ thì phải [thêm các bảng mới](docs/03-database.md#database-tạo-từ-trước) một lần, dữ liệu giữ nguyên.
 
-Lệnh đầu giả làm cửa hàng gửi lại file đúng, và ghi đè file CSV trong `data/incoming`:
+<details>
+<summary><b>Thử sửa sự cố:</b> lấy lại file đúng và xem sự cố tự đóng</summary>
+
+**Trên web:** đăng nhập, mở sự cố ngày 21/10, kéo xuống phần **Sửa dữ liệu** rồi bấm **Lấy lại file ở nguồn và chạy lại**. Ba bước hiện dần, khoảng 10 giây sau sự cố tự đóng.
+
+**Bằng lệnh, sửa cả bốn sự cố một lượt.** Lệnh đầu đóng vai cửa hàng gửi lại file đúng:
 
 ```powershell
 docker compose exec api datasteward generate --days 30
 ```
 
-Lệnh sau nạp các file đã đổi, tính lại đúng những ngày đó rồi kiểm tra:
+Lệnh sau lấy các file mới về, nạp những file đã đổi, tính lại những ngày đó rồi kiểm tra:
 
 ```powershell
 docker compose exec api datasteward backfill --start 2026-10-01 --days 30
@@ -306,15 +322,19 @@ docker compose exec api datasteward test-mail ten-cua-ban@gmail.com
 </details>
 
 <details>
-<summary><b>Nhận tin nhắn khi có sự cố mới</b></summary>
+<summary><b>Nhận tin khi có sự cố mới hoặc pipeline hỏng</b></summary>
 
-Tạo một webhook ở Slack, đặt địa chỉ vào `ALERT_WEBHOOK_URL` trong `.env`, chạy lại `docker compose up -d`, rồi gửi tin thử:
+**Qua email:** khai báo hộp thư gửi như mục trên, rồi mỗi người tự bật ở trang **Tài khoản**.
+
+**Qua Slack:** tạo một webhook, đặt địa chỉ vào `ALERT_WEBHOOK_URL` trong `.env`, chạy lại `docker compose up -d`, rồi gửi tin thử:
 
 ```powershell
 docker compose exec api datasteward test-alert
 ```
 
-Discord thì thêm `/slack` vào cuối địa chỉ webhook. Tin chỉ gửi khi pipeline thấy sự cố mới hoặc cảnh báo đã đổi. `demo`, `inject` và phần đánh giá cố ý tạo lỗi nên không gửi.
+Discord thì thêm `/slack` vào cuối địa chỉ webhook.
+
+Tin chỉ gửi khi có sự cố mới, cảnh báo đã đổi, hoặc một bước của Dagster bị lỗi. `demo`, `inject` và phần đánh giá cố ý tạo lỗi nên không gửi.
 
 </details>
 
@@ -324,13 +344,14 @@ Discord thì thêm `/slack` vào cuối địa chỉ webhook. Tin chỉ gửi kh
 src/datasteward/
 ├── generator/      sinh dữ liệu bán hàng giả, đổi dữ liệu Olist sang dạng file mỗi ngày
 ├── faults/         cố ý tạo lỗi để thử
-├── ingestion/      nạp file CSV vào raw
+├── ingestion/      lấy file từ nguồn về và nạp vào raw
 ├── checks/         kiểm tra chất lượng, mở sự cố, gửi cảnh báo
 ├── agent/          vòng lặp agent, công cụ, lớp chặn SQL
 ├── evaluation/     chấm điểm các phương pháp
 ├── auth/           mật khẩu, mã qua email, phiên đăng nhập, Google
 ├── api/            FastAPI
-└── orchestration/  Dagster
+├── orchestration/  Dagster
+└── pipeline.py     nhật ký từng lần chạy, chạy lại từ web
 dbt/                biến đổi raw → staging → mart
 web/                giao diện React
 sql/                tạo bảng và phân quyền
@@ -396,6 +417,7 @@ uv run python benchmarks/run.py
 - **Agent viết tiếng Việt chưa sạch:** 17 trên 68 kết luận có lẫn từ tiếng Trung, Hàn hoặc Nga.
 - **Chưa gửi cảnh báo tới Slack hay Discord thật,** mới thử với máy chủ giả trong test.
 - **Dữ liệu và lỗi đều là tổng hợp.** Kết quả không nói lên độ chính xác trên dữ liệu thật. Đã có [bộ nhập dữ liệu thật của Olist](docs/du-lieu-that.md) nhưng mới thử với vài đơn mẫu, chưa chạy với bộ đầy đủ.
-- **Chưa phân quyền theo vai trò.** Ai đăng ký được thì cũng duyệt được.
-- **Gửi mã qua Gmail và đăng nhập bằng Google** mới thử với máy chủ giả trong test, chưa thử với Google thật.
+- **Chưa phân quyền theo vai trò.** Ai đăng ký được thì cũng duyệt và chạy lại pipeline được.
+- **Đăng nhập bằng Google** mới thử với máy chủ giả trong test, chưa thử với Google thật. Gửi thư thì Gmail đã nhận một thư thử.
+- **Máy tắt hẳn hoặc database hỏng thì không ai được báo,** vì chính nơi gửi tin cũng không chạy.
 - **Chỉ có năm loại lỗi.** Không xử lý dữ liệu theo thời gian thực, không tự sửa dữ liệu.

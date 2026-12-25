@@ -1,0 +1,349 @@
+/* ---------- bức tường khối: cột là ngày, hàng là luật ---------- */
+.wall-box {
+  --rule: 318px; /* cột câu mô tả luật */
+  --name: 104px; /* cột tên bảng */
+  --gap: 3px;
+  position: relative;
+  margin-top: var(--s6);
+  padding-left: var(--rule);
+}
+
+.wall-grid {
+  position: relative;
+}
+
+.wall {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.wall :is(th, td) {
+  position: relative;
+  height: 22px;
+  padding: 0 var(--gap) var(--gap) 0;
+  border: 0;
+  vertical-align: middle;
+}
+
+.wall tr > :first-child {
+  width: var(--name);
+  color: var(--soft-sky);
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1;
+}
+
+.wall thead th {
+  height: 34px;
+  padding-bottom: var(--s2);
+  color: var(--soft-sky);
+  font-size: 14px;
+  text-align: center;
+}
+
+.wall thead span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 24px;
+  margin-inline: -10px;
+  padding-inline: 4px;
+  border-radius: 99px;
+}
+
+/* Bên trái cột đầu còn trống, nên nhãn dài như 24/10 thò sang trái, không chạm ngày kế bên */
+.wall thead th:nth-child(2) {
+  text-align: right;
+}
+
+.wall thead th:nth-child(2) span {
+  margin-right: -4px;
+}
+
+.wall thead .wall-on span {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* Hàng này chỉ là khe giữa hai nhóm; câu mô tả luật thò sang bên trái, ngang hàng đầu của nhóm */
+.wall .wall-rule th {
+  height: 12px;
+  padding: 0;
+}
+
+.wall-rule span {
+  position: absolute;
+  top: 9px;
+  left: calc(-1 * var(--rule));
+  width: calc(var(--rule) - var(--s5));
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.wall :is(i, a),
+.wall-legend i {
+  --front: #fdfcff;
+  --side: #cfccef;
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--front) 76%, var(--side) 0);
+}
+
+.wall td:not(:first-child) {
+  height: 22px;
+}
+
+.wall :is(i, a) {
+  height: 19px;
+}
+
+.wall .wall-wrong,
+.wall-legend .wall-wrong {
+  --front: #ff7a50;
+  --side: #d94c20;
+}
+
+.wall .wall-past,
+.wall-legend .wall-past {
+  background:
+    linear-gradient(var(--wrong-fill) 0 0) 34% 50% / 7px 7px no-repeat,
+    linear-gradient(90deg, var(--front) 76%, var(--side) 0);
+}
+
+.wall .wall-none,
+.wall-legend .wall-none {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.75);
+}
+
+/* Cả cột của ngày đang chọn nằm trên một dải đậm */
+.wall td.wall-on::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -12px 0 0 calc(-1 * var(--gap));
+  background: rgb(28 23 74 / 0.2);
+}
+
+.wall {
+  position: relative;
+  z-index: 0;
+}
+
+.wall tbody:last-child tr:last-child .wall-on::before {
+  border-radius: 0 0 8px 8px;
+}
+
+/* Khối cam rơi vào sau cùng để mắt nhìn tới đó trước */
+.wall .wall-wrong {
+  position: relative;
+  animation: wall-wrong 0.6s 0.2s var(--ease) backwards;
+}
+
+@keyframes wall-wrong {
+  from {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+}
+
+@media (hover: hover) {
+  .wall a:hover {
+    outline: 3px solid var(--ink);
+    outline-offset: 1px;
+  }
+}
+
+.wall-tip {
+  position: absolute;
+  z-index: 2;
+  top: var(--y);
+  left: clamp(150px, var(--x), 100% - 150px);
+  width: 300px;
+  font-size: 16px;
+  line-height: 1.4;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+}
+
+.wall-tip .status {
+  margin-top: var(--s1);
+  white-space: normal;
+}
+
+/* ---------- thanh chọn ngày, chú thích ---------- */
+.wall-range {
+  appearance: none;
+  display: block;
+  width: calc(100% - var(--name) + var(--gap));
+  height: 32px;
+  margin: 2px 0 0 calc(var(--name) - var(--gap));
+  background: linear-gradient(rgb(255 255 255 / 0.6) 0 0) center / 100% 4px no-repeat;
+  cursor: grab;
+}
+
+.wall-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--ink);
+}
+
+.wall-range::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ink);
+}
+
+.wall-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s5);
+  margin-top: var(--s3);
+  color: var(--soft-sky);
+  font-size: 16px;
+}
+
+.wall-legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wall-legend i {
+  flex: none;
+  width: 22px;
+  height: 17px;
+}
+
+/* ---------- ngày đang chọn, viết bằng chữ ---------- */
+.wall-day {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: var(--s4) var(--s6);
+  min-height: 190px;
+  margin-top: var(--s5);
+  padding: var(--s5) var(--s6);
+  border-radius: 28px;
+  background: #fff;
+}
+
+.wall-day h2 {
+  font-size: 25px;
+}
+
+.wall-day ul {
+  grid-column: 1;
+  display: grid;
+  gap: var(--s3);
+}
+
+.wall-day li {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 0 var(--s4);
+}
+
+.wall-day li .status {
+  white-space: normal;
+}
+
+.wall-day li span {
+  color: var(--soft);
+}
+
+.wall-day .btn {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+@media (max-width: 1240px) {
+  .wall-day li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wall-day li span {
+    padding-left: 20px;
+  }
+}
+
+/* Hẹp thì câu mô tả luật nằm trên nhóm của nó, thay vì nằm bên trái */
+@media (max-width: 1100px) {
+  .wall-box {
+    padding-left: 0;
+  }
+
+  .wall .wall-rule th {
+    height: auto;
+    padding: var(--s3) 0 6px;
+    text-align: left;
+  }
+
+  .wall-rule span {
+    position: static;
+    font-size: 16px;
+  }
+
+  .wall td.wall-on::before {
+    inset: 0 0 0 calc(-1 * var(--gap));
+  }
+}
+
+@media (max-width: 860px) {
+  .wall-box {
+    --name: 76px;
+    --gap: 2px;
+    margin-top: var(--s5);
+  }
+
+  .wall tr > :first-child {
+    font-size: 13px;
+    letter-spacing: -0.02em;
+  }
+
+  .wall :is(i, a) {
+    border-radius: 2px;
+  }
+
+  .wall .wall-past {
+    background:
+      linear-gradient(var(--wrong-fill) 0 0) 50% 50% / 100% 6px no-repeat,
+      var(--front);
+  }
+
+  /* Ba mươi cột không đủ chỗ ghi ngày: chỉ ghi ngày đang chọn */
+  .wall thead th:not(.wall-on) span {
+    visibility: hidden;
+  }
+
+  .wall-legend {
+    font-size: 15px;
+  }
+
+  .wall-hint {
+    display: none; /* khối ở đây nhỏ hơn đầu ngón tay */
+  }
+
+  .wall-day {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--s5);
+  }
+
+  .wall-day h2 {
+    font-size: 21px;
+  }
+
+  .wall-day .btn {
+    grid-row: auto;
+    grid-column: 1;
+  }
+}

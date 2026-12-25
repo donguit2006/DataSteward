@@ -9,9 +9,12 @@ export function SiteFooter() {
         <p>Đồ án cá nhân về kỹ thuật dữ liệu. Đơn hàng, khách hàng và lỗi đều do chương trình sinh ra.</p>
         <nav aria-label="Trong trang web">
           <Link to="/overview">Tổng quan</Link>
-          <Link to="/revenue">Doanh thu</Link>
+          <Link to="/quality">Chất lượng</Link>
           <Link to="/incidents">Sự cố</Link>
+          <Link to="/tables">Các bảng</Link>
           <Link to="/lineage">Đường đi dữ liệu</Link>
+          <Link to="/runs">Lần chạy</Link>
+          <Link to="/revenue">Doanh thu</Link>
           <Link to="/evaluation">Đánh giá</Link>
         </nav>
         <nav aria-label="Đọc thêm">

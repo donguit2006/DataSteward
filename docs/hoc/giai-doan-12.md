@@ -27,7 +27,7 @@ Trước đây luồng dừng ở "biết nguyên nhân":
 - `src/datasteward/ingestion/loader.py`: `load_file`
 - `src/datasteward/checks/runner.py`: `_resolve_incident` và `_record_incident`
 - `tests/test_checks.py`: từ `test_reloading_the_correct_file_resolves_the_incident` trở xuống
-- `web/src/incident/ResolutionForm.tsx`
+- `web/src/incident/FixData.tsx`
 
 ## Lý do thiết kế
 
@@ -38,7 +38,7 @@ Trước đây luồng dừng ở "biết nguyên nhân":
 
 ## Chạy thử
 
-Sau khi chạy `datasteward demo` (bốn sự cố), giả làm bên cung cấp gửi lại file đúng. Lệnh đầu ghi đè file CSV của 30 ngày trong `data/incoming`:
+Sau khi chạy `datasteward demo` (bốn sự cố), giả làm bên cung cấp gửi lại file đúng. Lệnh đầu ghi file của 30 ngày vào `data/source`, lệnh sau tự lấy những file mới hơn về:
 
 ```powershell
 docker compose exec api datasteward generate --days 30

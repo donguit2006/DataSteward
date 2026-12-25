@@ -54,9 +54,12 @@ export function AppLayout() {
 
 const TITLES: Record<string, string> = {
   overview: 'Tổng quan',
+  quality: 'Chất lượng',
   revenue: 'Doanh thu',
   incidents: 'Sự cố',
+  tables: 'Các bảng',
   lineage: 'Đường đi dữ liệu',
+  runs: 'Lần chạy',
   evaluation: 'Đánh giá',
   about: 'Giới thiệu',
   login: 'Đăng nhập',

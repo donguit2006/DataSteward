@@ -1,6 +1,6 @@
 import { cleanup, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
-import { incident, mockApi, renderApp, stubBrowserApis } from '../test-utils'
+import { incident, mockApi, renderApp, run, runStep, stubBrowserApis } from '../test-utils'
 
 // Lần chạy đầu phải biên dịch thư viện đồ thị, không để thời gian đó tính vào thời gian chờ của test.
 beforeAll(() => import('./OverviewPage'), 120_000)
@@ -47,6 +47,23 @@ it('tin ngày có số lạ mà người phụ trách đã xem và đóng', asyn
   expect(await screen.findByRole('heading', { name: /16\/10\/2026 tin được/ }, timeout)).toBeTruthy()
   expect(screen.getByText(/1 trong 17 luật kiểm tra không đạt/)).toBeTruthy()
   expect(screen.getByRole('link', { name: /Đã xem xét và đóng/ }).getAttribute('href')).toBe('/incidents/1')
+}, 15_000)
+
+it('nói lần chạy gần nhất xử lý ngày nào, vì có thể không phải ngày mới nhất', async () => {
+  const broken = {
+    ...run,
+    status: 'failed',
+    steps: [runStep('ingest'), runStep('transform', {}, 'failed')],
+  }
+  const requests = mockApi({
+    'GET /api/overview': { body: { days: [day('2026-10-30', 0)], open_incidents: [] } },
+    'GET /api/runs': { body: { items: [broken], total: 9 } },
+  })
+  renderApp('/overview')
+  const link = await screen.findByRole('link', { name: 'hỏng ở bước dựng bảng' }, timeout)
+  expect(link.getAttribute('href')).toBe('/runs/r1')
+  expect(link.parentElement!.textContent).toMatch(/^Lần chạy gần nhất lúc .+ xử lý ngày 28\/10\/2026: hỏng/)
+  expect(requests.find(({ key }) => key === 'GET /api/runs')!.url.search).toBe('?limit=1')
 }, 15_000)
 
 it('báo rỗng khi chưa kiểm tra lần nào', async () => {

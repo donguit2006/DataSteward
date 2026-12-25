@@ -20,7 +20,7 @@ from datasteward.agent.scripted import SCRIPTED_MODEL
 from datasteward.api.main import app as api
 from datasteward.auth import mail
 from datasteward.checks.alert import AlertError, post_message, send_alerts
-from datasteward.checks.runner import run_checks
+from datasteward.checks.runner import CheckRun, run_checks
 from datasteward.config import PROJECT_ROOT, get_settings
 from datasteward.db import DictConnection, connect
 from datasteward.dbt_runner import build
@@ -38,8 +38,23 @@ from datasteward.faults.hard import HARD_SCENARIOS
 from datasteward.faults.inject import prepare_scenario
 from datasteward.faults.scenarios import SCENARIOS
 from datasteward.generator.olist import VND_PER_BRL, olist_days
-from datasteward.generator.sales import DEFAULT_START, HISTORY_DAYS, generate_days, write_day
-from datasteward.ingestion.loader import load_day
+from datasteward.generator.sales import (
+    DEFAULT_START,
+    HISTORY_DAYS,
+    DayData,
+    generate_days,
+    write_day,
+)
+from datasteward.ingestion.loader import LoadResult, load_day
+from datasteward.ingestion.source import fetch_day
+from datasteward.pipeline import (
+    days_between,
+    record_step,
+    start_run,
+    summarize_build,
+    summarize_checks,
+    summarize_loads,
+)
 
 # Console Windows mặc định không phải UTF-8, in tiếng Việt sẽ lỗi.
 sys.stdout.reconfigure(encoding="utf-8")
@@ -63,11 +78,14 @@ DaysOption = Annotated[int, typer.Option(min=1, help="Số ngày liên tiếp t�
 def generate(
     start: DateOption = DEFAULT_START, days: DaysOption = HISTORY_DAYS, seed: int = 42
 ) -> None:
-    """Sinh file CSV sạch vào data/incoming."""
-    incoming = get_settings().incoming_dir
+    """Đóng vai hệ thống bán hàng: sinh file CSV sạch vào data/source."""
     for day in generate_days(seed, start, days):
-        counts = ", ".join(f"{table}={len(rows)}" for table, rows in day.tables.items())
-        typer.echo(f"{write_day(day, incoming).name}: {counts}")
+        _publish(day)
+
+
+def _publish(day: DayData) -> None:
+    counts = ", ".join(f"{table}={len(rows)}" for table, rows in day.tables.items())
+    typer.echo(f"{write_day(day, get_settings().source_dir).name}: {counts}")
 
 
 @app.command("import-olist")
@@ -77,12 +95,10 @@ def import_olist(
     days: DaysOption = 60,
     rate: Annotated[int, typer.Option(min=1, help="Số VND cho một real Brazil")] = VND_PER_BRL,
 ) -> None:
-    """Chia dữ liệu bán hàng thật của Olist thành file mỗi ngày trong data/incoming."""
-    incoming = get_settings().incoming_dir
+    """Chia dữ liệu bán hàng thật của Olist thành file mỗi ngày trong data/source."""
     try:
         for day in olist_days(folder, start, days, rate):
-            counts = ", ".join(f"{table}={len(rows)}" for table, rows in day.tables.items())
-            typer.echo(f"{write_day(day, incoming).name}: {counts}")
+            _publish(day)
     except FileNotFoundError as error:
         typer.echo(f"Không tìm thấy {error.filename}. Xem docs/du-lieu-that.md để tải bộ dữ liệu.")
         raise typer.Exit(1) from error
@@ -97,27 +113,41 @@ def ingest(
         bool, typer.Option(help="Cố ý nạp thêm một bản nữa, để mô phỏng lỗi nạp trùng")
     ] = False,
 ) -> None:
-    """Nạp CSV vào schema raw. File đã sửa thay cho lần nạp cũ của cùng ngày."""
-    if _ingest(start, days, table, force):
+    """Lấy file mới hơn ở nguồn về rồi nạp vào schema raw. File đã sửa thay cho lần nạp cũ."""
+    _, loads = _ingest(_days_from(start, days), table, force)
+    if any(load.status == "failed" for load in loads):
         raise typer.Exit(1)
 
 
-def _ingest(start: date, days: int, table: list[str] | None = None, force: bool = False) -> bool:
-    """Trả về True nếu có file nạp thất bại."""
-    failed = False
+def _days_from(start: date, days: int) -> list[date]:
+    return days_between(start, start + timedelta(days=days - 1))
+
+
+def _ingest(
+    days: list[date],
+    tables: list[str] | None = None,
+    force: bool = False,
+    run_id: str | None = None,
+) -> tuple[list[str], list[LoadResult]]:
+    """Trả về các file vừa lấy ở nguồn về, và kết quả nạp từng file."""
+    fetched, loads = [], []
     with connect() as conn:
-        for offset in range(days):
-            day = start + timedelta(days=offset)
-            results = load_day(conn, get_settings().incoming_dir, day, tables=table, force=force)
-            for result in results:
-                detail = f" ({result.error})" if result.error else ""
-                if result.replaced:
-                    detail = f", thay {result.replaced} lần nạp cũ"
+        for day in days:
+            new_files = fetch_day(day)
+            fetched += new_files
+            for name in new_files:
+                typer.echo(f"{name}: lấy bản mới ở nguồn")
+            for load in load_day(
+                conn, get_settings().incoming_dir, day, tables=tables, force=force, run_id=run_id
+            ):
+                loads.append(load)
+                detail = f" ({load.error})" if load.error else ""
+                if load.replaced:
+                    detail = f", thay {load.replaced} lần nạp cũ"
                 typer.echo(
-                    f"{day} {result.source_table}: {result.status}, {result.row_count} dòng{detail}"
+                    f"{day} {load.source_table}: {load.status}, {load.row_count} dòng{detail}"
                 )
-                failed |= result.status == "failed"
-    return failed
+    return fetched, loads
 
 
 @app.command()
@@ -130,31 +160,44 @@ def transform(
 ) -> None:
     """Chạy dbt build: staging, mart và dbt test. Mặc định tính lại toàn bộ."""
     if start is None:
-        typer.echo(build())
+        typer.echo(build().output)
     else:
         first = parse_date(start)
-        typer.echo(build(first, first + timedelta(days=days - 1)))
+        typer.echo(build(first, first + timedelta(days=days - 1)).output)
 
 
 @app.command()
 def backfill(start: DateOption, days: DaysOption = 1) -> None:
     """Chạy lại cả pipeline cho một khoảng ngày: nạp, build đúng các ngày đó, rồi kiểm tra."""
-    failed = _ingest(start, days)
-    end = start + timedelta(days=days - 1)
+    dates = _days_from(start, days)
+    end = dates[-1]
+    with connect() as conn:
+        run_id = start_run(conn, "command", start, end)
+    with record_step(run_id, "ingest") as details:
+        fetched, loads = _ingest(dates, run_id=run_id)
+        details |= summarize_loads(fetched, loads)
     typer.echo(f"Đang build dbt từ {start} đến {end}")
-    build(start, end)
-    check(start, days)
-    if failed:
+    with record_step(run_id, "transform") as details:
+        details |= summarize_build(build(start, end))
+    with record_step(run_id, "check") as details:
+        check_runs = _check(dates)
+        details |= summarize_checks(check_runs)
+    _report_incidents(check_runs)
+    if any(load.status == "failed" for load in loads):
         raise typer.Exit(1)
 
 
 @app.command()
 def check(start: DateOption = DEFAULT_START, days: DaysOption = HISTORY_DAYS) -> None:
     """Chạy luật kiểm tra cho từng ngày, mở sự cố nếu có luật không đạt, đóng nếu đã đạt lại."""
+    _report_incidents(_check(_days_from(start, days)))
+
+
+def _check(days: list[date]) -> list[CheckRun]:
     check_runs = []
     with connect() as conn:
-        for offset in range(days):
-            check_run = run_checks(conn, start + timedelta(days=offset))
+        for day in days:
+            check_run = run_checks(conn, day)
             check_runs.append(check_run)
             total, failed = len(check_run.outcomes), check_run.failures
             typer.echo(f"{check_run.business_date}: {total - len(failed)}/{total} luật đạt")
@@ -165,6 +208,10 @@ def check(start: DateOption = DEFAULT_START, days: DaysOption = HISTORY_DAYS) ->
                     f"  KHÔNG ĐẠT {outcome.check_name} {outcome.table_name}:"
                     f" đo được {outcome.observed_value}, cần {outcome.expected}"
                 )
+    return check_runs
+
+
+def _report_incidents(check_runs: list[CheckRun]) -> None:
     try:
         if sent := send_alerts(check_runs):
             typer.echo(f"Đã gửi cảnh báo cho {sent} sự cố mới")

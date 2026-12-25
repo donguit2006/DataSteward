@@ -4,50 +4,148 @@ models:
     description: Mỗi phiên bản thông tin của khách hàng một dòng, có hiệu lực từ valid_from tới trước valid_to.
     columns:
       - name: customer_id
+        description: '{{ doc("customer_id") }}'
         data_tests: [not_null]
+      - name: full_name
+        description: '{{ doc("full_name") }}'
+      - name: city
+        description: '{{ doc("city") }}'
+      - name: created_at
+        description: '{{ doc("created_at") }}'
+      - name: valid_from
+        description: '{{ doc("valid_from") }}'
+      - name: valid_to
+        description: '{{ doc("valid_to") }}'
+      - name: is_current
+        description: '{{ doc("is_current") }}'
   - name: dim_product_history
     description: Mỗi phiên bản thông tin của sản phẩm một dòng, gồm cả giá.
     columns:
       - name: product_id
+        description: '{{ doc("product_id") }}'
         data_tests: [not_null]
+      - name: product_name
+        description: '{{ doc("product_name") }}'
+      - name: category
+        description: '{{ doc("category") }}'
+      - name: unit_price
+        description: '{{ doc("list_price") }}'
+      - name: valid_from
+        description: '{{ doc("valid_from") }}'
+      - name: valid_to
+        description: '{{ doc("valid_to") }}'
+      - name: is_current
+        description: '{{ doc("is_current") }}'
   - name: dim_customer
     description: Thông tin hiện tại, mỗi khách hàng một dòng.
     columns:
       - name: customer_id
+        description: '{{ doc("customer_id") }}'
         data_tests: [unique, not_null]
+      - name: full_name
+        description: '{{ doc("full_name") }}'
+      - name: city
+        description: '{{ doc("city") }}'
+      - name: created_at
+        description: '{{ doc("created_at") }}'
   - name: dim_product
     description: Thông tin hiện tại, mỗi sản phẩm một dòng.
     columns:
       - name: product_id
+        description: '{{ doc("product_id") }}'
         data_tests: [unique, not_null]
+      - name: product_name
+        description: '{{ doc("product_name") }}'
+      - name: category
+        description: '{{ doc("category") }}'
+      - name: unit_price
+        description: '{{ doc("list_price") }}'
   - name: dim_date
     description: Lịch theo ngày.
     columns:
       - name: date_key
+        description: Ngày.
         data_tests: [unique, not_null]
+      - name: year
+        description: Năm.
+      - name: month
+        description: Tháng, từ 1 đến 12.
+      - name: iso_weekday
+        description: Thứ trong tuần, thứ Hai là 1 và Chủ nhật là 7.
+      - name: is_weekend
+        description: Có phải thứ Bảy hay Chủ nhật không.
   - name: fct_order_line
-    description: Grain là một dòng hàng. Build được theo khoảng ngày.
+    description: Mỗi dòng là một món trong một đơn. Khi chạy lại thì chỉ tính lại các ngày vừa nạp.
     columns:
-      - name: order_date
-        data_tests: [not_null]
+      - name: order_id
+        description: '{{ doc("order_id") }}'
+      - name: line_no
+        description: '{{ doc("line_no") }}'
       - name: product_id
+        description: '{{ doc("product_id") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_product')
                 field: product_id
+      - name: customer_id
+        description: '{{ doc("customer_id") }}'
+      - name: order_date
+        description: '{{ doc("order_date") }}'
+        data_tests: [not_null]
+      - name: status
+        description: '{{ doc("status") }}'
+      - name: quantity
+        description: '{{ doc("quantity") }}'
+      - name: unit_price
+        description: '{{ doc("sold_price") }}'
+      - name: line_amount
+        description: '{{ doc("line_amount") }}'
+      - name: business_date
+        description: '{{ doc("business_date") }}'
   - name: fct_payment
-    description: Grain là một lần thanh toán. Build được theo khoảng ngày.
+    description: Mỗi dòng là một lần khách trả tiền. Khi chạy lại thì chỉ tính lại các ngày vừa nạp.
     columns:
       - name: payment_id
+        description: '{{ doc("payment_id") }}'
         data_tests: [unique, not_null]
+      - name: order_id
+        description: '{{ doc("order_id") }}'
+      - name: paid_at
+        description: '{{ doc("paid_at") }}'
+      - name: paid_date
+        description: Ngày khách trả tiền.
+      - name: payment_method
+        description: '{{ doc("payment_method") }}'
+      - name: amount
+        description: '{{ doc("amount") }}'
+      - name: business_date
+        description: '{{ doc("business_date") }}'
   - name: agg_daily_sales
     description: Doanh thu theo ngày, thành phố và nhóm hàng, theo thông tin lúc mua.
     columns:
       - name: business_date
+        description: '{{ doc("business_date") }}'
         data_tests: [not_null]
+      - name: order_date
+        description: '{{ doc("order_date") }}'
+      - name: city
+        description: Thành phố của khách vào ngày mua.
+      - name: category
+        description: Nhóm hàng của sản phẩm vào ngày mua.
+      - name: quantity
+        description: Tổng số món đã bán.
+      - name: revenue
+        description: Doanh thu của các đơn đã xong, đồng.
   - name: agg_daily_revenue
     description: Doanh thu và tiền thu theo ngày.
     columns:
       - name: order_date
+        description: '{{ doc("order_date") }}'
         data_tests: [unique, not_null]
+      - name: completed_orders
+        description: Số đơn đã xong trong ngày.
+      - name: revenue
+        description: Doanh thu cộng từ từng dòng hàng của đơn đã xong, đồng.
+      - name: paid_amount
+        description: Tiền khách đã trả trong ngày, đồng. Dữ liệu đúng thì bằng doanh thu.

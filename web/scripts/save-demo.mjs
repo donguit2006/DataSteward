@@ -14,21 +14,28 @@ async function save(path, query = '') {
   return files[path]
 }
 
-for (const path of ['overview', 'revenue', 'reviews/totals', 'lineage']) await save(path)
+/** Danh sách có phân trang: lưu cả danh sách lẫn trang chi tiết của từng mục. */
+async function saveList(path, id) {
+  const { items, total } = await save(path, '?limit=100')
+  if (items.length < total) throw new Error(`/api/${path} có ${total} mục, bản demo chỉ lưu được 100`)
+  return Promise.all(items.map((item) => save(`${path}/${item[id]}`)))
+}
+
+for (const path of ['overview', 'quality', 'revenue', 'reviews/totals', 'lineage', 'tables']) await save(path)
 await save('changes', '?limit=6') // đúng số dòng trang doanh thu cần
 for (const run of await save('eval/runs')) await save(`eval/runs/${run.run_id}`)
 
-const { items, total } = await save('incidents', '?limit=100')
-if (items.length < total) throw new Error(`Có ${total} sự cố, bản demo chỉ lưu được 100`)
-for (const { incident_id } of items) {
-  const { investigations } = await save(`incidents/${incident_id}`)
+await saveList('runs', 'run_id')
+for (const { investigations } of await saveList('incidents', 'incident_id')) {
   for (const { investigation_id } of investigations) await save(`investigations/${investigation_id}`)
 }
 files.health = { status: 'ok', replay_mode: true } // trang tĩnh không ghi được gì, nên ẩn các nút ghi
 files['auth/session'] = { account: null, google: false, mail: false }
 // Bản demo ai cũng xem được, nên không mang theo tên của người dùng nào.
 for (const body of Object.values(files)) {
-  for (const name of ['started_by', 'resolved_by']) if (name in body) body[name] = null
+  for (const item of [body, ...(body.items ?? [])]) {
+    for (const name of ['started_by', 'resolved_by']) if (name in item) item[name] = null
+  }
   if (body.review) body.review.reviewed_by = null
 }
 

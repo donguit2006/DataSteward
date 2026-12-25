@@ -79,14 +79,6 @@
 }
 
 /* ---------- số của ngày đang chỉ vào ---------- */
-.chart-tip {
-  padding: var(--s3) var(--s4);
-  border-radius: 16px;
-  background: rgb(255 255 255 / 0.95);
-  box-shadow: 0 14px 40px rgb(28 23 74 / 0.18);
-  color: var(--ink);
-}
-
 .chart-tip dl {
   display: grid;
   grid-template-columns: auto auto;

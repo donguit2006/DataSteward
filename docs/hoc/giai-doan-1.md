@@ -2,7 +2,7 @@
 
 ## Luồng xử lý
 
-`generate` ghi `data/incoming/<ngày>/*.csv` → `ingest` đọc từng file:
+`generate` đóng vai cửa hàng, ghi `data/source/<ngày>/*.csv` → `ingest` chép file mới hơn về `data/incoming`, rồi đọc từng file (vì sao tách hai thư mục: `giai-doan-23.md`):
 
 1. Đọc byte, tính SHA-256.
 2. Trong một transaction: lấy khóa theo bảng, tìm checksum trong `ops.load_history`.

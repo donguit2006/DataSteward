@@ -28,6 +28,12 @@
   line-height: 1.35;
 }
 
+/* Nhãn dài hơn tháp thì thò sang trái, không tràn khỏi màn hình. Lề âm để nhãn không nới cột ra. */
+.figure-part > p:has(.nowrap) {
+  justify-self: end;
+  margin-left: -5em;
+}
+
 .figure-part b {
   color: var(--ink);
   font-weight: 620;

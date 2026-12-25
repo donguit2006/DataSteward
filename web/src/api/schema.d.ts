@@ -169,6 +169,26 @@ export interface paths {
         patch: operations["update_profile_api_auth_me_patch"];
         trace?: never;
     };
+    "/api/auth/me/alert-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Alert Email
+         * @description Bật hoặc tắt thư báo sự cố của chính mình.
+         */
+        put: operations["set_alert_email_api_auth_me_alert_email_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/me/password": {
         parameters: {
             query?: never;
@@ -235,6 +255,115 @@ export interface paths {
         post?: never;
         /** Sign Out Device */
         delete: operations["sign_out_device_api_auth_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["list_runs_api_runs_get"];
+        put?: never;
+        /** Create Run */
+        post: operations["create_run_api_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_api_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{business_date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Files
+         * @description So file ở nguồn với file pipeline đã nhận, để biết sửa ngày này bằng cách nào.
+         */
+        get: operations["list_files_api_files__business_date__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{business_date}/{table}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace File
+         * @description Thay file pipeline đã nhận bằng file người dùng tải lên. Chưa nạp gì, phải gọi chạy lại.
+         */
+        put: operations["replace_file_api_files__business_date___table__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Quality */
+        get: operations["get_quality_api_quality_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tables */
+        get: operations["list_tables_api_tables_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -538,10 +667,20 @@ export interface components {
             /** Has Google */
             has_google: boolean;
             /**
+             * Alert Email
+             * @description Có nhận thư khi dữ liệu có sự cố mới không
+             */
+            alert_email: boolean;
+            /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+        };
+        /** AlertEmailRequest */
+        AlertEmailRequest: {
+            /** Enabled */
+            enabled: boolean;
         };
         /** Changes */
         Changes: {
@@ -610,6 +749,51 @@ export interface components {
              * @description Mã dùng được trong bao nhiêu phút
              */
             minutes: number;
+        };
+        /** DayFile */
+        DayFile: {
+            /**
+             * Table
+             * @enum {string}
+             */
+            table: "customers" | "products" | "orders" | "order_items" | "payments";
+            /**
+             * In Source
+             * @description Ở nguồn có file này không
+             */
+            in_source: boolean;
+            /**
+             * Source Rows
+             * @description null: không có file, hoặc không đọc được
+             */
+            source_rows: number | null;
+            /**
+             * Received
+             * @description Pipeline đã nhận được file chưa
+             */
+            received: boolean;
+            /**
+             * Received Rows
+             * @description null: không có file, hoặc không đọc được
+             */
+            received_rows: number | null;
+            /** Same As Source */
+            same_as_source: boolean;
+            /**
+             * Is Loaded
+             * @description Bản đã nhận có đang nằm trong raw không
+             */
+            is_loaded: boolean;
+            /**
+             * Load Error
+             * @description Vì sao bản đã nhận không nạp được. null: đã nạp rồi, hoặc chưa thử nạp
+             */
+            load_error: string | null;
+            /**
+             * Loads
+             * @description File của ngày này đang nằm trong raw mấy bản. Đúng thì là 1
+             */
+            loads: number;
         };
         /** DayOverview */
         DayOverview: {
@@ -891,6 +1075,21 @@ export interface components {
             /** Fault Type */
             fault_type: string;
         };
+        /** FileSaved */
+        FileSaved: {
+            /**
+             * Table
+             * @enum {string}
+             */
+            table: "customers" | "products" | "orders" | "order_items" | "payments";
+            /** Rows */
+            rows: number;
+            /**
+             * Changed
+             * @description false: giống hệt bản đang có
+             */
+            changed: boolean;
+        };
         /** Health */
         Health: {
             /**
@@ -951,6 +1150,16 @@ export interface components {
             similar: components["schemas"]["SimilarIncident"][];
             /** Investigations */
             investigations: components["schemas"]["InvestigationSummary"][];
+        };
+        /** IncidentLink */
+        IncidentLink: {
+            /** Incident Id */
+            incident_id: number;
+            /**
+             * Business Date
+             * Format: date
+             */
+            business_date: string;
         };
         /** IncidentPage */
         IncidentPage: {
@@ -1192,6 +1401,89 @@ export interface components {
              */
             job: "data_engineer" | "data_analyst" | "shop_owner" | "student" | "other";
         };
+        /** Quality */
+        Quality: {
+            /**
+             * Days
+             * @description Các ngày gần nhất đã kiểm tra, cũ trước mới sau
+             */
+            days: string[];
+            /**
+             * Passed First Time
+             * @description Số ngày đạt mọi luật ngay lần kiểm tra đầu tiên
+             */
+            passed_first_time: number;
+            /** Rules */
+            rules: components["schemas"]["QualityRule"][];
+            /**
+             * Incidents
+             * @description Sự cố của các ngày đó, cũ trước mới sau
+             */
+            incidents: components["schemas"]["QualityIncident"][];
+        };
+        /**
+         * QualityCell
+         * @description Một luật trên một bảng, trong một ngày.
+         */
+        QualityCell: {
+            /**
+             * State
+             * @description fixed: từng không đạt, dữ liệu đã sửa. accepted: vẫn không đạt nhưng người phụ trách đã xem và xác nhận dữ liệu đúng
+             * @enum {string}
+             */
+            state: "passed" | "failing" | "fixed" | "accepted";
+            /** Observed Value */
+            observed_value: number | null;
+            /**
+             * Low
+             * @description Khoảng cho phép; null khi luật không so với khoảng nào
+             */
+            low: number | null;
+            /** High */
+            high: number | null;
+        };
+        /** QualityIncident */
+        QualityIncident: {
+            /** Incident Id */
+            incident_id: number;
+            /**
+             * Business Date
+             * Format: date
+             */
+            business_date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "investigating" | "awaiting_review" | "confirmed" | "rejected" | "resolved";
+            /**
+             * Root Cause Type
+             * @description Loại nguyên nhân đã được người duyệt xác nhận; null khi chưa có
+             */
+            root_cause_type: ("duplicate_load" | "missing_data" | "schema_change" | "unit_error" | "orphan_key" | "not_an_error" | "inconclusive") | null;
+            /**
+             * Minutes Open
+             * @description Từ lúc mở tới lúc đóng; null khi còn mở
+             */
+            minutes_open: number | null;
+        };
+        /** QualityRule */
+        QualityRule: {
+            /** Check Name */
+            check_name: string;
+            /** Table Name */
+            table_name: string;
+            /**
+             * Expected
+             * @description Yêu cầu của ngày mới nhất
+             */
+            expected: string | null;
+            /**
+             * Cells
+             * @description Mỗi ngày một ô, cùng thứ tự với `days`. null: ngày đó không chạy luật này
+             */
+            cells: (components["schemas"]["QualityCell"] | null)[];
+        };
         /** ResetRequest */
         ResetRequest: {
             /** Ticket */
@@ -1304,6 +1596,182 @@ export interface components {
             /** Rejected */
             rejected: number;
         };
+        /** Run */
+        Run: {
+            /** Run Id */
+            run_id: string;
+            /**
+             * Source
+             * @description schedule: theo lịch; dagster: bấm trong Dagster; command: lệnh; web: trên web
+             * @enum {string}
+             */
+            source: "schedule" | "dagster" | "command" | "web";
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * Planned Steps
+             * @description Các bước sẽ chạy, theo thứ tự
+             */
+            planned_steps: ("ingest" | "transform" | "check")[];
+            /**
+             * Steps
+             * @description Các bước đã bắt đầu
+             */
+            steps: components["schemas"]["RunStep"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /**
+             * Started By
+             * @description Tên người bấm chạy; null khi không chạy từ web hoặc đã xóa tài khoản
+             */
+            started_by: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
+        /** RunDetail */
+        RunDetail: {
+            /** Run Id */
+            run_id: string;
+            /**
+             * Source
+             * @description schedule: theo lịch; dagster: bấm trong Dagster; command: lệnh; web: trên web
+             * @enum {string}
+             */
+            source: "schedule" | "dagster" | "command" | "web";
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * Planned Steps
+             * @description Các bước sẽ chạy, theo thứ tự
+             */
+            planned_steps: ("ingest" | "transform" | "check")[];
+            /**
+             * Steps
+             * @description Các bước đã bắt đầu
+             */
+            steps: components["schemas"]["RunStep"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /**
+             * Started By
+             * @description Tên người bấm chạy; null khi không chạy từ web hoặc đã xóa tài khoản
+             */
+            started_by: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Loads
+             * @description Từng file đã nạp trong lần chạy này
+             */
+            loads: components["schemas"]["RunLoad"][];
+        };
+        /** RunLoad */
+        RunLoad: {
+            /** Load Id */
+            load_id: number;
+            /** Source Table */
+            source_table: string;
+            /**
+             * Business Date
+             * Format: date
+             */
+            business_date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "success" | "skipped" | "failed" | "replaced";
+            /** Row Count */
+            row_count: number;
+            /** Error */
+            error: string | null;
+        };
+        /** RunPage */
+        RunPage: {
+            /** Items */
+            items: components["schemas"]["Run"][];
+            /** Total */
+            total: number;
+        };
+        /** RunRequest */
+        RunRequest: {
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * Refetch
+             * @description Lấy lại mọi file khác bản ở nguồn, kể cả file đã nhận mới hơn
+             * @default false
+             */
+            refetch: boolean;
+        };
+        /** RunStarted */
+        RunStarted: {
+            /** Run Id */
+            run_id: string;
+        };
+        /** RunStep */
+        RunStep: {
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "ingest" | "transform" | "check";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "done" | "failed";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            details: components["schemas"]["StepDetails"];
+            /** Error */
+            error: string | null;
+        };
         /** Session */
         Session: {
             /** @description null: chưa đăng nhập */
@@ -1385,6 +1853,132 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * StepDetails
+         * @description Số liệu của một bước. Mục nào không thuộc bước đó thì để 0 hoặc rỗng.
+         */
+        StepDetails: {
+            /**
+             * Fetched Files
+             * @description Số file lấy ở nguồn về
+             * @default 0
+             */
+            fetched_files: number;
+            /**
+             * Loaded Files
+             * @default 0
+             */
+            loaded_files: number;
+            /**
+             * Unchanged Files
+             * @description File giống lần nạp trước nên bỏ qua
+             * @default 0
+             */
+            unchanged_files: number;
+            /**
+             * Failed Files
+             * @default 0
+             */
+            failed_files: number;
+            /**
+             * Rows
+             * @description Số dòng vừa nạp vào raw
+             * @default 0
+             */
+            rows: number;
+            /**
+             * Replaced Loads
+             * @description Số lần nạp cũ đã bị thay
+             * @default 0
+             */
+            replaced_loads: number;
+            /**
+             * Models
+             * @description Số bảng và view dbt đã dựng
+             * @default 0
+             */
+            models: number;
+            /**
+             * Warnings
+             * @description Số dbt test không đạt
+             * @default 0
+             */
+            warnings: number;
+            /**
+             * Passed
+             * @description Số luật đạt
+             * @default 0
+             */
+            passed: number;
+            /**
+             * Failed
+             * @description Số luật không đạt
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Open Incidents
+             * @default []
+             */
+            open_incidents: components["schemas"]["IncidentLink"][];
+            /**
+             * Resolved Incidents
+             * @default []
+             */
+            resolved_incidents: components["schemas"]["IncidentLink"][];
+        };
+        /** TableCheck */
+        TableCheck: {
+            /** Check Name */
+            check_name: string;
+            /** Passed */
+            passed: boolean;
+            /** Observed Value */
+            observed_value: number | null;
+            /** Expected */
+            expected: string | null;
+        };
+        /** TableColumn */
+        TableColumn: {
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @description null: cột có trong mô tả nhưng chưa thấy trong dữ liệu
+             */
+            type: string | null;
+            /** Description */
+            description: string;
+            /**
+             * Tests
+             * @description Các dbt test canh cột này, ví dụ unique, not_null
+             */
+            tests: string[];
+        };
+        /** TableInfo */
+        TableInfo: {
+            /** Name */
+            name: string;
+            /**
+             * Layer
+             * @description raw, staging hoặc mart
+             */
+            layer: string;
+            /** Description */
+            description: string;
+            /**
+             * Rows
+             * @description null: bảng chưa được dựng lần nào
+             */
+            rows: number | null;
+            /** Columns */
+            columns: components["schemas"]["TableColumn"][];
+            /**
+             * Checks
+             * @description Kết quả lần kiểm tra gần nhất trên bảng này
+             */
+            checks: components["schemas"]["TableCheck"][];
         };
         /** TableRows */
         TableRows: {
@@ -1767,6 +2361,46 @@ export interface operations {
             };
         };
     };
+    set_alert_email_api_auth_me_alert_email_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     change_password_api_auth_me_password_put: {
         parameters: {
             query?: never;
@@ -1902,6 +2536,292 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_runs_api_runs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunPage"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_run_api_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunStarted"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_run_api_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_files_api_files__business_date__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business_date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayFile"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    replace_file_api_files__business_date___table__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business_date: string;
+                table: "customers" | "products" | "orders" | "order_items" | "payments";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileSaved"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_quality_api_quality_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quality"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Server Error */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_tables_api_tables_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableInfo"][];
+                };
             };
             /** @description Client Error */
             "4XX": {

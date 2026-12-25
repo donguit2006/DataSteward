@@ -20,6 +20,7 @@ def test_agent_can_read(table):
 @pytest.mark.parametrize(
     "table",
     ["eval.scenario", "eval.run", "eval.result", "ops.incident", "ops.investigation"]
+    + ["ops.pipeline_run", "ops.pipeline_step"]
     + ["auth.account", "auth.session", "auth.email_code", "auth.attempt"],
 )
 def test_agent_cannot_read(table):

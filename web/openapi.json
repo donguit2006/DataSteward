@@ -412,6 +412,51 @@
         }
       }
     },
+    "/api/auth/me/alert-email": {
+      "put": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Set Alert Email",
+        "description": "Bật hoặc tắt thư báo sự cố của chính mình.",
+        "operationId": "set_alert_email_api_auth_me_alert_email_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/me/password": {
       "put": {
         "tags": [
@@ -587,6 +632,391 @@
               }
             },
             "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/api/runs": {
+      "get": {
+        "summary": "List Runs",
+        "operationId": "list_runs_api_runs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunPage"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Run",
+        "operationId": "create_run_api_runs_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStarted"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/api/runs/{run_id}": {
+      "get": {
+        "summary": "Get Run",
+        "operationId": "get_run_api_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/api/files/{business_date}": {
+      "get": {
+        "summary": "List Files",
+        "description": "So file ở nguồn với file pipeline đã nhận, để biết sửa ngày này bằng cách nào.",
+        "operationId": "list_files_api_files__business_date__get",
+        "parameters": [
+          {
+            "name": "business_date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Business Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DayFile"
+                  },
+                  "title": "Response List Files Api Files  Business Date  Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/api/files/{business_date}/{table}": {
+      "put": {
+        "summary": "Replace File",
+        "description": "Thay file pipeline đã nhận bằng file người dùng tải lên. Chưa nạp gì, phải gọi chạy lại.",
+        "operationId": "replace_file_api_files__business_date___table__put",
+        "parameters": [
+          {
+            "name": "business_date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Business Date"
+            }
+          },
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "customers",
+                "products",
+                "orders",
+                "order_items",
+                "payments"
+              ],
+              "type": "string",
+              "title": "Table"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileSaved"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quality": {
+      "get": {
+        "summary": "Get Quality",
+        "operationId": "get_quality_api_quality_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quality"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server Error"
+          }
+        }
+      }
+    },
+    "/api/tables": {
+      "get": {
+        "summary": "List Tables",
+        "operationId": "list_tables_api_tables_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TableInfo"
+                  },
+                  "type": "array",
+                  "title": "Response List Tables Api Tables Get"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1447,6 +1877,11 @@
             "type": "boolean",
             "title": "Has Google"
           },
+          "alert_email": {
+            "type": "boolean",
+            "title": "Alert Email",
+            "description": "Có nhận thư khi dữ liệu có sự cố mới không"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -1462,9 +1897,23 @@
           "job",
           "has_password",
           "has_google",
+          "alert_email",
           "created_at"
         ],
         "title": "Account"
+      },
+      "AlertEmailRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "AlertEmailRequest"
       },
       "Changes": {
         "properties": {
@@ -1630,6 +2079,94 @@
           "minutes"
         ],
         "title": "CodeSent"
+      },
+      "DayFile": {
+        "properties": {
+          "table": {
+            "type": "string",
+            "enum": [
+              "customers",
+              "products",
+              "orders",
+              "order_items",
+              "payments"
+            ],
+            "title": "Table"
+          },
+          "in_source": {
+            "type": "boolean",
+            "title": "In Source",
+            "description": "Ở nguồn có file này không"
+          },
+          "source_rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Rows",
+            "description": "null: không có file, hoặc không đọc được"
+          },
+          "received": {
+            "type": "boolean",
+            "title": "Received",
+            "description": "Pipeline đã nhận được file chưa"
+          },
+          "received_rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Received Rows",
+            "description": "null: không có file, hoặc không đọc được"
+          },
+          "same_as_source": {
+            "type": "boolean",
+            "title": "Same As Source"
+          },
+          "is_loaded": {
+            "type": "boolean",
+            "title": "Is Loaded",
+            "description": "Bản đã nhận có đang nằm trong raw không"
+          },
+          "load_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Error",
+            "description": "Vì sao bản đã nhận không nạp được. null: đã nạp rồi, hoặc chưa thử nạp"
+          },
+          "loads": {
+            "type": "integer",
+            "title": "Loads",
+            "description": "File của ngày này đang nằm trong raw mấy bản. Đúng thì là 1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "table",
+          "in_source",
+          "source_rows",
+          "received",
+          "received_rows",
+          "same_as_source",
+          "is_loaded",
+          "load_error",
+          "loads"
+        ],
+        "title": "DayFile"
       },
       "DayOverview": {
         "properties": {
@@ -2300,6 +2837,37 @@
         ],
         "title": "FaultTypeTotals"
       },
+      "FileSaved": {
+        "properties": {
+          "table": {
+            "type": "string",
+            "enum": [
+              "customers",
+              "products",
+              "orders",
+              "order_items",
+              "payments"
+            ],
+            "title": "Table"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed",
+            "description": "false: giống hệt bản đang có"
+          }
+        },
+        "type": "object",
+        "required": [
+          "table",
+          "rows",
+          "changed"
+        ],
+        "title": "FileSaved"
+      },
       "Health": {
         "properties": {
           "status": {
@@ -2435,6 +3003,25 @@
           "investigations"
         ],
         "title": "IncidentDetail"
+      },
+      "IncidentLink": {
+        "properties": {
+          "incident_id": {
+            "type": "integer",
+            "title": "Incident Id"
+          },
+          "business_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Business Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_id",
+          "business_date"
+        ],
+        "title": "IncidentLink"
       },
       "IncidentPage": {
         "properties": {
@@ -3138,6 +3725,219 @@
         ],
         "title": "ProfileRequest"
       },
+      "Quality": {
+        "properties": {
+          "days": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Days",
+            "description": "Các ngày gần nhất đã kiểm tra, cũ trước mới sau"
+          },
+          "passed_first_time": {
+            "type": "integer",
+            "title": "Passed First Time",
+            "description": "Số ngày đạt mọi luật ngay lần kiểm tra đầu tiên"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/QualityRule"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "incidents": {
+            "items": {
+              "$ref": "#/components/schemas/QualityIncident"
+            },
+            "type": "array",
+            "title": "Incidents",
+            "description": "Sự cố của các ngày đó, cũ trước mới sau"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "passed_first_time",
+          "rules",
+          "incidents"
+        ],
+        "title": "Quality"
+      },
+      "QualityCell": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failing",
+              "fixed",
+              "accepted"
+            ],
+            "title": "State",
+            "description": "fixed: từng không đạt, dữ liệu đã sửa. accepted: vẫn không đạt nhưng người phụ trách đã xem và xác nhận dữ liệu đúng"
+          },
+          "observed_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Value"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low",
+            "description": "Khoảng cho phép; null khi luật không so với khoảng nào"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "observed_value",
+          "low",
+          "high"
+        ],
+        "title": "QualityCell",
+        "description": "Một luật trên một bảng, trong một ngày."
+      },
+      "QualityIncident": {
+        "properties": {
+          "incident_id": {
+            "type": "integer",
+            "title": "Incident Id"
+          },
+          "business_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Business Date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "investigating",
+              "awaiting_review",
+              "confirmed",
+              "rejected",
+              "resolved"
+            ],
+            "title": "Status"
+          },
+          "root_cause_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "duplicate_load",
+                  "missing_data",
+                  "schema_change",
+                  "unit_error",
+                  "orphan_key",
+                  "not_an_error",
+                  "inconclusive"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Root Cause Type",
+            "description": "Loại nguyên nhân đã được người duyệt xác nhận; null khi chưa có"
+          },
+          "minutes_open": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes Open",
+            "description": "Từ lúc mở tới lúc đóng; null khi còn mở"
+          }
+        },
+        "type": "object",
+        "required": [
+          "incident_id",
+          "business_date",
+          "status",
+          "root_cause_type",
+          "minutes_open"
+        ],
+        "title": "QualityIncident"
+      },
+      "QualityRule": {
+        "properties": {
+          "check_name": {
+            "type": "string",
+            "title": "Check Name"
+          },
+          "table_name": {
+            "type": "string",
+            "title": "Table Name"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected",
+            "description": "Yêu cầu của ngày mới nhất"
+          },
+          "cells": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/QualityCell"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Cells",
+            "description": "Mỗi ngày một ô, cùng thứ tự với `days`. null: ngày đó không chạy luật này"
+          }
+        },
+        "type": "object",
+        "required": [
+          "check_name",
+          "table_name",
+          "expected",
+          "cells"
+        ],
+        "title": "QualityRule"
+      },
       "ResetRequest": {
         "properties": {
           "ticket": {
@@ -3397,6 +4197,394 @@
         ],
         "title": "ReviewTotals"
       },
+      "Run": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "schedule",
+              "dagster",
+              "command",
+              "web"
+            ],
+            "title": "Source",
+            "description": "schedule: theo lịch; dagster: bấm trong Dagster; command: lệnh; web: trên web"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "planned_steps": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "ingest",
+                "transform",
+                "check"
+              ]
+            },
+            "type": "array",
+            "title": "Planned Steps",
+            "description": "Các bước sẽ chạy, theo thứ tự"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/RunStep"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "Các bước đã bắt đầu"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "started_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started By",
+            "description": "Tên người bấm chạy; null khi không chạy từ web hoặc đã xóa tài khoản"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "source",
+          "start_date",
+          "end_date",
+          "planned_steps",
+          "steps",
+          "status",
+          "started_by",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "Run"
+      },
+      "RunDetail": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "schedule",
+              "dagster",
+              "command",
+              "web"
+            ],
+            "title": "Source",
+            "description": "schedule: theo lịch; dagster: bấm trong Dagster; command: lệnh; web: trên web"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "planned_steps": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "ingest",
+                "transform",
+                "check"
+              ]
+            },
+            "type": "array",
+            "title": "Planned Steps",
+            "description": "Các bước sẽ chạy, theo thứ tự"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/RunStep"
+            },
+            "type": "array",
+            "title": "Steps",
+            "description": "Các bước đã bắt đầu"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "started_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started By",
+            "description": "Tên người bấm chạy; null khi không chạy từ web hoặc đã xóa tài khoản"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "loads": {
+            "items": {
+              "$ref": "#/components/schemas/RunLoad"
+            },
+            "type": "array",
+            "title": "Loads",
+            "description": "Từng file đã nạp trong lần chạy này"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "source",
+          "start_date",
+          "end_date",
+          "planned_steps",
+          "steps",
+          "status",
+          "started_by",
+          "started_at",
+          "finished_at",
+          "loads"
+        ],
+        "title": "RunDetail"
+      },
+      "RunLoad": {
+        "properties": {
+          "load_id": {
+            "type": "integer",
+            "title": "Load Id"
+          },
+          "source_table": {
+            "type": "string",
+            "title": "Source Table"
+          },
+          "business_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Business Date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "success",
+              "skipped",
+              "failed",
+              "replaced"
+            ],
+            "title": "Status"
+          },
+          "row_count": {
+            "type": "integer",
+            "title": "Row Count"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "load_id",
+          "source_table",
+          "business_date",
+          "status",
+          "row_count",
+          "error"
+        ],
+        "title": "RunLoad"
+      },
+      "RunPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "RunPage"
+      },
+      "RunRequest": {
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "refetch": {
+            "type": "boolean",
+            "title": "Refetch",
+            "description": "Lấy lại mọi file khác bản ở nguồn, kể cả file đã nhận mới hơn",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_date",
+          "end_date"
+        ],
+        "title": "RunRequest"
+      },
+      "RunStarted": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id"
+        ],
+        "title": "RunStarted"
+      },
+      "RunStep": {
+        "properties": {
+          "step": {
+            "type": "string",
+            "enum": [
+              "ingest",
+              "transform",
+              "check"
+            ],
+            "title": "Step"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "details": {
+            "$ref": "#/components/schemas/StepDetails"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "step",
+          "status",
+          "started_at",
+          "finished_at",
+          "details",
+          "error"
+        ],
+        "title": "RunStep"
+      },
       "Session": {
         "properties": {
           "account": {
@@ -3612,6 +4800,223 @@
           "created_at"
         ],
         "title": "Step"
+      },
+      "StepDetails": {
+        "properties": {
+          "fetched_files": {
+            "type": "integer",
+            "title": "Fetched Files",
+            "description": "Số file lấy ở nguồn về",
+            "default": 0
+          },
+          "loaded_files": {
+            "type": "integer",
+            "title": "Loaded Files",
+            "default": 0
+          },
+          "unchanged_files": {
+            "type": "integer",
+            "title": "Unchanged Files",
+            "description": "File giống lần nạp trước nên bỏ qua",
+            "default": 0
+          },
+          "failed_files": {
+            "type": "integer",
+            "title": "Failed Files",
+            "default": 0
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows",
+            "description": "Số dòng vừa nạp vào raw",
+            "default": 0
+          },
+          "replaced_loads": {
+            "type": "integer",
+            "title": "Replaced Loads",
+            "description": "Số lần nạp cũ đã bị thay",
+            "default": 0
+          },
+          "models": {
+            "type": "integer",
+            "title": "Models",
+            "description": "Số bảng và view dbt đã dựng",
+            "default": 0
+          },
+          "warnings": {
+            "type": "integer",
+            "title": "Warnings",
+            "description": "Số dbt test không đạt",
+            "default": 0
+          },
+          "passed": {
+            "type": "integer",
+            "title": "Passed",
+            "description": "Số luật đạt",
+            "default": 0
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "description": "Số luật không đạt",
+            "default": 0
+          },
+          "open_incidents": {
+            "items": {
+              "$ref": "#/components/schemas/IncidentLink"
+            },
+            "type": "array",
+            "title": "Open Incidents",
+            "default": []
+          },
+          "resolved_incidents": {
+            "items": {
+              "$ref": "#/components/schemas/IncidentLink"
+            },
+            "type": "array",
+            "title": "Resolved Incidents",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "StepDetails",
+        "description": "Số liệu của một bước. Mục nào không thuộc bước đó thì để 0 hoặc rỗng."
+      },
+      "TableCheck": {
+        "properties": {
+          "check_name": {
+            "type": "string",
+            "title": "Check Name"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "observed_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Value"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "check_name",
+          "passed",
+          "observed_value",
+          "expected"
+        ],
+        "title": "TableCheck"
+      },
+      "TableColumn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type",
+            "description": "null: cột có trong mô tả nhưng chưa thấy trong dữ liệu"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "tests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tests",
+            "description": "Các dbt test canh cột này, ví dụ unique, not_null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "description",
+          "tests"
+        ],
+        "title": "TableColumn"
+      },
+      "TableInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "layer": {
+            "type": "string",
+            "title": "Layer",
+            "description": "raw, staging hoặc mart"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows",
+            "description": "null: bảng chưa được dựng lần nào"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/TableColumn"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/TableCheck"
+            },
+            "type": "array",
+            "title": "Checks",
+            "description": "Kết quả lần kiểm tra gần nhất trên bảng này"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "layer",
+          "description",
+          "rows",
+          "columns",
+          "checks"
+        ],
+        "title": "TableInfo"
       },
       "TableRows": {
         "properties": {

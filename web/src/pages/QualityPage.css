@@ -1,0 +1,96 @@
+.quality-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--s7) var(--s8);
+}
+
+.quality-pair h3 {
+  margin-bottom: var(--s4);
+}
+
+.causes > div {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s4);
+  padding-block: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.causes dt {
+  font-weight: 600;
+}
+
+.causes dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Mỗi khối là một sự cố, ghi ngày của nó */
+.causes a {
+  display: grid;
+  place-items: center;
+  min-width: 68px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #ff9270 82%, #f0592a 0);
+  color: #4a1605;
+  padding-right: 10px;
+  font-size: 16px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: transform 0.18s var(--ease);
+}
+
+.causes .cause-done {
+  background: linear-gradient(90deg, #4f60c0 82%, #3b4aa3 0);
+  color: #fff;
+}
+
+.causes-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s5);
+  margin-top: var(--s4);
+  color: var(--soft);
+  font-size: 16px;
+}
+
+.causes-legend .status {
+  font-weight: 500;
+}
+
+.causes-legend .status:not(.status-wrong)::before {
+  background: #4f60c0;
+}
+
+.closed > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding-block: var(--s4);
+  border-top: 1px solid var(--line);
+}
+
+.closed dd {
+  font-weight: 620;
+  text-align: right;
+}
+
+@media (hover: hover) {
+  .causes a:hover {
+    transform: translateY(-3px);
+  }
+}
+
+@media (max-width: 860px) {
+  .quality-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .causes > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s2);
+  }
+}

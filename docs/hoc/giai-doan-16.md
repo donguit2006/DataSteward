@@ -44,7 +44,7 @@ Set-Content data/incoming/2026-10-05/orders.csv "a,b`n1"
 uv run datasteward backfill --start 2026-10-05
 ```
 
-Trang **Doanh thu** đánh dấu ngày 05/10 dù con số không đổi. Sinh lại file đúng để sửa:
+Trang **Doanh thu** đánh dấu ngày 05/10 dù con số không đổi. Trang sự cố ghi file đó không nạp được kèm lý do, và cho biết vẫn đang dùng bản cũ. Bấm **Lấy lại file ở nguồn và chạy lại** là xong. Muốn làm bằng lệnh thì cho nguồn gửi lại file đúng:
 
 ```powershell
 uv run datasteward generate --days 30

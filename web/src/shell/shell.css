@@ -24,6 +24,7 @@
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
+  column-gap: var(--s4);
   width: min(100% - 2 * var(--side) + 40px, var(--page) + 40px);
   margin-inline: auto;
   padding: 8px 8px 8px 20px;
@@ -181,6 +182,50 @@
 .app-links a[aria-current='page'] {
   color: #fff;
   transition: color 0.2s 0.06s;
+}
+
+/* ---------- ba trang của mục Dữ liệu ---------- */
+.data-pages {
+  position: relative;
+}
+
+.data-pages > nav {
+  position: absolute;
+  z-index: 1;
+  inset: 116px 0 auto;
+  font-weight: 550;
+}
+
+.data-pages .sky {
+  padding-top: 194px;
+}
+
+.data-tabs {
+  display: flex;
+  width: fit-content;
+  padding: var(--s1);
+  border: 1px solid var(--glass-edge);
+  border-radius: 99px;
+  background: var(--glass);
+}
+
+.data-tabs a {
+  padding: var(--s2) var(--s4);
+  border-radius: 99px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+
+.data-tabs a[aria-current='page'] {
+  background: #fff;
+  font-weight: 650;
+}
+
+@media (hover: hover) {
+  .data-tabs a:not([aria-current]):hover {
+    background: rgb(28 23 74 / 0.07);
+  }
 }
 
 /* ---------- danh mục trên điện thoại ---------- */
@@ -352,7 +397,7 @@
   outline-color: #fff;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1240px) {
   /* Không đủ chỗ cho cả hai. Link mã nguồn còn ở chân trang, lời nhắn thì chỉ có ở đây. */
   .top-note + .top-source {
     display: none;
@@ -361,7 +406,9 @@
   .app .top-note {
     padding-right: var(--s4);
   }
+}
 
+@media (max-width: 1100px) {
   .top-side {
     gap: var(--s4);
   }
@@ -372,9 +419,26 @@
   }
 }
 
+/* Cửa sổ hẹp, máy tính bảng nằm ngang: nhường chỗ cho sáu mục, tên trang chỉ còn biểu tượng */
+@media (min-width: 861px) and (max-width: 1090px) {
+  .app .top-bar {
+    column-gap: var(--s2);
+  }
+
+  .app .logo span {
+    display: none;
+  }
+
+  .app-links a {
+    padding-inline: 10px;
+    font-size: 15px;
+  }
+}
+
 @media (max-width: 860px) {
   .top-bar {
     grid-template-columns: 1fr auto;
+    column-gap: 0;
     width: calc(100% - 16px);
     padding-left: 16px;
   }
@@ -412,8 +476,8 @@
   }
 
   /*
-    Trong phần làm việc: thanh trên cuộn đi cùng trang, còn năm mục chính ghim dưới đáy, trong tầm ngón cái.
-    Không được đặt transform lên thanh trên, vì năm mục sẽ bị kéo đi theo.
+    Trong phần làm việc: thanh trên cuộn đi cùng trang, còn các mục chính ghim dưới đáy, trong tầm ngón cái.
+    Không được đặt transform lên thanh trên, vì các mục sẽ bị kéo đi theo.
   */
   .app {
     padding-bottom: 84px;
@@ -428,8 +492,8 @@
     position: fixed;
     z-index: 20;
     inset: auto 8px 8px;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    display: flex;
+    gap: 0;
     padding: 6px;
     border-radius: 24px;
     background: var(--glass-solid);
@@ -445,13 +509,15 @@
     border-radius: 18px;
   }
 
+  /* Mỗi mục rộng theo chữ của nó rồi chia đều phần dư, vì chia sáu phần bằng nhau thì chữ dài bị tràn */
   .app-links a {
+    flex: 1 1 auto;
     display: grid;
     justify-items: center;
     gap: 3px;
     padding: 8px 2px 7px;
     border-radius: 18px;
-    font-size: 12.5px;
+    font-size: 12px;
     letter-spacing: -0.03em;
   }
 
@@ -461,6 +527,14 @@
 
   .sky {
     padding: 104px 0 calc(var(--s7) + 28px);
+  }
+
+  .data-pages > nav {
+    inset: 88px 0 auto;
+  }
+
+  .data-pages .sky {
+    padding-top: 160px;
   }
 
   .sky .lead {
@@ -483,5 +557,23 @@
 
   .site-footer p {
     grid-column: 1 / -1;
+  }
+}
+
+/* Điện thoại hẹp nhất */
+@media (max-width: 359px) {
+  .logo span {
+    display: none;
+  }
+}
+
+@media (max-width: 350px) {
+  .app-links a {
+    font-size: 10.5px;
+  }
+
+  .data-tabs a {
+    padding-inline: 12px;
+    font-size: 16px;
   }
 }

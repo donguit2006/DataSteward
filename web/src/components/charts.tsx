@@ -10,14 +10,8 @@ import {
 } from 'recharts'
 import type { RevenueDay } from '../api/client'
 import { formatDate, formatDay, formatMoney, formatNumber, trustLabels } from '../lib/labels'
+import { roundStep } from '../lib/scale'
 import './charts.css'
-
-/** Mỗi khối đại diện cho bao nhiêu tiền: số tròn nhỏ nhất để cột cao nhất không quá 25 khối. */
-function moneyPerBlock(most: number) {
-  for (let power = 1; ; power *= 10) {
-    for (const step of [1, 2.5, 5]) if (step * power * 25 >= most) return step * power
-  }
-}
 
 /**
  * Mỗi ngày một cột khối, vạch đậm là tiền khách đã trả. Ngày nào hai số lệch nhau thì thấy ngay:
@@ -25,7 +19,7 @@ function moneyPerBlock(most: number) {
  */
 export function RevenueChart({ data }: { data: RevenueDay[] }) {
   const most = Math.max(1, ...data.flatMap((day) => [day.revenue, day.paid_amount]))
-  const block = moneyPerBlock(most)
+  const block = roundStep(most, 25) // cột cao nhất không quá 25 khối
   const top = Math.ceil(most / block + 1) * block
   return (
     <>

@@ -5,7 +5,8 @@ import { api, unwrap, type Overview } from '../api/client'
 import { Tower, TowerGround } from '../blocks/Tower'
 import { Empty, QueryState } from '../components/QueryState'
 import { StatusBadge } from '../components/StatusBadge'
-import { formatDate, formatDay, formatNumber, incidentStatusLabels, tableLabels, trustLabels } from '../lib/labels'
+import { formatDate, formatDay, formatNumber, formatTime, incidentStatusLabels, tableLabels, trustLabels } from '../lib/labels'
+import { runDays, runResult } from '../runs/words'
 import './OverviewPage.css'
 
 type Day = Overview['days'][number]
@@ -60,6 +61,7 @@ function OverviewView({ overview: { days, open_incidents: incidents } }: { overv
                 <Link to={`/incidents/${latest.incident.incident_id}`}>Đã xem xét và đóng: dữ liệu đúng</Link>
               )}
             </p>
+            <LatestRun />
             {incidentId !== null && (
               <Link className="btn" to={`/incidents/${incidentId}`}>
                 Xem sự cố của ngày này
@@ -94,6 +96,22 @@ function OverviewView({ overview: { days, open_incidents: incidents } }: { overv
         </div>
       </div>
     </>
+  )
+}
+
+/** Số trên trang mới tới đâu. Chưa ghi lần chạy nào, hoặc tải lỗi, thì không có dòng này. */
+function LatestRun() {
+  const query = useQuery({
+    queryKey: ['runs', 'latest'],
+    queryFn: () => unwrap(api.GET('/api/runs', { params: { query: { limit: 1 } } })),
+  })
+  const run = query.data?.items[0]
+  if (!run) return null
+  return (
+    <p className="overview-run">
+      Lần chạy gần nhất lúc {formatTime(run.started_at)} xử lý {runDays(run)}:{' '}
+      <Link to={`/runs/${run.run_id}`}>{runResult(run)}</Link>
+    </p>
   )
 }
 

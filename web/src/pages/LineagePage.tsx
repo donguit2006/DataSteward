@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, unwrap, type Lineage, type LineageNode } from '../api/client'
 import { Empty, QueryState } from '../components/QueryState'
-import { SqlBlock } from '../components/SqlBlock'
+import { TableName } from '../components/TableName'
 import { formatDate, ruleLabels } from '../lib/labels'
 import { inFlowOrder } from '../lib/layout'
 import { LineageMap } from '../lineage/LineageMap'
@@ -60,19 +60,6 @@ function LineageView({ lineage }: { lineage: Lineage }) {
 
       <div className="sheet">
         <div className="wrap">
-          {selected?.sql && (
-            <section aria-labelledby="table-sql">
-              <div className="section-head">
-                <h2 id="table-sql">
-                  SQL tạo ra <span className="table-title">{breakable(selected.name)}</span>
-                </h2>
-                <p className="note">Đây là model dbt, viết sẵn trong mã nguồn và chạy lại mỗi khi có file mới.</p>
-              </div>
-              <div className="message">
-                <SqlBlock sql={selected.sql} />
-              </div>
-            </section>
-          )}
           <Layers tables={tables} />
         </div>
       </div>
@@ -133,7 +120,9 @@ function TableDetail({ table, readers, onClose }: { table: LineageNode; readers:
         {layer?.label ?? table.layer}
         <button onClick={onClose}>Bỏ chọn</button>
       </p>
-      <h2 className="table-title">{breakable(table.name)}</h2>
+      <h2 className="table-title">
+        <TableName name={table.name} />
+      </h2>
       <p>{table.description || layer?.note || 'Chưa có mô tả.'}</p>
 
       {table.failing_checks.length > 0 && (
@@ -173,7 +162,7 @@ function TableDetail({ table, readers, onClose }: { table: LineageNode; readers:
 
       <TableLinks title="Lấy dữ liệu từ" names={table.depends_on} />
       <TableLinks title="Đi tiếp tới" names={readers} />
-      {table.sql && <a href="#table-sql">Xem câu SQL tạo ra bảng</a>}
+      <Link to={`/tables/${table.name}`}>{table.sql ? 'Xem các cột và câu SQL' : 'Xem các cột'}</Link>
     </aside>
   )
 }
@@ -248,12 +237,3 @@ function Layers({ tables }: { tables: LineageNode[] }) {
     </section>
   )
 }
-
-/** Tên bảng dài chỉ được xuống dòng sau dấu chấm hoặc dấu gạch dưới. */
-const breakable = (name: string) =>
-  name.split(/(?<=[._])/).map((part, index) => (
-    <span key={index}>
-      {part}
-      <wbr />
-    </span>
-  ))

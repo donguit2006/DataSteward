@@ -293,6 +293,29 @@ it('trang tài khoản: sửa thông tin, đổi mật khẩu, đăng xuất thi
   await waitFor(() => expect(list.queryByText('Safari trên iPhone')).toBeNull())
 }, 30_000)
 
+it('bật thư báo sự cố: gạt là lưu ngay, lỗi thì công tắc tự về chỗ cũ', async () => {
+  let reply = error(500, 'internal_error', 'Máy chủ gặp lỗi') as { status: number; body?: unknown }
+  const api = server(
+    { 'GET /api/auth/sessions': { body: DEVICES }, 'PUT /api/auth/me/alert-email': () => reply },
+    signedIn(),
+  )
+  renderApp('/account')
+  const section = within(await screen.findByRole('region', { name: 'Thư báo sự cố' }, timeout))
+  const toggle = section.getByRole<HTMLInputElement>('switch', { name: 'Gửi thư tới an.le@mail.test khi có sự cố mới' })
+  expect(toggle.checked).toBe(false)
+  await userEvent.click(toggle)
+  expect((await section.findByRole('alert')).textContent).toBe('Máy chủ gặp lỗi')
+  expect(toggle.checked).toBe(false)
+
+  reply = { status: 204 }
+  api.setSession({ body: { ...signedIn({ alert_email: true }).body, mail: false } })
+  await userEvent.click(toggle)
+  await waitFor(() => expect(toggle.checked).toBe(true))
+  expect(api.sent('PUT /api/auth/me/alert-email').at(-1)!.body).toEqual({ enabled: true })
+  // Máy chủ chưa có hộp thư thì nói thẳng, đừng để người dùng ngồi chờ thư.
+  expect(await section.findByText(/chưa được nối với hộp thư nào/)).toBeTruthy()
+}, 20_000)
+
 it('xóa tài khoản: nói rõ mất gì, bắt xác nhận, xong thì về trang đăng nhập', async () => {
   let reply = error(403, 'wrong_password', 'Mật khẩu chưa đúng') as { status: number }
   const api = server(

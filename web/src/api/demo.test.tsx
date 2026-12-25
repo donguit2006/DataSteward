@@ -22,7 +22,7 @@ const get = async <T,>(path: string): Promise<T> => {
   return response.json()
 }
 
-it('mọi sự cố, lần điều tra và lượt đánh giá được nhắc tới đều có file', async () => {
+it('mọi sự cố, lần điều tra, lần chạy và lượt đánh giá được nhắc tới đều có file', async () => {
   const { items } = await get<Schemas['IncidentPage']>('/api/incidents')
   expect(items.length).toBeGreaterThan(0)
   for (const { incident_id } of items) {
@@ -34,6 +34,26 @@ it('mọi sự cố, lần điều tra và lượt đánh giá được nhắc t
     }
   }
   for (const run of await get<Schemas['EvalRun'][]>('/api/eval/runs')) await get(`/api/eval/runs/${run.run_id}`)
+
+  const incidents = items.map((item) => item.incident_id)
+  const runs = await get<Schemas['RunPage']>('/api/runs')
+  expect(runs.items.length).toBeGreaterThan(0)
+  for (const { run_id } of runs.items) {
+    const run = await get<Schemas['RunDetail']>(`/api/runs/${run_id}`)
+    expect(run.status).not.toBe('running')
+    expect(run.started_by).toBeNull() // ai cũng xem được bản demo, nên không mang theo tên người dùng
+    for (const { details } of run.steps) {
+      for (const { incident_id } of details.open_incidents ?? []) expect(incidents).toContain(incident_id)
+    }
+  }
+})
+
+it('trang chất lượng kể cùng một câu chuyện với danh sách sự cố', async () => {
+  const { items } = await get<Schemas['IncidentPage']>('/api/incidents')
+  const quality = await get<Schemas['Quality']>('/api/quality')
+  const short = (item: { incident_id: number; business_date: string; status: string }) =>
+    [item.incident_id, item.business_date, item.status].join(' ')
+  expect(quality.incidents.map(short).toSorted()).toEqual(items.map(short).toSorted())
 })
 
 it('lọc và chia trang danh sách sự cố như máy chủ', async () => {
@@ -42,6 +62,8 @@ it('lọc và chia trang danh sách sự cố như máy chủ', async () => {
   expect((await get<Schemas['IncidentPage']>(`/api/incidents?date=${first.business_date}`)).items).toEqual([first])
   expect(await get('/api/incidents?status=rejected&date=2000-01-01')).toEqual({ items: [], total: 0 })
   expect(await get('/api/incidents?limit=1&offset=1')).toEqual({ items: [second], total: all.total })
+  const runs = await get<Schemas['RunPage']>('/api/runs')
+  expect(await get('/api/runs?limit=1')).toEqual({ items: [runs.items[0]], total: runs.total })
 })
 
 it('không ghi được gì, và báo rõ khi không có dữ liệu', async () => {
@@ -53,9 +75,13 @@ it('không ghi được gì, và báo rõ khi không có dữ liệu', async () 
 
 it.each([
   ['/overview', 'Dữ liệu ngày 30/10/2026 chưa tin được'],
+  ['/quality', '26 trên 30 ngày sạch ngay lần đầu'],
   ['/revenue', '14,82 tỷ từ 26 ngày tin được'],
   ['/incidents', '4 sự cố chưa xong'],
+  ['/tables', '19 bảng, 111 cột dữ liệu'],
+  ['/tables/raw.payments', 'raw.payments'],
   ['/lineage', 'Dấu hiệu lỗi đầu tiên ở raw.payments'],
+  ['/runs', 'Lần chạy mới nhất xong, 3 luật không đạt'],
   ['/evaluation', 'Agent đúng 30 trên 38 ca khó'],
   ['/evaluation?suite=main', 'Agent đúng 28 trên 30 ca của bộ chính'],
 ])('mở được trang %s bằng dữ liệu đã lưu', async (path, title) => {

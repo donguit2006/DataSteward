@@ -1,7 +1,8 @@
-"""Báo ra ngoài khi có sự cố mới, qua một webhook nhận tin kiểu Slack: {"text": "..."}.
+"""Báo ra ngoài khi có sự cố mới, hoặc khi chính pipeline hỏng.
 
-Chỉ pipeline thật gọi tới đây (Dagster, lệnh `check` và `backfill`). `demo`, `inject` và phần đánh
-giá cố ý cấy lỗi nên không báo.
+Có hai đường: một webhook nhận tin kiểu Slack {"text": "..."} cho cả nhóm, và thư cho từng tài khoản
+đã bật nhận thư. Chỉ pipeline thật gọi tới đây (Dagster, web, lệnh `check` và `backfill`). `demo`,
+`inject` và phần đánh giá cố ý cấy lỗi nên không báo.
 """
 
 import html
@@ -11,8 +12,10 @@ import urllib.error
 import urllib.request
 from http.client import HTTPException
 
+from datasteward.auth import mail
 from datasteward.checks.runner import CheckRun
 from datasteward.config import get_settings
+from datasteward.db import connect
 
 ATTEMPTS = 3
 TIMEOUT_SECONDS = 10
@@ -31,10 +34,44 @@ def send_alerts(check_runs: list[CheckRun]) -> int:
     Gọi sau khi đã commit, để không báo một sự cố chưa có trong database.
     """
     new = [run for run in check_runs if run.alerts_changed]
-    if not new or not get_settings().alert_webhook_url:
+    if not new:
         return 0
-    post_message(format_message(new))
-    return len(new)
+    subject = f"{len(new)} ngày dữ liệu có cảnh báo mới"
+    if len(new) == 1:
+        [run] = new
+        subject = f"Dữ liệu ngày {run.business_date:%d/%m/%Y} có {len(run.failures)} cảnh báo"
+    return len(new) if broadcast(subject, format_message(new)) else 0
+
+
+def broadcast(subject: str, text: str) -> bool:
+    """Gửi tới webhook và mọi tài khoản đã bật nhận thư. False: không có ai để gửi.
+
+    Một nơi hỏng thì vẫn gửi cho hết các nơi còn lại, rồi mới ném AlertError.
+    """
+    sent, problems = 0, []
+    if get_settings().alert_webhook_url:
+        try:
+            post_message(text)
+            sent += 1
+        except AlertError as error:
+            problems.append(str(error))
+    if mail.is_configured():
+        letter = mail.alert_letter(subject, text)
+        for email in _subscribers():
+            try:
+                mail.send_letter(email, letter)
+                sent += 1
+            except mail.MailError as error:
+                problems.append(str(error))
+    if problems:
+        raise AlertError("; ".join(dict.fromkeys(problems)))
+    return sent > 0
+
+
+def _subscribers() -> list[str]:
+    with connect() as conn:
+        rows = conn.execute("SELECT email FROM auth.account WHERE alert_email ORDER BY account_id")
+        return [row["email"] for row in rows]
 
 
 def format_message(check_runs: list[CheckRun]) -> str:
@@ -51,11 +88,15 @@ def format_message(check_runs: list[CheckRun]) -> str:
             )
         if len(run.failures) > MAX_FAILURES:
             lines.append(f"- và {len(run.failures) - MAX_FAILURES} cảnh báo khác")
-        lines.append(f"{get_settings().web_url.rstrip('/')}/incidents/{run.incident_id}")
+        lines.append(web_link(f"/incidents/{run.incident_id}"))
         blocks.append("\n".join(lines))
     if len(check_runs) > MAX_INCIDENTS:
         blocks.append(f"Và {len(check_runs) - MAX_INCIDENTS} sự cố khác.")
     return "\n\n".join(blocks)
+
+
+def web_link(path: str) -> str:
+    return get_settings().web_url.rstrip("/") + path
 
 
 def post_message(text: str) -> None:

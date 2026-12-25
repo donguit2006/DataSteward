@@ -1,0 +1,48 @@
+.run-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s5);
+  min-height: 52px;
+  margin-top: var(--s4);
+  color: var(--soft-sky);
+}
+
+.run-lead a:not(.btn) {
+  color: var(--ink);
+}
+
+.run-lead .btn {
+  margin-left: auto;
+}
+
+.sky .stages {
+  margin-top: var(--s7);
+}
+
+.run-log {
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.run-incidents li {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: var(--s4);
+  padding-block: var(--s4);
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 860px) {
+  .run-lead .btn {
+    width: 100%;
+    margin: var(--s2) 0 0;
+  }
+
+  .run-incidents li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s1);
+  }
+}

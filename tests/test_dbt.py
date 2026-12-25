@@ -18,7 +18,9 @@ def test_clean_history_builds_without_warnings(conn, tmp_path):
         load_day(conn, tmp_path, day.business_date)
     conn.commit()
 
-    assert re.search(r"WARN=0 ERROR=0 SKIP=0", build())
+    result = build()
+    assert re.search(r"WARN=0 ERROR=0 SKIP=0", result.output)
+    assert (result.models, result.warnings) == (14, 0)
 
     rows = conn.execute("SELECT * FROM mart.agg_daily_revenue ORDER BY order_date").fetchall()
     assert len(rows) == 14
@@ -54,7 +56,7 @@ def test_bad_values_become_null_and_build_still_finishes(conn, tmp_path):
     load_day(conn, tmp_path, START)
     conn.commit()
 
-    assert "ERROR=0" in build()
+    assert "ERROR=0" in build().output
 
     rows = conn.execute(
         "SELECT order_id, customer_id, order_date, total_amount FROM staging.stg_orders"
@@ -115,7 +117,7 @@ def test_building_some_days_equals_building_everything(conn, tmp_path):
         write_day(day, tmp_path)
         load_day(conn, tmp_path, day.business_date)
     conn.commit()
-    assert "WARN=0" not in build()
+    assert build().warnings > 0
 
     # Ngày 3: chỉ file đơn hàng đổi, thanh toán còn một nửa. Ngày 4: file thanh toán không có dòng.
     _, second, third, fourth = days
@@ -129,7 +131,7 @@ def test_building_some_days_equals_building_everything(conn, tmp_path):
     load_file(conn, tmp_path, "payments", second.business_date, force=True)
     conn.commit()
 
-    output = build(third.business_date, fourth.business_date)
+    output = build(third.business_date, fourth.business_date).output
     assert "WARN=0 ERROR=0 SKIP=0" in output  # test dbt chỉ xét hai ngày vừa build
     per_day = conn.execute(
         "SELECT business_date, count(*) AS n FROM mart.fct_payment GROUP BY 1 ORDER BY 1"
@@ -170,9 +172,13 @@ def test_failed_build_keeps_the_old_rows(conn, tmp_path):
     rewrite(tmp_path, day, "payments", [row | {"amount": "x"} for row in day.tables["payments"]])
     load_day(conn, tmp_path, START)
     conn.commit()
-    with pytest.raises(DbtError, match="paid"):
+    with pytest.raises(DbtError, match="paid") as failure:
         build(START, START)
     assert mart_rows(conn)["fct_payment"] == before["fct_payment"]
+    # Lỗi này hiện trên web và trong thư: không có mã màu của terminal, không kể các bảng đã xong.
+    message = str(failure.value)
+    assert message.startswith("dbt build thất bại\nCompleted with 1 error")
+    assert "\x1b" not in message and "OK created" not in message
     conn.execute("ALTER TABLE mart.fct_payment DROP CONSTRAINT paid")
     conn.commit()
 

@@ -49,6 +49,8 @@ it('đánh dấu bảng lỗi bằng chữ và mở chi tiết khi bấm', async
   await userEvent.click(failing)
   const detail = within(screen.getByRole('complementary', { name: 'Chi tiết staging.stg_orders' }))
   expect(detail.getByRole('link', { name: 'Sự cố #4' }).getAttribute('href')).toBe('/incidents/4')
+  const more = detail.getByRole('link', { name: 'Xem các cột và câu SQL' })
+  expect(more.getAttribute('href')).toBe('/tables/staging.stg_orders')
 
   await userEvent.click(detail.getByRole('link', { name: 'raw.orders' }))
   expect(screen.getByRole('complementary', { name: 'Chi tiết raw.orders' })).toBeTruthy()

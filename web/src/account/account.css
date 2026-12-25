@@ -383,6 +383,51 @@
   border-top: 0;
 }
 
+/* Công tắc: một khối trượt sang phải khi bật */
+.switch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s4);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.switch input {
+  appearance: none;
+  position: relative;
+  width: 60px;
+  height: 34px;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--field);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.switch input::before {
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: 26px;
+  border-radius: 8px;
+  background: #fff;
+  transition: transform 0.25s var(--ease);
+}
+
+.switch input:checked {
+  background: var(--ink);
+}
+
+.switch input:checked::before {
+  transform: translateX(26px);
+}
+
+.switch + .message {
+  margin-top: var(--s4);
+}
+
 @media (max-width: 1000px) {
   .account {
     grid-template-columns: minmax(0, 1fr);

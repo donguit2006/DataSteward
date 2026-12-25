@@ -9,18 +9,20 @@ from dagster._core.storage.tags import (
 )
 from typer.testing import CliRunner
 
+from datasteward.auth.mail import MailError
 from datasteward.checks.alert import AlertError, format_message, post_message
 from datasteward.checks.rules import CheckOutcome
 from datasteward.checks.runner import CheckRun
 from datasteward.cli import app
 from datasteward.config import get_settings
 from datasteward.db import connect
-from datasteward.dbt_runner import build
+from datasteward.dbt_runner import BuildResult, build
 from datasteward.faults.inject import prepare_scenario
 from datasteward.faults.scenarios import get_scenario
 from datasteward.generator.sales import COLUMNS, generate_days, write_csv, write_day
 from datasteward.ingestion.loader import load_day, load_file
 from datasteward.orchestration.definitions import defs
+from datasteward.pipeline import record_step, start_run
 
 START = date(2026, 10, 1)
 OK = (200, {})
@@ -104,6 +106,77 @@ def test_broken_webhook_does_not_hide_the_incident(conn, tmp_path, webhook, one_
     assert conn.execute("SELECT status FROM ops.incident").fetchall() == [{"status": "open"}]
 
 
+@pytest.fixture
+def mailbox(conn, monkeypatch):
+    """Hai người bật nhận thư, một người không. Thư soạn xong thì nằm lại đây."""
+    letters = []
+    monkeypatch.setattr(get_settings(), "smtp_host", "smtp.mail.test")
+    monkeypatch.setattr(get_settings(), "mail_from", "web@mail.test")
+    monkeypatch.setattr(
+        "datasteward.auth.mail._deliver", lambda settings, message: letters.append(message)
+    )
+    for name, wants_mail in [("an", True), ("binh", False), ("chi", True)]:
+        conn.execute(
+            """INSERT INTO auth.account (email, full_name, password_hash, alert_email)
+               VALUES (%s, 'x', 'x', %s)""",
+            (f"{name}@mail.test", wants_mail),
+        )
+    conn.commit()
+    return letters
+
+
+def test_accounts_that_asked_get_a_mail(conn, tmp_path, one_day, mailbox):
+    load_again(conn, tmp_path, "orders")
+    assert "Đã gửi cảnh báo cho 1 sự cố mới" in check().output  # không cần có webhook
+    assert [letter["To"] for letter in mailbox] == ["an@mail.test", "chi@mail.test"]
+    assert mailbox[0]["Subject"] == "Dữ liệu ngày 01/10/2026 có 1 cảnh báo"
+    text = mailbox[0].get_body(("plain",)).get_content()
+    assert "unique_order_id" in text and "http://localhost:18080/incidents/" in text
+    assert "Tài khoản" in text  # nói rõ tắt ở đâu
+    check()
+    assert len(mailbox) == 2  # cảnh báo như cũ thì không gửi lại
+
+
+def test_one_broken_address_does_not_stop_the_others(
+    conn, tmp_path, webhook, one_day, mailbox, monkeypatch
+):
+    def deliver(settings, message):
+        if message["To"] == "an@mail.test":
+            raise MailError("máy chủ mail không nhận địa chỉ này")
+        mailbox.append(message)
+
+    monkeypatch.setattr("datasteward.auth.mail._deliver", deliver)
+    webhook.replies = [(404, {})]
+    load_again(conn, tmp_path, "orders")
+    output = check().output
+    assert [letter["To"] for letter in mailbox] == ["chi@mail.test"]
+    assert "máy chủ trả mã 404; máy chủ mail không nhận địa chỉ này" in output
+
+
+@pytest.mark.parametrize(("source", "told"), [("schedule", 1), ("dagster", 1), ("web", 0)])
+def test_broken_pipeline_is_reported_when_nobody_is_watching(conn, webhook, source, told):
+    """Dữ liệu sai thì có sự cố để báo. Chính pipeline hỏng thì trước đây không ai biết."""
+    webhook.replies = [OK]
+    run_id = start_run(conn, source, START, START)
+    conn.commit()
+    with pytest.raises(RuntimeError), record_step(run_id, "transform"):
+        raise RuntimeError("dbt hết bộ nhớ")
+    assert len(webhook.requests) == told
+    if told:
+        text = webhook.requests[0]["text"]
+        assert text.startswith("Pipeline hỏng ở bước dựng bảng, ngày 01/10/2026")
+        assert "dbt hết bộ nhớ" in text and text.endswith(f"http://localhost:18080/runs/{run_id}")
+
+
+def test_failing_to_report_keeps_the_real_error(conn, webhook, caplog):
+    webhook.replies = [(404, {})]
+    run_id = start_run(conn, "schedule", START, START)
+    conn.commit()
+    with pytest.raises(RuntimeError, match="lỗi thật"), record_step(run_id, "ingest"):
+        raise RuntimeError("lỗi thật")
+    assert "Không báo được là pipeline hỏng: máy chủ trả mã 404" in caplog.text
+
+
 def test_simulated_faults_are_not_sent(conn, tmp_path, webhook):
     assert prepare_scenario(conn, get_scenario("s01"), tmp_path, build_models=False)
     conn.commit()
@@ -113,7 +186,9 @@ def test_simulated_faults_are_not_sent(conn, tmp_path, webhook):
 @pytest.mark.parametrize("webhook_works", [True, False])
 def test_dagster_backfill_sends_one_message(conn, tmp_path, webhook, monkeypatch, webhook_works):
     monkeypatch.setattr(get_settings(), "incoming_dir", tmp_path)
-    monkeypatch.setattr("datasteward.orchestration.definitions.build", lambda *days: "")
+    monkeypatch.setattr(
+        "datasteward.orchestration.definitions.build", lambda *days: BuildResult("", 0, 0)
+    )
     webhook.replies = [OK if webhook_works else (404, {})]
     write_day(next(generate_days(42, START, 1)), tmp_path)  # ngày 02 và 03 không có file
     result = defs.resolve_job_def("daily_pipeline").execute_in_process(

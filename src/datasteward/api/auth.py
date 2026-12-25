@@ -156,6 +156,16 @@ def update_profile(body: models.ProfileRequest, account: SignedIn) -> None:
         )
 
 
+@router.put("/me/alert-email", status_code=204)
+def set_alert_email(body: models.AlertEmailRequest, account: SignedIn) -> None:
+    """Bật hoặc tắt thư báo sự cố của chính mình."""
+    with connect() as conn:
+        conn.execute(
+            "UPDATE auth.account SET alert_email = %s WHERE account_id = %s",
+            (body.enabled, account["account_id"]),
+        )
+
+
 @router.put("/me/password", status_code=204)
 def change_password(
     body: models.PasswordRequest, account: SignedIn, background: BackgroundTasks

@@ -1,0 +1,90 @@
+.step-live .block-body {
+  animation: blink 0.9s steps(2, jump-none) infinite;
+}
+
+/* Khung rỗng ở đây nghĩa là chưa chạy tới, chưa phải lỗi, nên không dùng viền cam. */
+:is(.run-stack, .stages) .hollow path {
+  stroke: var(--soft-sky);
+  stroke-width: 1.5px;
+}
+
+.on-paper :is(.run-stack, .stages) .hollow path {
+  stroke: var(--field);
+}
+
+/* ---------- các bước đứng cạnh nhau ---------- */
+.stages {
+  --gap: var(--s7);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.stages li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--s1);
+  text-align: center;
+}
+
+.stages svg {
+  --size: 150px;
+  width: var(--size);
+  overflow: visible;
+}
+
+/* Nét đứt nối bước này sang bước sau, giống ở trang Sự cố */
+.stages li + li::before {
+  content: '';
+  position: absolute;
+  top: 78px;
+  right: calc(50% + 90px);
+  width: calc(100% + var(--gap) - 180px);
+  border-top: 3px dashed rgb(255 255 255 / 0.8);
+}
+
+.on-paper .stages li + li::before {
+  border-color: var(--line);
+}
+
+.stages h3 {
+  margin-top: var(--s2);
+}
+
+.stages p {
+  max-width: 30ch;
+  color: var(--soft-sky);
+  text-wrap: balance;
+}
+
+.stages .stage-time {
+  font-size: 16px;
+}
+
+@media (max-width: 860px) {
+  .stages {
+    --gap: var(--s3);
+  }
+
+  .stages svg {
+    --size: 84px;
+  }
+
+  .stages li + li::before {
+    top: 44px;
+    right: calc(50% + 48px);
+    width: calc(100% + var(--gap) - 96px);
+  }
+
+  .stages h3 {
+    font-size: 18px;
+  }
+
+  .stages p,
+  .stages .stage-time {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+}

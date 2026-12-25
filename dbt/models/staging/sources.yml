@@ -2,13 +2,70 @@ version: 2
 sources:
   - name: raw
     schema: raw
+    # Mỗi dòng của file nằm trong một ô JSONB, nên các cột kể ở đây là cột trong file.
     description: Dòng gốc từ CSV, mỗi dòng một JSONB.
     tables:
       - name: customers
+        description: Khách mới, và khách vừa đổi thông tin trong ngày.
+        columns:
+          - name: customer_id
+            description: '{{ doc("customer_id") }}'
+          - name: full_name
+            description: '{{ doc("full_name") }}'
+          - name: city
+            description: '{{ doc("city") }}'
+          - name: created_at
+            description: '{{ doc("created_at") }}'
       - name: products
+        description: Sản phẩm mới, và sản phẩm vừa đổi giá trong ngày.
+        columns:
+          - name: product_id
+            description: '{{ doc("product_id") }}'
+          - name: name
+            description: '{{ doc("product_name") }}'
+          - name: category
+            description: '{{ doc("category") }}'
+          - name: unit_price
+            description: '{{ doc("list_price") }}'
       - name: orders
+        description: Đơn hàng khách đặt trong ngày.
+        columns:
+          - name: order_id
+            description: '{{ doc("order_id") }}'
+          - name: customer_id
+            description: '{{ doc("customer_id") }}'
+          - name: order_date
+            description: '{{ doc("order_date") }}'
+          - name: status
+            description: '{{ doc("status") }}'
+          - name: total_amount
+            description: '{{ doc("total_amount") }}'
       - name: order_items
+        description: Từng món trong các đơn của ngày đó.
+        columns:
+          - name: order_id
+            description: '{{ doc("order_id") }}'
+          - name: line_no
+            description: '{{ doc("line_no") }}'
+          - name: product_id
+            description: '{{ doc("product_id") }}'
+          - name: quantity
+            description: '{{ doc("quantity") }}'
+          - name: unit_price
+            description: '{{ doc("sold_price") }}'
       - name: payments
+        description: Tiền khách đã trả cho các đơn của ngày đó.
+        columns:
+          - name: payment_id
+            description: '{{ doc("payment_id") }}'
+          - name: order_id
+            description: '{{ doc("order_id") }}'
+          - name: paid_at
+            description: '{{ doc("paid_at") }}'
+          - name: method
+            description: '{{ doc("payment_method") }}'
+          - name: amount
+            description: '{{ doc("amount") }}'
   - name: ops
     schema: ops
     description: Nhật ký nạp, dùng để biết một dòng thuộc ngày nào.

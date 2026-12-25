@@ -36,6 +36,12 @@ export default function AccountPage() {
           <Section title="Thông tin của bạn" note="Họ tên hiện ở sự cố bạn xử lý. Phần còn lại không hiện cho người khác.">
             <ProfileForm account={account} />
           </Section>
+          <Section
+            title="Thư báo sự cố"
+            note="Mỗi sự cố mới một thư, kèm link để mở. Pipeline chạy theo lịch mà bị hỏng cũng có thư."
+          >
+            <AlertSwitch account={account} mail={session.mail} />
+          </Section>
           <Section title="Mật khẩu" note="Đổi mật khẩu thì các thiết bị khác bị đăng xuất.">
             {account.has_password ? <PasswordForm /> : <NoPassword email={account.email} />}
           </Section>
@@ -101,6 +107,39 @@ function ProfileForm({ account }: { account: Account }) {
         </button>
       </Result>
     </form>
+  )
+}
+
+function AlertSwitch({ account, mail }: { account: Account; mail: boolean }) {
+  const queryClient = useQueryClient()
+  const change = useMutation({
+    mutationFn: (enabled: boolean) => unwrap(api.PUT('/api/auth/me/alert-email', { body: { enabled } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['session'] }),
+  })
+  // Đang gửi thì gạt sang ngay theo ý người dùng; bị lỗi thì tự quay về giá trị thật.
+  const enabled = change.isPending ? change.variables : account.alert_email
+  return (
+    <>
+      <label className="switch">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={enabled}
+          onChange={(event) => change.mutate(event.target.checked)}
+        />
+        Gửi thư tới {account.email} khi có sự cố mới
+      </label>
+      {!mail && enabled && (
+        <p className="message">
+          Máy chủ này chưa được nối với hộp thư nào, nên thư chỉ ghi ra log của API chứ chưa tới bạn.
+        </p>
+      )}
+      {change.isError && (
+        <p className="message message-wrong" role="alert">
+          {change.error.message}
+        </p>
+      )}
+    </>
   )
 }
 

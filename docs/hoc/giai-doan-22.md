@@ -4,7 +4,7 @@
 
 Trước đây ai mở được web cũng bấm "Điều tra" và duyệt được. Bấm điều tra là tốn tiền LLM, còn "đã xác nhận" mà không biết ai xác nhận thì không có giá trị. Phần này thêm tài khoản: đăng ký bằng mã gửi qua email, đăng nhập bằng mật khẩu hoặc Google, quên mật khẩu, và trang quản lý tài khoản.
 
-**Xem thì vẫn tự do. Chỉ ba việc phải đăng nhập:** điều tra, duyệt, đóng sự cố.
+**Xem thì vẫn tự do. Chỉ ba việc phải đăng nhập:** điều tra, duyệt, đóng sự cố. Phần sau thêm hai việc nữa: thay file và chạy pipeline (`giai-doan-23.md`).
 
 ## Luồng xử lý
 
@@ -96,7 +96,7 @@ uv run pytest tests/test_auth.py tests/test_google.py tests/test_mail.py
 
 ## Giới hạn
 
-- Gửi thư và đăng nhập bằng Google mới chạy với máy chủ giả trong test. Chưa thử với Gmail và Google thật.
+- Đăng nhập bằng Google mới chạy với máy chủ giả trong test, chưa thử với Google thật. Gửi thư thì Gmail đã nhận một thư thử.
 - Chưa phân quyền theo vai trò, chưa có xác minh 2 bước.
 - Không đổi được email của tài khoản. Muốn đổi thì xóa rồi đăng ký lại.
 

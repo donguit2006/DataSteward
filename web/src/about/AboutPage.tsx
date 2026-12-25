@@ -33,12 +33,12 @@ const CHOICES = [
 const RUNNING = [
   {
     name: 'Dagster',
-    text: 'chạy cả chuỗi theo từng ngày, và chạy lại được ngày bất kỳ mà không sinh dòng trùng. Lịch chạy mỗi sáng có sẵn nhưng đang tắt, vì ở đây không có cửa hàng thật gửi file.',
+    text: 'chạy cả chuỗi theo từng ngày, và chạy lại được ngày bất kỳ mà không sinh dòng trùng. Lịch chạy mỗi sáng có sẵn nhưng đang tắt, vì ở đây không có cửa hàng thật gửi file. Lần nào chạy cũng được ghi lại, chạy hỏng thì báo tin.',
   },
   { name: 'Docker Compose', text: 'bật database, API, web và Dagster bằng một lệnh.' },
   {
     name: 'GitHub Actions',
-    text: 'chạy hơn 400 test mỗi lần đẩy code. Không test nào gọi LLM thật, nên không tốn tiền và không lúc đúng lúc sai.',
+    text: 'chạy hơn 750 test mỗi lần đẩy code. Không test nào gọi LLM thật, nên không tốn tiền và không lúc đúng lúc sai.',
   },
 ]
 
@@ -48,14 +48,14 @@ const LIMITS = [
   '17 trên 68 kết luận của agent có lẫn từ tiếng Trung, Hàn hoặc Nga.',
   'Chỉ nhận ra năm loại lỗi: nạp trùng, thiếu dữ liệu, đổi cấu trúc, sai đơn vị và khóa mồ côi.',
   'Tin báo sự cố mới thử với máy chủ giả, chưa gửi tới Slack hay Discord thật.',
-  'Gửi mã qua Gmail và đăng nhập bằng Google mới thử với máy chủ giả, chưa thử với Google thật.',
-  'Ai đăng ký được là điều tra, duyệt và đóng được sự cố. Chưa phân quyền theo vai trò.',
+  'Đăng nhập bằng Google mới thử với máy chủ giả, chưa thử với Google thật.',
+  'Ai đăng ký được là điều tra, duyệt, đóng sự cố và chạy lại pipeline được. Chưa phân quyền theo vai trò.',
 ]
 
 const STORED = [
-  { what: 'Họ và tên', who: 'Mọi người xem trang, ở cạnh sự cố bạn đã điều tra, duyệt hay đóng.' },
+  { what: 'Họ và tên', who: 'Mọi người xem trang, ở cạnh sự cố bạn đã điều tra, duyệt, đóng và lần chạy bạn đã bấm.' },
   {
-    what: 'Email, số điện thoại, nơi làm việc, công việc',
+    what: 'Email, số điện thoại, nơi làm việc, công việc, và có nhận thư báo sự cố không',
     who: 'Bạn, và người quản lý máy chủ vì họ đọc được database.',
   },
   { what: 'Mật khẩu', who: 'Không ai. Máy chủ chỉ giữ mã băm, từ đó không đổi ngược lại thành mật khẩu được.' },
@@ -158,8 +158,8 @@ export default function AboutPage() {
               <p className="note stored-note">
                 Đăng ký dở mà không nhập mã thì thông tin chỉ nằm lại tạm: quá một giờ, có người xin mã tiếp theo là nó
                 bị xóa. Muốn xóa hết thì vào{' '}
-                <Link to="/account">trang Tài khoản</Link>, mục cuối cùng. Việc bạn đã điều tra hay duyệt vẫn còn, chỉ
-                không còn tên bạn.
+                <Link to="/account">trang Tài khoản</Link>, mục cuối cùng. Những việc bạn đã làm vẫn còn, chỉ không
+                còn tên bạn.
               </p>
             </div>
           </section>

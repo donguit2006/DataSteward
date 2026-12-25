@@ -1,0 +1,92 @@
+/* Năm biểu đồ: hàng đầu ba cái đếm dòng, hàng sau hai cái đo tiền */
+.measures {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--s7) var(--s6);
+}
+
+.measure {
+  grid-column: span 2;
+  min-width: 0;
+}
+
+.measure:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+.measure h3 {
+  font-size: 19px;
+}
+
+.measure-words .status {
+  color: var(--soft);
+  font-size: 16px;
+  font-weight: 500;
+  white-space: normal;
+}
+
+.measure-words .measure-day {
+  color: var(--ink);
+}
+
+/* Đang chỉ vào một ngày thì số của ngày đó thế chỗ câu tóm tắt */
+.measure-words:has(.measure-day) > p {
+  display: none;
+}
+
+.measure-chart {
+  height: 230px;
+  margin-top: var(--s3);
+}
+
+.measure-mark rect {
+  fill: var(--wrong-fill);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.measure-hollow rect {
+  fill: var(--paper);
+  stroke: var(--wrong-fill);
+  stroke-width: 2.5;
+}
+
+.measure-mark text {
+  fill: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.measures-table small {
+  display: block;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+@media (max-width: 1100px) {
+  .measures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .measure,
+  .measure:nth-child(n + 4) {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 860px) {
+  .measures {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s6);
+  }
+
+  /* Số tiền dài hai dòng, chừa sẵn chỗ để biểu đồ không bị đẩy xuống khi chạm vào */
+  .measure-words {
+    min-height: 2lh;
+  }
+
+  .measure-chart {
+    height: 200px;
+    margin-top: 0;
+  }
+}

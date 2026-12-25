@@ -155,7 +155,7 @@ def test_pipeline_accepts_the_converted_files(olist, conn, tmp_path):
 
 
 def test_command_writes_files_or_says_which_file_is_missing(olist, tmp_path, monkeypatch):
-    monkeypatch.setattr(get_settings(), "incoming_dir", tmp_path / "out")
+    monkeypatch.setattr(get_settings(), "source_dir", tmp_path / "out")
     command = ["import-olist", str(olist), "--start", "2018-01-01", "--days", "2"]
     assert CliRunner().invoke(app, command).exit_code == 0
     assert len(list((tmp_path / "out").rglob("*.csv"))) == 10

@@ -126,9 +126,9 @@ def generate_days(seed: int, start: date, days: int) -> Iterator[DayData]:
         )
 
 
-def write_day(data: DayData, incoming_dir: Path) -> Path:
-    """Ghi 5 file CSV của một ngày vào `incoming_dir/YYYY-MM-DD/`."""
-    folder = incoming_dir / data.business_date.isoformat()
+def write_day(data: DayData, root: Path) -> Path:
+    """Ghi 5 file CSV của một ngày vào `root/YYYY-MM-DD/`."""
+    folder = root / data.business_date.isoformat()
     folder.mkdir(parents=True, exist_ok=True)
     for table, rows in data.tables.items():
         write_csv(folder / f"{table}.csv", COLUMNS[table], rows)

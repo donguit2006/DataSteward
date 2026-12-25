@@ -1,10 +1,10 @@
 # Tài khoản: khai báo hộp thư và Google
 
-Xem thì ai cũng xem được. Muốn điều tra, duyệt hay đóng sự cố thì phải đăng nhập. Phần này chỉ cách khai báo hai thứ:
+Xem thì ai cũng xem được. Muốn điều tra, duyệt, đóng sự cố, thay file hay chạy pipeline thì phải đăng nhập. Phần này chỉ cách khai báo hai thứ:
 
 | | Để làm gì | Chưa khai báo thì sao |
 | --- | --- | --- |
-| Hộp thư gửi | gửi mã 6 số khi đăng ký và quên mật khẩu | mã hiện trong log của API, vẫn đăng ký được |
+| Hộp thư gửi | gửi mã 6 số khi đăng ký và quên mật khẩu, và thư báo sự cố cho ai đã bật ở trang Tài khoản | mã hiện trong log của API, vẫn đăng ký được; không có thư báo sự cố |
 | Khóa Google | nút "Tiếp tục với Google" | không có nút này, vẫn dùng email và mật khẩu |
 
 Cả hai đều miễn phí. Mọi khóa điền vào file `.env` ở thư mục gốc của dự án. File này không bao giờ được đưa lên GitHub.
@@ -44,7 +44,7 @@ Google không cho chương trình đăng nhập bằng mật khẩu Gmail thư�
 
 Không thấy mục mật khẩu ứng dụng: tài khoản chưa bật xác minh 2 bước, chỉ dùng khóa bảo mật, hoặc là email do trường, công ty quản lý.
 
-Gmail cá nhân gửi được khoảng 500 thư mỗi ngày. DataSteward tự dừng ở 300.
+Gmail cá nhân gửi được khoảng 500 thư mỗi ngày. DataSteward tự dừng ở 300 thư mã. Thư báo sự cố không tính vào số đó: mỗi lần chạy có sự cố mới thì mỗi người đã bật nhận một thư.
 
 ## 2. Đăng nhập bằng Google
 
@@ -74,13 +74,13 @@ Không cần duyệt ứng dụng hay thêm người dùng thử, vì DataStewar
 
 ## 3. Áp dụng
 
-`.env` chỉ được đọc lúc API khởi động, nên sửa xong phải chạy lại. Với Docker:
+`.env` chỉ được đọc lúc chương trình khởi động, nên sửa xong phải chạy lại. Với Docker thì chạy lại cả API lẫn Dagster, vì cả hai đều gửi thư báo sự cố:
 
 ```powershell
-docker compose up -d api
+docker compose up -d api dagster
 ```
 
-Chạy trực tiếp trên máy thì tắt API rồi bật lại.
+Chạy trực tiếp trên máy thì tắt API rồi bật lại. Web lúc đó mở ở cổng 18081, nên thêm `WEB_URL=http://localhost:18081` vào `.env` để link trong thư báo sự cố mở đúng trang.
 
 ## Chưa có hộp thư mà muốn thử
 
@@ -92,14 +92,7 @@ docker compose logs --tail 20 api
 
 ## Database tạo từ trước khi có tài khoản
 
-PostgreSQL chỉ chạy các file trong `sql/` khi database còn trống. Database đang có dữ liệu thì chạy thêm một lần, chỉ thêm bảng và cột mới, không sửa dòng nào:
-
-```powershell
-docker compose cp sql/002_auth.sql postgres:/tmp/002_auth.sql
-```
-```powershell
-docker compose exec postgres sh -c "psql -v ON_ERROR_STOP=1 -U datasteward -d datasteward -f /tmp/002_auth.sql"
-```
+Phải thêm bảng một lần, dữ liệu đang có giữ nguyên. Các lệnh nằm ở [Database tạo từ trước](03-database.md#database-tạo-từ-trước).
 
 ## Khi đưa lên mạng thật
 

@@ -23,18 +23,21 @@ from datasteward.agent.loop import (
     run_investigation,
     start_investigation,
 )
-from datasteward.api import auth, models
+from datasteward.api import auth, catalog, models, quality, runs
 from datasteward.api.auth import SignedIn
 from datasteward.api.errors import ApiError
 from datasteward.config import get_settings
 from datasteward.db import DictConnection, connect
 from datasteward.evaluation.report import list_results, list_runs, pair_totals, stability, totals_by
 from datasteward.lineage import ManifestMissingError, load_lineage, upstream_of
+from datasteward.pipeline import close_dead_runs
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     fail_interrupted_investigations()
+    with connect() as conn:
+        close_dead_runs(conn)
     yield
 
 
@@ -84,6 +87,9 @@ app = FastAPI(
     dependencies=[Depends(forbid_writes_in_replay), Depends(forbid_writes_from_other_sites)],
 )
 app.include_router(auth.router)
+app.include_router(runs.router)
+app.include_router(quality.router)
+app.include_router(catalog.router)
 
 
 def _error(status: int, code: str, message: str) -> JSONResponse:

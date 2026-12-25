@@ -14,7 +14,7 @@ function Logo() {
         <rect x="2" y="11" width="9" height="13" rx="2.6" fill="currentColor" />
         <rect x="14" y="2" width="9" height="22" rx="2.6" fill="var(--wrong)" />
       </svg>
-      DataSteward
+      <span>DataSteward</span>
     </Link>
   )
 }
@@ -88,11 +88,18 @@ export function SiteHeader() {
   )
 }
 
+/** `pages`: các trang cùng nằm trong mục này. */
 const APP_LINKS = [
   { to: '/overview', label: 'Tổng quan', icon: <path d="M2 11h5v9H2zM8.5 6h5v14h-5zM15 13h5v7h-5z" /> },
-  { to: '/revenue', label: 'Doanh thu', icon: <path d="M2 16h18v4H2zM2 10.5h13v4H2zM2 5h7v4H2z" /> },
+  { to: '/quality', label: 'Chất lượng', icon: <path d="M8.7 18.6 1.8 11.7l3-3 3.9 3.9L17.2 4l3 3z" /> },
   { to: '/incidents', label: 'Sự cố', icon: <path d="M3 11h9v9H3zM11 2h8v8h-2V4h-6z" /> },
-  { to: '/lineage', label: 'Đường đi', icon: <path d="M2 3h7v7H2zM13 12h7v7h-7zM5 11.5h1.8v3.7H12V17H5z" /> },
+  {
+    to: '/tables',
+    pages: ['/tables', '/lineage', '/runs'],
+    label: 'Dữ liệu',
+    icon: <path d="M2 3h18v4H2zM2 9h18v4H2zM2 15h18v4H2z" />,
+  },
+  { to: '/revenue', label: 'Doanh thu', icon: <path d="M2 16h18v4H2zM2 10.5h13v4H2zM2 5h7v4H2z" /> },
   { to: '/evaluation', label: 'Đánh giá', icon: <path d="M2 2h8v8H2zM12 2h8v8h-8zM2 12h8v8H2zM14 14h4v4h-4z" /> },
 ]
 
@@ -102,18 +109,23 @@ export function AppHeader() {
   const session = useSession()
   const loginUrl = useLoginUrl()
   const { away } = useScrollState()
+  const { pathname } = useLocation()
   return (
     <header className={`top top-solid ${away ? 'top-away' : ''}`}>
       <div className="top-bar">
         <Logo />
         <SlidingNav>
-          {APP_LINKS.map(({ to, label, icon }) => (
-            <NavLink key={to} to={to}>
+          {APP_LINKS.map(({ to, pages = [to], label, icon }) => (
+            <Link
+              key={to}
+              to={to}
+              aria-current={pages.some((page) => `${pathname}/`.startsWith(`${page}/`)) ? 'page' : undefined}
+            >
               <svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true">
                 {icon}
               </svg>
               {label}
-            </NavLink>
+            </Link>
           ))}
         </SlidingNav>
         <div className="top-side">

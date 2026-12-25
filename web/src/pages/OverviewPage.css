@@ -14,6 +14,16 @@
   margin-top: var(--s4);
 }
 
+.overview-run {
+  width: 100%;
+  order: 1; /* nằm dưới câu tóm tắt và nút, không chen vào giữa */
+  color: var(--soft-sky);
+}
+
+.overview-run a {
+  color: var(--ink);
+}
+
 /* ---------- ba mươi tháp ---------- */
 .skyline-scroll {
   overflow-x: auto;

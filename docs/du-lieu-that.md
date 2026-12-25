@@ -29,7 +29,13 @@ $env:DATABASE_URL = "postgresql://datasteward:<mật khẩu trong .env>@127.0.0.
 $env:AGENT_DATABASE_URL = "postgresql://datasteward_agent:<mật khẩu agent trong .env>@127.0.0.1:15433/datasteward"
 ```
 ```powershell
+$env:SOURCE_DIR = "data/source-olist"
+```
+```powershell
 $env:INCOMING_DIR = "data/incoming-olist"
+```
+```powershell
+$env:ARCHIVE_DIR = "data/archive-olist"
 ```
 
 Các biến này chỉ có hiệu lực trong cửa sổ PowerShell đang mở.

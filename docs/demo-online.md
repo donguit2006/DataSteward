@@ -10,7 +10,7 @@ Cả hai cách dưới đây đều chỉ xem được, không gọi LLM và kh�
 
 # Cách A: GitHub Pages
 
-Dữ liệu demo đã nằm sẵn trong `web/demo`: 4 sự cố do LLM thật điều tra và kết quả chấm ngày 25/12/2026.
+Dữ liệu demo đã nằm sẵn trong `web/demo`: 4 sự cố do LLM thật điều tra, kết quả chấm ngày 25/12/2026, và 5 lần chạy pipeline. Trong đó có một lần hỏng: mình cố ý gõ sai tên cột trong một model dbt để xem trang Lần chạy báo thế nào, rồi sửa lại và chạy tiếp.
 
 1. Đẩy code lên `main`.
 2. Trên GitHub, vào **Settings > Pages**, ở mục **Source** chọn **GitHub Actions**. Chỉ làm một lần.

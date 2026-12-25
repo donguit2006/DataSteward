@@ -196,7 +196,7 @@ export default function SignupPage() {
 
       {step === 'done' && (
         <Done title={`Chào ${session?.account?.full_name ?? 'bạn'}, tài khoản đã sẵn sàng`}>
-          <p>Từ giờ bạn điều tra, duyệt và đóng được sự cố. Tên bạn sẽ hiện cạnh những việc đó.</p>
+          <p>Từ giờ bạn điều tra, duyệt và sửa được sự cố. Tên bạn sẽ hiện cạnh những việc đó.</p>
           <Link className="btn" to={next}>
             {next === '/overview' ? 'Mở trang Tổng quan' : 'Quay lại trang đang xem'}
           </Link>

@@ -8,12 +8,15 @@ from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
 
 from datasteward.agent.schemas import Evidence, RootCauseType
 from datasteward.evaluation.runner import Method
+from datasteward.pipeline import RunSource, StepName
 
 IncidentStatus = Literal[
     "open", "investigating", "awaiting_review", "confirmed", "rejected", "resolved"
 ]
 InvestigationStatus = Literal["running", "done", "failed"]
 Verdict = Literal["confirmed", "rejected"]
+RunStatus = Literal["running", "done", "failed"]
+TableName = Literal["customers", "products", "orders", "order_items", "payments"]
 
 
 class ErrorBody(BaseModel):
@@ -66,6 +69,7 @@ class Account(BaseModel):
     job: Job | None
     has_password: bool = Field(description="false: chỉ đăng nhập bằng Google")
     has_google: bool
+    alert_email: bool = Field(description="Có nhận thư khi dữ liệu có sự cố mới không")
     created_at: datetime
 
 
@@ -118,6 +122,10 @@ class ResetRequest(CodeRequest):
 class PasswordRequest(BaseModel):
     current: Password
     new: NewPassword
+
+
+class AlertEmailRequest(BaseModel):
+    enabled: bool
 
 
 class DeleteAccountRequest(BaseModel):
@@ -255,6 +263,104 @@ class ResolutionRequest(BaseModel):
     note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
 
+class IncidentLink(BaseModel):
+    incident_id: int
+    business_date: date
+
+
+class StepDetails(BaseModel):
+    """Số liệu của một bước. Mục nào không thuộc bước đó thì để 0 hoặc rỗng."""
+
+    fetched_files: int = Field(default=0, description="Số file lấy ở nguồn về")
+    loaded_files: int = 0
+    unchanged_files: int = Field(default=0, description="File giống lần nạp trước nên bỏ qua")
+    failed_files: int = 0
+    rows: int = Field(default=0, description="Số dòng vừa nạp vào raw")
+    replaced_loads: int = Field(default=0, description="Số lần nạp cũ đã bị thay")
+    models: int = Field(default=0, description="Số bảng và view dbt đã dựng")
+    warnings: int = Field(default=0, description="Số dbt test không đạt")
+    passed: int = Field(default=0, description="Số luật đạt")
+    failed: int = Field(default=0, description="Số luật không đạt")
+    open_incidents: list[IncidentLink] = []
+    resolved_incidents: list[IncidentLink] = []
+
+
+class RunStep(BaseModel):
+    step: StepName
+    status: RunStatus
+    started_at: datetime
+    finished_at: datetime | None
+    details: StepDetails
+    error: str | None
+
+
+class Run(BaseModel):
+    run_id: str
+    source: RunSource = Field(
+        description="schedule: theo lịch; dagster: bấm trong Dagster; command: lệnh; web: trên web"
+    )
+    start_date: date
+    end_date: date
+    planned_steps: list[StepName] = Field(description="Các bước sẽ chạy, theo thứ tự")
+    steps: list[RunStep] = Field(description="Các bước đã bắt đầu")
+    status: RunStatus
+    started_by: str | None = Field(
+        description="Tên người bấm chạy; null khi không chạy từ web hoặc đã xóa tài khoản"
+    )
+    started_at: datetime
+    finished_at: datetime | None
+
+
+class RunPage(BaseModel):
+    items: list[Run]
+    total: int
+
+
+class RunLoad(BaseModel):
+    load_id: int
+    source_table: str
+    business_date: date
+    status: Literal["success", "skipped", "failed", "replaced"]
+    row_count: int
+    error: str | None
+
+
+class RunDetail(Run):
+    loads: list[RunLoad] = Field(description="Từng file đã nạp trong lần chạy này")
+
+
+class RunRequest(BaseModel):
+    start_date: date
+    end_date: date
+    refetch: bool = Field(
+        default=False, description="Lấy lại mọi file khác bản ở nguồn, kể cả file đã nhận mới hơn"
+    )
+
+
+class RunStarted(BaseModel):
+    run_id: str
+
+
+class DayFile(BaseModel):
+    table: TableName
+    in_source: bool = Field(description="Ở nguồn có file này không")
+    source_rows: int | None = Field(description="null: không có file, hoặc không đọc được")
+    received: bool = Field(description="Pipeline đã nhận được file chưa")
+    received_rows: int | None = Field(description="null: không có file, hoặc không đọc được")
+    same_as_source: bool
+    is_loaded: bool = Field(description="Bản đã nhận có đang nằm trong raw không")
+    load_error: str | None = Field(
+        description="Vì sao bản đã nhận không nạp được. null: đã nạp rồi, hoặc chưa thử nạp"
+    )
+    loads: int = Field(description="File của ngày này đang nằm trong raw mấy bản. Đúng thì là 1")
+
+
+class FileSaved(BaseModel):
+    table: TableName
+    rows: int
+    changed: bool = Field(description="false: giống hệt bản đang có")
+
+
 class FailingCheck(BaseModel):
     check_name: str
     table_name: str
@@ -284,6 +390,29 @@ class Lineage(BaseModel):
     edges: list[LineageEdge]
 
 
+class TableColumn(BaseModel):
+    name: str
+    type: str | None = Field(description="null: cột có trong mô tả nhưng chưa thấy trong dữ liệu")
+    description: str
+    tests: list[str] = Field(description="Các dbt test canh cột này, ví dụ unique, not_null")
+
+
+class TableCheck(BaseModel):
+    check_name: str
+    passed: bool
+    observed_value: float | None
+    expected: str | None
+
+
+class TableInfo(BaseModel):
+    name: str
+    layer: str = Field(description="raw, staging hoặc mart")
+    description: str
+    rows: int | None = Field(description="null: bảng chưa được dựng lần nào")
+    columns: list[TableColumn]
+    checks: list[TableCheck] = Field(description="Kết quả lần kiểm tra gần nhất trên bảng này")
+
+
 class TableRows(BaseModel):
     table: str
     rows: int
@@ -304,6 +433,44 @@ class DayOverview(BaseModel):
 class Overview(BaseModel):
     days: list[DayOverview] = Field(description="Các ngày gần nhất đã kiểm tra, cũ trước mới sau")
     open_incidents: list[IncidentSummary]
+
+
+class QualityCell(BaseModel):
+    """Một luật trên một bảng, trong một ngày."""
+
+    state: Literal["passed", "failing", "fixed", "accepted"] = Field(
+        description="fixed: từng không đạt, dữ liệu đã sửa. accepted: vẫn không đạt nhưng người"
+        " phụ trách đã xem và xác nhận dữ liệu đúng"
+    )
+    observed_value: float | None
+    low: int | None = Field(description="Khoảng cho phép; null khi luật không so với khoảng nào")
+    high: int | None
+
+
+class QualityRule(BaseModel):
+    check_name: str
+    table_name: str
+    expected: str | None = Field(description="Yêu cầu của ngày mới nhất")
+    cells: list[QualityCell | None] = Field(
+        description="Mỗi ngày một ô, cùng thứ tự với `days`. null: ngày đó không chạy luật này"
+    )
+
+
+class QualityIncident(BaseModel):
+    incident_id: int
+    business_date: date
+    status: IncidentStatus
+    root_cause_type: RootCauseType | None = Field(
+        description="Loại nguyên nhân đã được người duyệt xác nhận; null khi chưa có"
+    )
+    minutes_open: int | None = Field(description="Từ lúc mở tới lúc đóng; null khi còn mở")
+
+
+class Quality(BaseModel):
+    days: list[date] = Field(description="Các ngày gần nhất đã kiểm tra, cũ trước mới sau")
+    passed_first_time: int = Field(description="Số ngày đạt mọi luật ngay lần kiểm tra đầu tiên")
+    rules: list[QualityRule]
+    incidents: list[QualityIncident] = Field(description="Sự cố của các ngày đó, cũ trước mới sau")
 
 
 class RevenueDay(BaseModel):

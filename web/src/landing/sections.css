@@ -590,12 +590,12 @@
   max-width: 78ch;
 }
 
-/* ---------- năm trang ---------- */
+/* ---------- tám trang ---------- */
 /* Ảnh nằm ngay trong mục của nó; màn hình rộng thì đẩy sang cột phải và chỉ hiện ảnh đang chọn. */
 .tour ol {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
-  grid-template-rows: repeat(5, 1fr);
+  grid-template-rows: repeat(8, 1fr);
   column-gap: var(--s7);
   margin-top: var(--s7);
 }
@@ -609,8 +609,7 @@
   display: grid;
   align-content: center;
   gap: 2px;
-  min-height: 92px;
-  padding-block: var(--s4);
+  padding-block: var(--s2);
   border-top: 1px solid var(--line);
   color: var(--soft);
   text-decoration: none;
@@ -633,7 +632,7 @@
 .tour b {
   position: relative;
   color: var(--ink);
-  font-size: clamp(20px, 1.75vw, 27px);
+  font-size: clamp(20px, 1.55vw, 25px);
   font-weight: 640;
   letter-spacing: -0.025em;
   line-height: 1.2;

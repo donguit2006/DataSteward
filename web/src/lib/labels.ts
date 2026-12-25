@@ -30,6 +30,10 @@ export const tableLabels = {
   products: 'Sản phẩm',
 }
 
+/** 'raw.orders' và 'staging.stg_orders' đều là 'Đơn hàng'. */
+export const tableLabel = (table: string) =>
+  tableLabels[table.replace(/^\w+\.(stg_)?/, '') as keyof typeof tableLabels] ?? table
+
 /** Mỗi luật kiểm tra viết thành một câu về dữ liệu đúng. */
 export const ruleLabels: Record<string, string> = {
   file_loaded: 'File gửi gần nhất phải nạp được',

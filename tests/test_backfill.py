@@ -12,6 +12,7 @@ from typer.testing import CliRunner
 from datasteward.checks.runner import run_checks
 from datasteward.cli import app
 from datasteward.config import get_settings
+from datasteward.dbt_runner import BuildResult
 from datasteward.generator.sales import generate_days, write_day
 from datasteward.ingestion.loader import load_file
 from datasteward.orchestration.definitions import defs
@@ -78,7 +79,9 @@ def test_cli_backfill_fixes_several_days(conn, tmp_path, three_days):
 
 def test_cli_passes_the_exact_range_and_reports_missing_files(conn, three_days, monkeypatch):
     built = []
-    monkeypatch.setattr("datasteward.cli.build", lambda *days: built.append(days) or "")
+    monkeypatch.setattr(
+        "datasteward.cli.build", lambda *days: built.append(days) or BuildResult("", 0, 0)
+    )
     runner = CliRunner()
     fourth = START + timedelta(days=3)
     result = runner.invoke(app, ["backfill", "--start", "2026-10-03", "--days", "2"])

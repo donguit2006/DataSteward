@@ -1,0 +1,76 @@
+.fix-files li {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s2) var(--s5);
+  min-height: 72px;
+  padding-block: var(--s3);
+  border-top: 1px solid var(--line);
+}
+
+.fix-files .status {
+  font-weight: 500;
+  white-space: normal;
+}
+
+.fix-upload {
+  display: grid;
+  justify-items: end;
+  gap: var(--s2);
+}
+
+.fix-upload .btn {
+  cursor: pointer;
+}
+
+.fix-upload .btn:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.fix-upload .message {
+  max-width: 420px;
+  padding: var(--s3) var(--s4);
+  font-size: 16px;
+}
+
+.fix-actions,
+.fix > .btn {
+  margin-top: var(--s5);
+}
+
+.fix-actions + * {
+  margin-top: var(--s4);
+}
+
+.fix-progress {
+  margin-top: var(--s7);
+}
+
+.fix-progress .stages p {
+  color: var(--soft);
+}
+
+.fix-progress > p {
+  margin-top: var(--s5);
+}
+
+.fix-close .field {
+  width: min(100%, 560px);
+}
+
+@media (max-width: 860px) {
+  .fix-files li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .fix-files .status {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .fix-actions .btn,
+  .fix > .btn {
+    width: 100%;
+  }
+}

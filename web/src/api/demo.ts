@@ -1,6 +1,6 @@
-import type { components } from './schema'
+type Page = { items: { status: string; business_date?: string }[]; total: number }
 
-type IncidentPage = components['schemas']['IncidentPage']
+const LISTS = ['/api/incidents', '/api/runs']
 
 // Mỗi file là một câu trả lời của API, do `npm run demo:save` lưu lại. Chỉ tải file nào trang cần.
 const files = import.meta.glob<{ default: unknown }>('../../demo/**/*.json')
@@ -14,11 +14,11 @@ export async function demoFetch(request: Request): Promise<Response> {
     return Response.json({ error }, { status: 404 })
   }
   const { default: body } = await load()
-  return Response.json(pathname === '/api/incidents' ? filterIncidents(body as IncidentPage, searchParams) : body)
+  return Response.json(LISTS.includes(pathname) ? pickItems(body as Page, searchParams) : body)
 }
 
-/** Danh sách sự cố là chỗ duy nhất có bộ lọc, máy chủ thật lọc bằng SQL. */
-function filterIncidents({ items }: IncidentPage, params: URLSearchParams): IncidentPage {
+/** Hai danh sách có chia trang, danh sách sự cố còn có bộ lọc. Máy chủ thật làm việc này bằng SQL. */
+function pickItems({ items }: Page, params: URLSearchParams): Page {
   const [status, date] = [params.get('status'), params.get('date')]
   const found = items.filter((item) => (!status || item.status === status) && (!date || item.business_date === date))
   const offset = Number(params.get('offset') ?? 0)

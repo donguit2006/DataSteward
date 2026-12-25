@@ -70,10 +70,19 @@ PASSWORD_CHANGED = Letter(
 )
 
 
+def alert_letter(subject: str, text: str) -> Letter:
+    return Letter(
+        subject,
+        text,
+        "Bạn nhận thư này vì đã bật nhận thư báo sự cố ở trang Tài khoản của DataSteward. Muốn thôi"
+        " nhận thì tắt ở đúng chỗ đó.",
+    )
+
+
 TEST_LETTER = Letter(
     "Thư thử từ DataSteward",
     "Nhận được thư này nghĩa là hộp thư gửi đã khai báo đúng.",
-    "Từ giờ mã đăng ký và mã đổi mật khẩu sẽ được gửi từ địa chỉ này.",
+    "Từ giờ mã đăng ký, mã đổi mật khẩu và thư báo sự cố sẽ được gửi từ địa chỉ này.",
 )
 
 
@@ -162,7 +171,7 @@ def _as_text(letter: Letter) -> str:
 
 
 def _as_html(letter: Letter) -> str:
-    """CSS nằm thẳng trong từng thẻ vì nhiều hộp thư bỏ phần <style>. Thư không có link để bấm."""
+    """CSS nằm thẳng trong từng thẻ vì nhiều hộp thư bỏ phần <style>."""
     code = (
         '<p style="margin:0 0 20px;padding:18px 0;border-radius:16px;background:#e3e9fd;'
         'font-size:36px;font-weight:700;letter-spacing:10px;text-indent:10px;text-align:center">'
@@ -177,7 +186,7 @@ def _as_html(letter: Letter) -> str:
 <div style="max-width:440px;margin:0 auto;padding:32px;border-radius:24px;background:#ffffff;\
 color:#1c174a;font:16px/1.55 'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
 <p style="margin:0 0 24px;font-size:20px;font-weight:700">DataSteward</p>
-<p style="margin:0 0 20px">{html.escape(letter.before)}</p>
+<p style="margin:0 0 20px">{html.escape(letter.before).replace(chr(10), "<br>")}</p>
 {code}
 <p style="margin:0;color:#4b4878;font-size:15px">{html.escape(letter.after)}</p>
 </div></body></html>

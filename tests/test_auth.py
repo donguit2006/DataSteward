@@ -434,6 +434,17 @@ def test_update_profile(client, account):
     assert (account["full_name"], account["job"]) == ("An Lê", "student")
 
 
+def test_incident_mails_are_off_until_asked_for(client, conn, signed_in_as):
+    client.cookies.set("datasteward_session", "token")
+    assert client.get("/api/auth/session").json()["account"]["alert_email"] is False
+    for enabled in (True, False):
+        assert client.put("/api/auth/me/alert-email", json={"enabled": enabled}).status_code == 204
+        assert client.get("/api/auth/session").json()["account"]["alert_email"] is enabled
+    client.cookies.clear()
+    response = client.put("/api/auth/me/alert-email", json={"enabled": True})
+    assert response.status_code == 401
+
+
 def test_devices(client, conn, account):
     other = TestClient(app, headers={"User-Agent": "Điện thoại".encode()})
     log_in(client)

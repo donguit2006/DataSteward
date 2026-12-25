@@ -159,7 +159,7 @@ Ghi lại những chỗ tài liệu thiếu, mâu thuẫn hoặc có nhiều cá
 - **Không gửi được thì ghi log, không làm hỏng pipeline.** Thử tối đa 3 lần. Vẫn hỏng thì tin đó mất: lần chạy sau thấy cảnh báo như cũ nên không gửi lại. Sự cố vẫn nằm trên web. Muốn chắc chắn hơn thì phải lưu trạng thái đã gửi vào database, dự án chưa làm.
 - **Địa chỉ webhook là bí mật.** Thông báo lỗi không bao giờ chứa địa chỉ này; có test cho từng loại lỗi.
 - **Nơi gọi quyết định có báo hay không,** không phải `run_checks`. Nhờ vậy `demo`, `inject` và phần đánh giá không gửi tin về lỗi giả.
-- **Chưa báo khi chính pipeline hỏng,** ví dụ dbt không chạy được. Khi đó không có sự cố nào được tạo; phải xem trong Dagster.
+- **Pipeline hỏng thì không có sự cố nào được tạo,** nên phải báo riêng. Đã làm ở phần [Nhật ký lần chạy](#nhật-ký-lần-chạy-và-sửa-dữ-liệu-trên-web-25122026).
 - **CI bật PostgreSQL bằng `docker-compose.yml`,** không dùng `services` của GitHub Actions. `services` khởi động trước khi có code nên không chạy được file SQL tạo bảng và user chỉ đọc.
 - **Chia test theo file, phần cuối nhận mọi file chưa kể tên.** Thêm file test mới thì nó tự chạy, không cần sửa CI.
 - **CI không cần secret nào** và chỉ có quyền đọc code. Test dùng client LLM giả.
@@ -234,7 +234,7 @@ Rút ra từ lần đầu chạy với LLM thật (`solar-pro-4`), trên các ca
 - **Đăng nhập và đăng ký lúc này mới là giao diện.** Đã làm thật ở phần [Tài khoản](#tài-khoản-25122026).
 - **API có thêm `story` cho từng ca chấm,** kể chuyện đã xảy ra bằng một câu. Câu này soạn từ tham số của kịch bản nên không lệch với đáp án, và chỉ có ở API kết quả chấm. Agent không thấy.
 - **Số liệu trên trang đầu chép sẵn vào `facts.ts`,** để trang hiện ngay cả khi API đang tắt. Có test so lại với dữ liệu demo.
-- **Ảnh xem trước năm trang chụp từ dữ liệu demo,** nằm ở `web/src/landing/screens`. Giao diện đổi thì phải chụp lại bằng tay.
+- **Ảnh xem trước tám trang chụp từ dữ liệu demo,** nằm ở `web/src/landing/screens`. Giao diện đổi thì phải chụp lại bằng tay.
 
 ## Dữ liệu thật (25/12/2026)
 
@@ -286,3 +286,29 @@ Rút ra từ lần đầu chạy với LLM thật (`solar-pro-4`), trên các ca
 - **Chống CSRF bằng `Sec-Fetch-Site` và `Origin`,** trình duyệt tự gửi kèm nên trang web không phải mang thêm token. Cookie đặt `SameSite=Lax` là lớp thứ hai.
 - **nginx chặn khi một địa chỉ gửi quá 30 lệnh tài khoản mỗi phút.** Mỗi lần kiểm tra mật khẩu tốn khoảng 19 MB bộ nhớ và vài chục mili giây, nên cần một lớp chặn trước khi tới API. Chạy bằng Vite khi phát triển thì không có lớp này.
 - **Chưa khai báo hộp thư thì mã hiện trong log của API,** và web nói rõ điều đó. Nhờ vậy ai tải dự án về cũng thử được ngay.
+
+## Nhật ký lần chạy và sửa dữ liệu trên web (25/12/2026)
+
+- **Chọn những gì còn thiếu để đi trọn vòng "thấy lỗi, hiểu lỗi, sửa lỗi" trên web.** Trước đây muốn sửa phải vào máy chủ chép file rồi gõ lệnh. Đã cân nhắc và không làm: biểu đồ kinh doanh (dữ liệu là sinh ra nên không nói lên điều gì), sửa ngưỡng trên web (để trong file thì git giữ được lịch sử ai đổi gì), hỏi dữ liệu bằng tiếng Việt (chưa có cách chấm đúng sai).
+- **Tách nơi cửa hàng để file (`data/source`) khỏi file pipeline đã nhận (`data/incoming`).** Trước đây `generate` ghi thẳng vào `data/incoming`, nên không phân biệt được file hỏng từ nguồn hay hỏng trên đường đi, và "lấy lại file" không có nghĩa gì.
+- **Tự lấy file khi bản ở nguồn mới hơn, tính theo giờ ghi file.** Nhờ vậy file người dùng tải lên không bị bản cũ hơn ở nguồn đè mất. Muốn lấy lại bằng được thì có lựa chọn riêng. Cái giá: hai máy lệch giờ thì so sai.
+- **File bị thay thì cất ở `data/archive`,** tên kèm phần đầu của checksum, cùng cách tính với `ops.load_history`. Chưa có lệnh dọn thư mục này.
+- **Nhật ký nằm trong `ops`, không đọc từ Dagster.** Dagster chỉ biết những gì chạy trong nó. Lệnh `backfill` và nút trên web thì nó không thấy. Cả ba nơi đều bọc từng bước trong cùng một hàm `record_step`.
+- **Nút trên web chạy pipeline ngay trong API, không gọi sang Dagster.** Không cần Dagster đang bật, và dễ hiểu hơn. Cái giá: API tắt giữa chừng thì lần chạy đó hỏng, phải bấm lại. Nạp lại không sinh dòng trùng nên bấm lại an toàn.
+- **Mỗi lúc chỉ một bước được chạy,** nhờ một khóa của PostgreSQL gắn với kết nối. Hai lần dbt cùng dựng một bảng sẽ giẫm lên nhau. Tiến trình chết thì kết nối đứt và khóa tự mở, còn một cột "đang khóa" trong bảng thì sẽ kẹt mãi.
+- **Khóa đó cũng cho biết lần chạy nào đã chết.** Có bước ghi "đang chạy" mà không ai giữ khóa thì tiến trình của nó đã mất, nên được ghi là hỏng. Giữa hai bước không ai giữ khóa, nên phải im lặng quá 10 phút mới coi là chết.
+- **Chỉ báo pipeline hỏng khi chạy theo lịch hoặc từ Dagster.** Bấm trên web hay gõ lệnh thì người bấm đã thấy lỗi. Hai trường hợp vẫn không báo được là máy tắt hẳn và database không vào được. Muốn biết thì phải có một chương trình khác đứng ngoài canh.
+- **Lỗi của dbt chỉ giữ phần tổng kết.** Thử cho một model hỏng thật mới thấy: nhật ký đầy đủ có cả mã màu của terminal và 40 dòng "đã xong", lỗi thật bị chìm mất.
+- **Tải file lên thì chỉ kiểm tra có đủ cột không.** Giá trị sai để bước kiểm tra bắt, như với file từ nguồn, để không có hai bộ luật lệch nhau. Tối đa 10 MB.
+- **Thư báo sự cố mặc định tắt, ai cần thì tự bật.** Người đăng ký chỉ để xem không nên bị nhận thư.
+
+## Trang Chất lượng và Danh mục dữ liệu (25/12/2026)
+
+- **Trang Chất lượng là dashboard của dự án.** Trang Tổng quan trả lời cho hôm nay, trang này trả lời cho cả tháng: luật nào hay báo, số đo đang ở đâu so với khoảng cho phép, xử lý mất bao lâu.
+- **"Sạch ngay lần đầu" tính theo lần kiểm tra đầu tiên của mỗi ngày.** Tính theo lần mới nhất thì sửa xong là thành 100%, không còn biết nguồn hay gửi sai tới mức nào.
+- **Khoảng cho phép vẽ theo từng ngày,** đọc lại từ kết quả của chính lần kiểm tra đó. Nó tính từ 7 ngày liền trước nên mỗi ngày một khác, vẽ một đường cố định là sai.
+- **Năm số đo thành năm biểu đồ nhỏ,** không vẽ chung một biểu đồ hai trục. Số dòng và số tiền khác đơn vị, đặt chung thì ai cũng thấy ra một mối liên hệ không có thật.
+- **Mô tả bảng và cột nằm trong file yml của dbt,** không có bảng mô tả riêng trong database. Cùng một câu hiện trên web và trong tài liệu của dbt. Có test bắt buộc mọi cột phải có mô tả, và mọi mô tả phải có cột.
+- **Cột trùng nghĩa dùng chung một câu,** viết ở `dbt/models/columns.md`. `order_id` có mặt ở tám bảng nhưng chỉ định nghĩa một lần.
+- **Kiểu của bảng raw lấy từ lần nạp gần nhất,** vì raw giữ cả dòng trong một ô JSON.
+- **Gộp các bảng, đường đi dữ liệu và lần chạy vào một mục "Dữ liệu".** Thanh menu tám mục thì không vừa điện thoại.

@@ -4,6 +4,7 @@ import random
 from pathlib import Path
 
 from datasteward.checks.runner import run_checks
+from datasteward.config import get_settings
 from datasteward.db import DictConnection
 from datasteward.dbt_runner import build
 from datasteward.faults.events import apply_event
@@ -18,7 +19,7 @@ from datasteward.generator.sales import (
     write_csv,
     write_day,
 )
-from datasteward.ingestion.loader import load_day
+from datasteward.ingestion.loader import LoadResult, load_day
 
 
 def prepare_scenario(
@@ -54,22 +55,40 @@ def prepare_scenario(
 
 
 def load_faulty_day(
-    conn: DictConnection, day: DayData, faults: list[Scenario], incoming_dir: Path
-) -> None:
-    """Ghi file của một ngày, làm hỏng theo `faults` (có thể rỗng) rồi nạp."""
+    conn: DictConnection,
+    day: DayData,
+    faults: list[Scenario],
+    incoming_dir: Path,
+    *,
+    run_id: str | None = None,
+) -> list[LoadResult]:
+    """Ghi file của một ngày, làm hỏng theo `faults` (có thể rỗng) rồi nạp.
+
+    Nguồn giữ bản đúng, chỉ bản pipeline nhận được là hỏng, nên lấy lại file là sửa được.
+    """
+    write_day(day, get_settings().source_dir)
     folder = write_day(day, incoming_dir)
     for fault in faults:
         corrupt_files(fault, day.tables, folder)
-    load_day(conn, incoming_dir, day.business_date)
+    loads = load_day(conn, incoming_dir, day.business_date, run_id=run_id)
     for fault in faults:
         for _ in range(fault.params.get("extra_loads", 0)):
-            load_day(conn, incoming_dir, day.business_date, tables=[fault.table], force=True)
+            loads += load_day(
+                conn,
+                incoming_dir,
+                day.business_date,
+                tables=[fault.table],
+                force=True,
+                run_id=run_id,
+            )
+    return loads
 
 
 def reset_operational_data(conn: DictConnection) -> None:
     """Xóa raw và ops. CASCADE lan sang các bảng có khóa ngoại trỏ tới; eval không bị đụng."""
     conn.execute(
-        "TRUNCATE ops.load_history, ops.incident, ops.check_result RESTART IDENTITY CASCADE"
+        "TRUNCATE ops.load_history, ops.incident, ops.check_result, ops.pipeline_run"
+        " RESTART IDENTITY CASCADE"
     )
 
 

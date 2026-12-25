@@ -24,6 +24,14 @@ export type Account = Schemas['Account']
 export type Profile = Schemas['ProfileRequest']
 export type Device = Schemas['Device']
 export type CodeSent = Schemas['CodeSent']
+export type Run = Schemas['Run']
+export type RunDetail = Schemas['RunDetail']
+export type RunStep = Schemas['RunStep']
+export type DayFile = Schemas['DayFile']
+export type Quality = Schemas['Quality']
+export type QualityRule = Schemas['QualityRule']
+export type QualityCell = Schemas['QualityCell']
+export type TableInfo = Schemas['TableInfo']
 
 export const api = createClient<paths>({
   baseUrl: window.location.origin,

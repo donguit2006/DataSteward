@@ -43,6 +43,13 @@ it('nói rõ người duyệt đồng ý hay bác bỏ', () => {
   expect(report({ review: { verdict: 'rejected', note: null, reviewed_at } })).toContain('BÁC BỎ')
 })
 
+it('sự cố đã đóng thì ghi lúc đóng và không còn bảo đừng dùng số ngày đó', () => {
+  const text = report({}, { status: 'resolved', resolved_at: '2026-10-17T03:00:00Z' })
+  expect(text).toMatch(/dữ liệu ngày 16\/10\/2026\. Đã đóng lúc \d\d:\d\d 17\/10\/26\./)
+  expect(text).toContain('## Bảng báo cáo từng bị ảnh hưởng, nay đã dùng được\n\n- `mart.agg_daily_revenue`')
+  expect(text).not.toContain('không nên dùng')
+})
+
 it('bỏ phần không có nội dung', () => {
   const text = report({ root_cause_type: 'not_an_error', root_cause_table: null, evidence: [] }, { affected_tables: [] })
   expect(text).toContain('**Không phải lỗi**, độ tin cậy cao')

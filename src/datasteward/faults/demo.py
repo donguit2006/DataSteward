@@ -9,6 +9,13 @@ from datasteward.dbt_runner import build
 from datasteward.faults.inject import load_faulty_day, reset_operational_data
 from datasteward.faults.scenarios import RENAME_AMOUNT, Scenario
 from datasteward.generator.sales import DEFAULT_START, HISTORY_DAYS, generate_days
+from datasteward.pipeline import (
+    record_step,
+    start_run,
+    summarize_build,
+    summarize_checks,
+    summarize_loads,
+)
 
 DEMO_SEED = 42
 DEMO_DAYS = 30
@@ -33,11 +40,19 @@ def prepare_demo(conn: DictConnection, incoming_dir: Path) -> list[int]:
     """Xóa dữ liệu vận hành, nạp dữ liệu demo, trả về mã các sự cố. Không ghi gì vào `eval`."""
     reset_operational_data(conn)
     days = list(generate_days(DEMO_SEED, DEFAULT_START, DEMO_DAYS))
-    for day in days:
-        faults = [fault for fault in DEMO_FAULTS if fault.business_date == day.business_date]
-        load_faulty_day(conn, day, faults, incoming_dir)
-    conn.commit()
-    build()
-    incidents = [run_checks(conn, day.business_date).incident_id for day in days]
-    conn.commit()
-    return [incident_id for incident_id in incidents if incident_id is not None]
+    run_id = start_run(conn, "command", days[0].business_date, days[-1].business_date)
+    conn.commit()  # các bước ghi nhật ký bằng kết nối khác, chỉ thấy dữ liệu đã commit
+    with record_step(run_id, "ingest") as details:
+        loads = []
+        for day in days:
+            faults = [fault for fault in DEMO_FAULTS if fault.business_date == day.business_date]
+            loads += load_faulty_day(conn, day, faults, incoming_dir, run_id=run_id)
+        conn.commit()
+        details |= summarize_loads([], loads)
+    with record_step(run_id, "transform") as details:
+        details |= summarize_build(build())
+    with record_step(run_id, "check") as details:
+        check_runs = [run_checks(conn, day.business_date) for day in days]
+        conn.commit()
+        details |= summarize_checks(check_runs)
+    return [run.incident_id for run in check_runs if run.incident_id is not None]
